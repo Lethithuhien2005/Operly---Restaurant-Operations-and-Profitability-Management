@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
-import { User, Award, Calendar, Clock, CreditCard, ChevronRight, LogIn, LogOut, CheckCircle2 } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) => {
   const { activeMember, loginMember, logoutMember, reservations, tables, kdsTickets } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    formatDate,
+    translateEnum,
+    translateStatus,
+    translateAreaOrFloor,
+    translateDishName,
+  } = useLanguage();
   const [phoneInput, setPhoneInput] = useState('0912345678');
   const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'history'
 
@@ -67,7 +77,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
                 cursor: 'pointer'
               }}
             >
-              Sign Out
+              {t('nav.signOut')}
             </button>
           </div>
 
@@ -84,25 +94,25 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
           >
             <div>
               <div style={{ fontSize: '10px', opacity: 0.8, textTransform: 'uppercase', fontWeight: 700 }}>
-                Loyalty Tier
+                {t('customer.loyaltyTierLabel')}
               </div>
               <div style={{ fontSize: '16px', fontWeight: 900, color: '#fef08a' }}>
-                {activeMember.tier} VIP
+                {translateEnum('tier', activeMember.tier)}
               </div>
               <div style={{ fontSize: '10px', opacity: 0.9 }}>
-                {activeMember.tierDiscountPct}% Dine-in discount
+                {t('customer.dineInDiscountLine', { pct: activeMember.tierDiscountPct })}
               </div>
             </div>
 
             <div>
               <div style={{ fontSize: '10px', opacity: 0.8, textTransform: 'uppercase', fontWeight: 700 }}>
-                Reward Points
+                {t('customer.rewardPointsLabel')}
               </div>
               <div style={{ fontSize: '16px', fontWeight: 900, color: '#ffffff', fontFamily: 'var(--font-mono)' }}>
-                {activeMember.pointsBalance} Pts
+                {t('customer.ptsUnit', { points: activeMember.pointsBalance })}
               </div>
               <div style={{ fontSize: '10px', opacity: 0.9 }}>
-                ≈ {(activeMember.pointsBalance * 100).toLocaleString()} VND Value
+                {t('customer.approxPointsValue', { value: formatCurrency(activeMember.pointsBalance * 100) })}
               </div>
             </div>
           </div>
@@ -120,11 +130,11 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
             <span style={{ fontSize: '20px' }}>📱</span>
             <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-              Member Identification (Guest Mode Active)
+              {t('customer.memberGuestTitle')}
             </h3>
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '12px', lineHeight: 1.4 }}>
-            Sign in with your mobile number to view loyalty benefits, tier discounts, and booking history.
+            {t('customer.memberGuestDesc')}
           </p>
 
           <form onSubmit={handleLoginSubmit} style={{ display: 'flex', gap: '8px' }}>
@@ -154,7 +164,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
                 cursor: 'pointer'
               }}
             >
-              Sign In
+              {t('auth.signIn')}
             </button>
           </form>
 
@@ -167,7 +177,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
               }}
               style={{ fontSize: '11px', color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
             >
-              Test Gold (0912345678)
+              {t('customer.testGoldBtn')}
             </button>
             <button
               type="button"
@@ -177,7 +187,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
               }}
               style={{ fontSize: '11px', color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
             >
-              Test Silver (0905123456)
+              {t('customer.testSilverBtn')}
             </button>
           </div>
         </div>
@@ -195,22 +205,22 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-            Current Dine-in Session: Table 05
+            {t('customer.currentDineInTable')}
           </div>
           <span style={{ backgroundColor: '#dcfce7', color: '#166534', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-            {table05?.status || 'Occupied'}
+            {translateStatus(table05?.status || 'Occupied', 'tableStatus')}
           </span>
         </div>
 
         <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
-          <span>Accumulated Bill:</span>
+          <span>{t('customer.accumulatedBill')}</span>
           <span style={{ fontWeight: 800, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-            {(table05?.billAmount || 0).toLocaleString()} VND
+            {formatCurrency(table05?.billAmount || 0)}
           </span>
         </div>
         <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-          <span>Active Kitchen Tickets:</span>
-          <span style={{ fontWeight: 700 }}>{table05Tickets.length} Tickets</span>
+          <span>{t('customer.activeKitchenTickets')}</span>
+          <span style={{ fontWeight: 700 }}>{t('customer.ticketCount', { count: table05Tickets.length })}</span>
         </div>
 
         <button
@@ -228,7 +238,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
             cursor: 'pointer'
           }}
         >
-          View QR Ordering Menu ➔
+          {t('customer.viewQrMenuBtn')}
         </button>
       </div>
 
@@ -246,7 +256,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
               cursor: 'pointer'
             }}
           >
-            Reservations ({reservations.length})
+            {t('customer.tabReservations', { count: reservations.length })}
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -259,7 +269,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
               cursor: 'pointer'
             }}
           >
-            Order Activity ({table05Tickets.length})
+            {t('customer.tabOrderActivity', { count: table05Tickets.length })}
           </button>
         </div>
 
@@ -268,7 +278,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {reservations.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '20px', color: '#94a3b8', fontSize: '13px' }}>
-                No active bookings found.
+                {t('customer.noActiveBookings')}
               </div>
             ) : (
               reservations.map((res) => (
@@ -288,7 +298,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Calendar size={14} color="#0f766e" />
                       <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                        {res.date} • {res.time}
+                        {formatDate(res.date)} • {res.time}
                       </span>
                     </div>
                     <span
@@ -301,17 +311,21 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
                         borderRadius: '4px'
                       }}
                     >
-                      {res.status}
+                      {translateStatus(res.status, 'reservationStatus')}
                     </span>
                   </div>
 
                   <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    Code: <strong style={{ color: '#0f766e', fontFamily: 'var(--font-mono)' }}>{res.code}</strong> • {res.partySize} Guests • {res.area}
+                    {t('customer.bookingCodeGuestsArea', {
+                      code: res.code,
+                      count: res.partySize,
+                      area: translateAreaOrFloor(res.area),
+                    })}
                   </div>
 
                   {res.depositPaid > 0 && (
                     <div style={{ fontSize: '11px', color: '#166534', fontWeight: 600 }}>
-                      Advance Deposit: {res.depositPaid.toLocaleString()} VND (VietQR Verified)
+                      {t('customer.advanceDepositLine', { amount: formatCurrency(res.depositPaid) })}
                     </div>
                   )}
                 </div>
@@ -332,7 +346,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
                 textAlign: 'center'
               }}
             >
-              + Book Another Table
+              {t('customer.bookAnotherTableBtn')}
             </button>
           </div>
         )}
@@ -342,7 +356,7 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {table05Tickets.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '20px', color: '#94a3b8', fontSize: '13px' }}>
-                No orders placed in this session yet.
+                {t('customer.noOrdersYet')}
               </div>
             ) : (
               table05Tickets.map((ticket) => (
@@ -360,15 +374,17 @@ export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) =
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                      Ticket #{ticket.ticketId} ({ticket.placedAt})
+                      {t('customer.ticketHeaderLine', { id: ticket.ticketId, time: ticket.placedAt })}
                     </span>
                     <span style={{ fontSize: '11px', color: '#64748b' }}>
-                      {ticket.items.length} items
+                      {t('customer.ticketItemsCount', { count: ticket.items.length })}
                     </span>
                   </div>
 
                   <div style={{ fontSize: '11px', color: '#475569' }}>
-                    {ticket.items.map((i) => `${i.quantity}x ${i.name} [${i.status}]`).join(', ')}
+                    {ticket.items
+                      .map((i) => `${i.quantity}x ${translateDishName(i.name)} [${translateStatus(i.status, 'orderItemStatus')}]`)
+                      .join(', ')}
                   </div>
                 </div>
               ))

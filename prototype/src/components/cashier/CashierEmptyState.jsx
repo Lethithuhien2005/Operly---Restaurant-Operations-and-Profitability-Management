@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierEmptyState
@@ -7,11 +8,15 @@ import React from 'react';
  */
 export const CashierEmptyState = ({
   icon = '🧾',
-  title = 'No Bills in Queue',
-  description = 'All active dining tables have settled their checks. New requests will appear automatically.',
+  title,
+  description,
   actionLabel,
   onAction
 }) => {
+  const { t } = useLanguage();
+  const resolvedTitle = title ?? t('cashier.emptyDefaultTitle');
+  const resolvedDescription = description ?? t('cashier.emptyDefaultDesc');
+
   return (
     <div
       style={{
@@ -53,7 +58,7 @@ export const CashierEmptyState = ({
           marginBottom: '6px'
         }}
       >
-        {title}
+        {resolvedTitle}
       </h3>
 
       <p
@@ -65,7 +70,7 @@ export const CashierEmptyState = ({
           marginBottom: actionLabel ? '16px' : '0'
         }}
       >
-        {description}
+        {resolvedDescription}
       </p>
 
       {actionLabel && onAction && (

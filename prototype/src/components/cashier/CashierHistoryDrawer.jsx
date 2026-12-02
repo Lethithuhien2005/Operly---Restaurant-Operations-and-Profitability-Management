@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierHistoryDrawer
@@ -6,27 +7,45 @@ import React, { useState } from 'react';
  * Allows cashier to review settled transactions, filter by payment method,
  * and re-open/print past thermal receipts.
  */
-export const CashierHistoryDrawer = ({
-  isOpen,
+export const CashierHistoryDrawer = (props) => {
+  if (!props.isOpen) return null;
+  return <CashierHistoryDrawerContent {...props} />;
+};
+
+const CashierHistoryDrawerContent = ({
   onClose,
   history = [],
   onSelectReceipt
 }) => {
-  if (!isOpen) return null;
-
+  const {
+    t,
+    language,
+    formatCurrency,
+    translateAreaOrFloor,
+    translatePaymentMethod,
+    translateBackendText
+  } = useLanguage();
   const [filterMethod, setFilterMethod] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const methods = ['All', 'VietQR', 'Card', 'Cash', 'Wallet'];
+  const methods = [
+    { id: 'All', label: t('common.all') },
+    { id: 'VietQR', label: 'VietQR' },
+    { id: 'Card', label: t('cashier.methodCardFilter') },
+    { id: 'Cash', label: t('cashier.channelCash') },
+    { id: 'Wallet', label: t('cashier.methodWalletFilter') }
+  ];
 
   const filteredHistory = history.filter((inv) => {
     const matchesMethod =
       filterMethod === 'All' || inv.paymentMethod.toLowerCase().includes(filterMethod.toLowerCase());
     const q = searchTerm.trim().toLowerCase();
+    const localizedTable = translateAreaOrFloor(inv.tableName).toLowerCase();
     const matchesSearch =
       !q ||
       inv.invoiceId.toLowerCase().includes(q) ||
       inv.tableName.toLowerCase().includes(q) ||
+      localizedTable.includes(q) ||
       inv.orderId.toLowerCase().includes(q);
     return matchesMethod && matchesSearch;
   });
@@ -53,10 +72,10 @@ export const CashierHistoryDrawer = ({
         >
           <div>
             <div style={{ fontSize: '16px', fontWeight: 900 }}>
-              📜 SHIFT SETTLED BILLS HISTORY
+              📜 {t('cashier.shiftHistoryTitle')}
             </div>
             <div style={{ fontSize: '12px', opacity: 0.9 }}>
-              Audited POS Transactions • Evening Shift (Mai Le)
+              {t('cashier.shiftHistorySub')}
             </div>
           </div>
 
@@ -81,7 +100,7 @@ export const CashierHistoryDrawer = ({
         >
           <input
             type="text"
-            placeholder="Search invoice #, table, or order ID..."
+            placeholder={t('cashier.searchHistoryPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
@@ -97,25 +116,28 @@ export const CashierHistoryDrawer = ({
             <div style={{ display: 'flex', gap: '4px' }}>
               {methods.map((m) => (
                 <button
-                  key={m}
-                  onClick={() => setFilterMethod(m)}
+                  key={m.id}
+                  onClick={() => setFilterMethod(m.id)}
                   style={{
                     padding: '4px 8px',
                     borderRadius: '4px',
                     fontSize: '11px',
                     fontWeight: 700,
-                    backgroundColor: filterMethod === m ? '#0f766e' : '#e2e8f0',
-                    color: filterMethod === m ? '#ffffff' : '#475569',
+                    backgroundColor: filterMethod === m.id ? '#0f766e' : '#e2e8f0',
+                    color: filterMethod === m.id ? '#ffffff' : '#475569',
                     cursor: 'pointer'
                   }}
                 >
-                  {m}
+                  {m.label}
                 </button>
               ))}
             </div>
 
             <div style={{ fontSize: '11px', color: '#64748b' }}>
-              Settled: <strong>{filteredHistory.length}</strong> ({totalSettledAmount.toLocaleString()} VND)
+              {t('cashier.settledCountSummary', {
+                count: filteredHistory.length,
+                total: formatCurrency(totalSettledAmount)
+              })}
             </div>
           </div>
         </div>
@@ -124,7 +146,7 @@ export const CashierHistoryDrawer = ({
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {filteredHistory.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-              No settled invoices matching the current filter.
+              {t('cashier.noSettledMatching')}
             </div>
           ) : (
             filteredHistory.map((inv) => (
@@ -143,7 +165,7 @@ export const CashierHistoryDrawer = ({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontWeight: 800, fontSize: '13px', color: '#0f172a' }}>
-                      {inv.tableName}
+                      {translateAreaOrFloor(inv.tableName)}
                     </span>
                     <span
                       style={{
@@ -166,23 +188,30 @@ export const CashierHistoryDrawer = ({
                         borderRadius: '3px'
                       }}
                     >
-                      {inv.paymentMethod}
+                      {translatePaymentMethod(inv.paymentMethod)}
                     </span>
                   </div>
 
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '3px' }}>
-                    Order: #{inv.orderId} • Settled at: {inv.settledAt} • Ref: {inv.paymentRef || 'N/A'}
+                    {t('cashier.historyOrderRefLine', {
+                      orderId: inv.orderId,
+                      time: inv.settledAt,
+                      ref: inv.paymentRef || (language === 'vi' ? 'Không có' : 'N/A')
+                    })}
                   </div>
                   {inv.discountAmount > 0 && (
                     <div style={{ fontSize: '11px', color: '#0f766e', marginTop: '2px' }}>
-                      Discount: -{inv.discountAmount.toLocaleString()} VND ({inv.discountDetail})
+                      {t('cashier.historyDiscountLine', {
+                        amount: formatCurrency(inv.discountAmount),
+                        detail: translateBackendText(inv.discountDetail)
+                      })}
                     </div>
                   )}
                 </div>
 
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f766e' }}>
-                    {inv.finalTotal.toLocaleString()} VND
+                    {formatCurrency(inv.finalTotal)}
                   </div>
                   <button
                     onClick={() => onSelectReceipt && onSelectReceipt(inv)}
@@ -198,7 +227,7 @@ export const CashierHistoryDrawer = ({
                       cursor: 'pointer'
                     }}
                   >
-                    View Receipt
+                    {t('cashier.viewReceiptBtn')}
                   </button>
                 </div>
               </div>

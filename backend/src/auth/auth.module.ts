@@ -21,14 +21,21 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret:
-          configService.get<string>('JWT_ACCESS_SECRET') ||
-          'operly_jwt_access_secret_key_secure_2026_dev',
-        signOptions: {
-          expiresIn: (configService.get<string>('JWT_ACCESS_EXPIRES_IN') || '15m') as any,
-        },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const accessSecret = configService.get<string>('JWT_ACCESS_SECRET')?.trim();
+        if (!accessSecret) {
+          throw new Error(
+            'Missing required JWT configuration: JWT_ACCESS_SECRET must be a non-empty string.',
+          );
+        }
+
+        return {
+          secret: accessSecret,
+          signOptions: {
+            expiresIn: (configService.get<string>('JWT_ACCESS_EXPIRES_IN') || '15m') as any,
+          },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

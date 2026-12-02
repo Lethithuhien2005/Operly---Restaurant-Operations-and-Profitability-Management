@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, SearchX, PlusCircle, RotateCcw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenEmptyState = ({
   hasAnyTickets,
@@ -9,8 +10,17 @@ export const KitchenEmptyState = ({
   onResetFilters,
   onSimulateTicket
 }) => {
+  const { t, translateStation, translateStatus } = useLanguage();
   const isFilterActive =
     selectedStation !== 'All' || activeStatusFilter !== 'All' || Boolean(searchQuery);
+
+  const stationLabel = selectedStation === 'All' ? t('common.all') : translateStation(selectedStation);
+  const statusLabel =
+    activeStatusFilter === 'All'
+      ? t('common.all')
+      : activeStatusFilter === 'Delayed'
+      ? t('kitchen.cardDelayed')
+      : translateStatus(activeStatusFilter, 'orderItemStatus');
 
   if (!hasAnyTickets) {
     return (
@@ -44,10 +54,10 @@ export const KitchenEmptyState = ({
         </div>
 
         <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#f8fafc', marginBottom: '8px' }}>
-          Kitchen Queue All Caught Up!
+          {t('kitchen.emptyQueueTitle')}
         </h3>
         <p style={{ fontSize: '13px', color: '#94a3b8', maxWidth: '420px', lineHeight: 1.5, marginBottom: '20px' }}>
-          All food preparation tickets have been fulfilled and handed off to the pass. Standing by for incoming dining room tickets.
+          {t('kitchen.emptyQueueDesc')}
         </p>
 
         <button
@@ -68,7 +78,7 @@ export const KitchenEmptyState = ({
           }}
         >
           <PlusCircle size={18} />
-          <span>Simulate Incoming Order</span>
+          <span>{t('kitchen.simulateIncomingOrder')}</span>
         </button>
       </div>
     );
@@ -106,11 +116,14 @@ export const KitchenEmptyState = ({
       </div>
 
       <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc', marginBottom: '8px' }}>
-        No Matching Kitchen Tickets
+        {t('kitchen.emptyFilterTitle')}
       </h3>
       <p style={{ fontSize: '13px', color: '#94a3b8', maxWidth: '420px', lineHeight: 1.5, marginBottom: '16px' }}>
-        No orders match your current station ({selectedStation}), status ({activeStatusFilter}),
-        {searchQuery ? ` or search query "${searchQuery}"` : ''}.
+        {t('kitchen.emptyFilterDesc', {
+          station: stationLabel,
+          status: statusLabel,
+          queryPart: searchQuery ? t('kitchen.emptyFilterQueryPart', { query: searchQuery }) : '',
+        })}
       </p>
 
       {isFilterActive && (
@@ -131,7 +144,7 @@ export const KitchenEmptyState = ({
           }}
         >
           <RotateCcw size={14} />
-          <span>Reset All Filters</span>
+          <span>{t('kitchen.resetAllFilters')}</span>
         </button>
       )}
     </div>

@@ -1,9 +1,11 @@
 import React from 'react';
 import { Sparkles, Plus } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }) => {
   const { menuItems } = useMockStore();
+  const { t, formatCurrency, translateDishName, translateCategory } = useLanguage();
 
   // Derive recommended pairings from live backend menu items (isRecommendable & available)
   const recommendations = menuItems
@@ -11,10 +13,12 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
     .slice(0, 4)
     .map((m, idx) => ({
       dishId: m.id,
-      name: m.name,
+      name: translateDishName(m.name),
       price: m.price,
       confidence: 88 - idx * 6,
-      reason: m.category ? `Popular ${m.category} pairing` : 'Chef recommended pairing',
+      reason: m.category
+        ? t('customer.popularPairing', { category: translateCategory(m.category) })
+        : t('customer.chefRecommendedPairing'),
       image: '🍽️'
     }));
 
@@ -44,7 +48,7 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
         }}
       >
         <Sparkles size={14} color="#16a34a" />
-        <span>FREQUENTLY PAIRED WITH (AI RECOMMENDATION)</span>
+        <span>{t('customer.aiPairedBanner')}</span>
       </div>
 
       <div
@@ -85,7 +89,7 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
                       {rec.name}
                     </div>
                     <div style={{ fontSize: '11px', fontWeight: 700, color: '#16a34a' }}>
-                      +{rec.price.toLocaleString()} VND
+                      +{formatCurrency(rec.price)}
                     </div>
                   </div>
                 </div>
@@ -101,7 +105,7 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
                       borderRadius: '4px'
                     }}
                   >
-                    {rec.confidence}% Match
+                    {t('customer.matchPct', { pct: rec.confidence })}
                   </span>
                   <span style={{ fontSize: '10px', color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {rec.reason}
@@ -129,14 +133,14 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
                     width: '100%',
                     boxShadow: '0 1px 2px rgba(22, 163, 74, 0.2)'
                   }}
-                  title="1-tap quick add paired item to cart"
+                  title={t('customer.quickAddTitle')}
                 >
                   <Plus size={12} strokeWidth={3} />
-                  <span>Quick Add</span>
+                  <span>{t('customer.quickAddBtn')}</span>
                 </button>
               ) : (
                 <span style={{ fontSize: '10px', color: '#ef4444', textAlign: 'center', fontWeight: 600 }}>
-                  Sold Out (86'd)
+                  {t('customer.soldOutShort')}
                 </span>
               )}
             </div>

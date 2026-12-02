@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, Volume2, VolumeX, PlusCircle, Ban, ArrowDownUp } from 'lucide-react';
 import { playKitchenChime } from '../../utils/audioChime';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenToolbar = ({
   stations,
@@ -17,6 +18,7 @@ export const KitchenToolbar = ({
   onOpen86Modal,
   outOfStockCount
 }) => {
+  const { t, translateStation } = useLanguage();
   // Count tickets per station for quick glance
   const getStationCount = (stationName) => {
     if (stationName === 'All') return tickets.length;
@@ -69,7 +71,7 @@ export const KitchenToolbar = ({
               gap: '8px'
             }}
           >
-            <span>KDS DISPLAY</span>
+            <span>{t('kitchen.displayTitle')}</span>
             <span
               style={{
                 fontSize: '11px',
@@ -81,12 +83,12 @@ export const KitchenToolbar = ({
                 letterSpacing: '0.05em'
               }}
             >
-              LIVE
+              {t('kitchen.liveBadge')}
             </span>
           </div>
 
           <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-            Station Queue • Kitchen Touch Screen
+            {t('kitchen.stationQueueSub')}
           </span>
         </div>
 
@@ -110,10 +112,10 @@ export const KitchenToolbar = ({
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
-            title={isChimeEnabled ? 'Audio Chime Enabled (Click to Mute)' : 'Audio Chime Muted (Click to Unmute)'}
+            title={isChimeEnabled ? t('kitchen.chimeOnTitle') : t('kitchen.chimeOffTitle')}
           >
             {isChimeEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            <span>{isChimeEnabled ? 'Chime ON' : 'Chime Muted'}</span>
+            <span>{isChimeEnabled ? t('kitchen.chimeOn') : t('kitchen.chimeMuted')}</span>
           </button>
 
           {/* Test Chime Trigger */}
@@ -131,9 +133,9 @@ export const KitchenToolbar = ({
                 fontWeight: 600,
                 cursor: 'pointer'
               }}
-              title="Test audio chime output"
+              title={t('kitchen.testChimeTitle')}
             >
-              Test Chime
+              {t('kitchen.testChime')}
             </button>
           )}
 
@@ -154,10 +156,10 @@ export const KitchenToolbar = ({
               boxShadow: '0 2px 4px rgba(0,0,0,0.25)',
               cursor: 'pointer'
             }}
-            title="Simulate incoming order from dining room"
+            title={t('kitchen.simulateTicketTitle')}
           >
             <PlusCircle size={16} />
-            <span>+ Simulate Ticket</span>
+            <span>{t('kitchen.simulateTicket')}</span>
           </button>
 
           {/* 86 Out of Stock Modal Button */}
@@ -177,10 +179,10 @@ export const KitchenToolbar = ({
               boxShadow: '0 2px 4px rgba(220, 38, 38, 0.3)',
               cursor: 'pointer'
             }}
-            title="Open 86 Out-of-Stock Management Modal (SCR-KDS-02)"
+            title={t('kitchen.items86Title')}
           >
             <Ban size={16} />
-            <span>86 Items</span>
+            <span>{t('kitchen.items86Btn')}</span>
             {outOfStockCount > 0 && (
               <span
                 style={{
@@ -248,7 +250,7 @@ export const KitchenToolbar = ({
                   transition: 'all 0.15s ease'
                 }}
               >
-                <span>{s}</span>
+                <span>{s === 'All' ? t('common.all') : translateStation(s)}</span>
                 <span
                   style={{
                     backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.25)' : '#1e293b',
@@ -287,7 +289,7 @@ export const KitchenToolbar = ({
             />
             <input
               type="text"
-              placeholder="Search Table, Ticket, Dish..."
+              placeholder={t('kitchen.searchTicketPlaceholder')}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               style={{
@@ -311,7 +313,7 @@ export const KitchenToolbar = ({
                   fontSize: '12px',
                   cursor: 'pointer'
                 }}
-                title="Clear search"
+                title={t('kitchen.clearSearchTitle')}
               >
                 ✕
               </button>
@@ -347,13 +349,13 @@ export const KitchenToolbar = ({
               }}
             >
               <option value="fifo" style={{ backgroundColor: '#0f172a', color: '#fff' }}>
-                FIFO (Earliest First)
+                {t('kitchen.sortFifo')}
               </option>
               <option value="longest" style={{ backgroundColor: '#0f172a', color: '#fff' }}>
-                Longest Waiting First
+                {t('kitchen.sortLongest')}
               </option>
               <option value="table" style={{ backgroundColor: '#0f172a', color: '#fff' }}>
-                Sort by Table Number
+                {t('kitchen.sortByTable')}
               </option>
             </select>
           </div>

@@ -4,3 +4,15 @@ dist/
 build/
 .cache/
 .vite/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local database backups
+*.dump
+*.backup

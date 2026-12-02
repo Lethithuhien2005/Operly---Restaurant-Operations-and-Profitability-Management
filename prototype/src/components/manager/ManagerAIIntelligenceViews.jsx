@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { analyticsApi } from '../../api/client';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 const THEME = {
   green: '#263d1c',
@@ -11,10 +12,20 @@ const THEME = {
   muted: '#5a6b52',
 };
 
-const formatVND = (val) => `${Number(val || 0).toLocaleString('vi-VN')} ₫`;
-
 export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
   const { showToast } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    formatDateTime,
+    translateDishName,
+    translateCategory,
+    translateInventoryItem,
+    translateUnit,
+    translateStatus,
+    translateEnum,
+    translateBackendText,
+  } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [dashboard, setDashboard] = useState(null);
   const [revenue, setRevenue] = useState(null);
@@ -41,7 +52,10 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
       else if (activeTab === 'fi-anomalies') setAnomalies(await analyticsApi.getAnomalies());
       else if (activeTab === 'fi-recommendations') setRecommendations(await analyticsApi.getRecommendations());
     } catch (err) {
-      showToast(`AI Analytics error: ${err.message}`);
+      showToast({
+        key: 'managerPortal.aiAnalyticsErrToast',
+        resolveParams: (l) => ({ error: l.translateApiError(err) }),
+      });
     } finally {
       setLoading(false);
     }
@@ -52,7 +66,7 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
   }, [fetchTab]);
 
   if (loading) {
-    return <div style={{ padding: 24, color: THEME.muted }}>Running AI & Analytics pipeline from database...</div>;
+    return <div style={{ padding: 24, color: THEME.muted }}>{t('managerPortal.runningAiPipeline')}</div>;
   }
 
   // 00. Financial Intelligence Dashboard
@@ -62,41 +76,41 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ backgroundColor: THEME.green, color: THEME.cream, borderRadius: 12, padding: 18 }}>
           <div style={{ fontSize: 12, color: THEME.gold, fontWeight: 800, textTransform: 'uppercase' }}>
-            Financial Intelligence Dashboard (6 AI & Analytics Modules)
+            {t('managerPortal.fiBannerSub')}
           </div>
           <div style={{ fontSize: 20, fontWeight: 900, marginTop: 4 }}>
-            Unified Revenue, ML Forecasting, BOM Inventory & Anomaly Engine
+            {t('managerPortal.fiBannerTitle')}
           </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>Realized Revenue</div>
-            <div style={{ fontSize: 20, fontWeight: 900, color: THEME.green, marginTop: 4 }}>{formatVND(k.totalRevenue)}</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>{t('managerPortal.realizedRevenue')}</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: THEME.green, marginTop: 4 }}>{formatCurrency(k.totalRevenue)}</div>
           </div>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>Gross Profit ({k.grossMarginPct}%)</div>
-            <div style={{ fontSize: 20, fontWeight: 900, color: THEME.green, marginTop: 4 }}>{formatVND(k.grossProfit)}</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>{t('managerPortal.grossProfitPctLabel', { pct: k.grossMarginPct })}</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: THEME.green, marginTop: 4 }}>{formatCurrency(k.grossProfit)}</div>
           </div>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>Open Anomaly Alerts</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>{t('managerPortal.openAnomalyAlerts')}</div>
             <div style={{ fontSize: 20, fontWeight: 900, color: '#991b1b', marginTop: 4 }}>{k.openAnomaliesCount}</div>
           </div>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>Pending Recommendations</div>
+            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>{t('managerPortal.pendingRecommendationsLabel')}</div>
             <div style={{ fontSize: 20, fontWeight: 900, color: THEME.green, marginTop: 4 }}>{k.pendingRecommendationsCount}</div>
           </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
           {[
-            { id: 'fi-revenue-analytics', title: '01. Revenue Analytics', desc: 'SQL + Statistical Analysis' },
-            { id: 'fi-revenue-forecasting', title: '02. Revenue Forecasting', desc: 'ML: XGBoost / LightGBM' },
-            { id: 'fi-menu-demand', title: '03. Demand Forecasting', desc: 'ML: Dish Quantity Prediction' },
-            { id: 'fi-menu-profitability', title: '04. Profitability Analysis', desc: 'COGS & BCG Menu Matrix' },
-            { id: 'fi-inventory-opt', title: '05. Inventory Intelligence', desc: 'BOM + ROP + Safety Stock' },
-            { id: 'fi-anomalies', title: '06. Anomaly Detection', desc: 'ML: Isolation Forest' },
-            { id: 'fi-recommendations', title: 'Recommendation Engine', desc: 'Rule-based Action Hub' },
+            { id: 'fi-revenue-analytics', title: t('managerPortal.navFiRevAnalytics'), desc: t('managerPortal.modDesc01') },
+            { id: 'fi-revenue-forecasting', title: t('managerPortal.navFiRevForecast'), desc: t('managerPortal.modDesc02') },
+            { id: 'fi-menu-demand', title: t('managerPortal.navFiMenuDemand'), desc: t('managerPortal.modDesc03') },
+            { id: 'fi-menu-profitability', title: t('managerPortal.navFiProfitability'), desc: t('managerPortal.modDesc04') },
+            { id: 'fi-inventory-opt', title: t('managerPortal.navFiInventoryOpt'), desc: t('managerPortal.modDesc05') },
+            { id: 'fi-anomalies', title: t('managerPortal.navFiAnomalies'), desc: t('managerPortal.modDesc06') },
+            { id: 'fi-recommendations', title: t('managerPortal.navFiRecommendations'), desc: t('managerPortal.modDescRec') },
           ].map((m) => (
             <button
               key={m.id}
@@ -122,10 +136,15 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
   // 01. Revenue Analytics
   if (activeTab === 'fi-revenue-analytics' && revenue) {
     const s = revenue.summary || {};
+    const periodLabels = {
+      daily: t('managerPortal.periodDaily'),
+      weekly: t('managerPortal.periodWeekly'),
+      monthly: t('managerPortal.periodMonthly'),
+    };
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>01. Revenue Analytics (SQL + Statistical Analysis)</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>{t('managerPortal.revAnalyticsHeader')}</h3>
           <div style={{ display: 'flex', gap: 6 }}>
             {['daily', 'weekly', 'monthly'].map((p) => (
               <button
@@ -141,7 +160,7 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
                   border: `1px solid ${THEME.border}`,
                 }}
               >
-                {p.toUpperCase()}
+                {periodLabels[p]}
               </button>
             ))}
           </div>
@@ -149,44 +168,44 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>Total Period Revenue</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: THEME.green }}>{formatVND(s.totalRevenue)}</div>
+            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>{t('managerPortal.totalPeriodRevenue')}</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: THEME.green }}>{formatCurrency(s.totalRevenue)}</div>
           </div>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>Avg Ticket Size</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: THEME.green }}>{formatVND(s.avgTicketSize)}</div>
+            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>{t('managerPortal.avgTicketSize')}</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: THEME.green }}>{formatCurrency(s.avgTicketSize)}</div>
           </div>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>Total Orders</div>
+            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>{t('managerPortal.totalOrders')}</div>
             <div style={{ fontSize: 18, fontWeight: 900, color: THEME.green }}>{s.totalOrders}</div>
           </div>
           <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 10, padding: 14 }}>
-            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>Gross Margin</div>
+            <div style={{ fontSize: 11, color: THEME.muted, fontWeight: 700 }}>{t('managerPortal.grossMargin')}</div>
             <div style={{ fontSize: 18, fontWeight: 900, color: THEME.green }}>{s.grossMarginPct}%</div>
           </div>
         </div>
 
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
-          <h4 style={{ fontSize: 14, fontWeight: 800, color: THEME.green, marginBottom: 10 }}>Revenue by Dish</h4>
+          <h4 style={{ fontSize: 14, fontWeight: 800, color: THEME.green, marginBottom: 10 }}>{t('managerPortal.revenueByDish')}</h4>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
-                <th style={{ padding: 8 }}>Dish</th>
-                <th style={{ padding: 8 }}>Category</th>
-                <th style={{ padding: 8 }}>Units Sold</th>
-                <th style={{ padding: 8 }}>Revenue</th>
-                <th style={{ padding: 8 }}>Profit</th>
-                <th style={{ padding: 8 }}>Margin %</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colDish')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colCategory')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colUnitsSold')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colRevenue')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colProfit')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colMarginPct')}</th>
               </tr>
             </thead>
             <tbody>
               {(revenue.dishes || []).map((d) => (
                 <tr key={d.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
-                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{d.name}</td>
-                  <td style={{ padding: 8 }}>{d.category}</td>
+                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{translateDishName(d.name)}</td>
+                  <td style={{ padding: 8 }}>{translateCategory(d.category)}</td>
                   <td style={{ padding: 8 }}>{d.unitsSold}</td>
-                  <td style={{ padding: 8, fontWeight: 700 }}>{formatVND(d.revenue)}</td>
-                  <td style={{ padding: 8 }}>{formatVND(d.profit)}</td>
+                  <td style={{ padding: 8, fontWeight: 700 }}>{formatCurrency(d.revenue)}</td>
+                  <td style={{ padding: 8 }}>{formatCurrency(d.profit)}</td>
                   <td style={{ padding: 8 }}>{d.marginPct}%</td>
                 </tr>
               ))}
@@ -203,16 +222,23 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>02. Revenue Forecasting ({revForecast.modelInfo?.algorithm})</h3>
+            <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>
+              {t('managerPortal.revForecastHeader', {
+                algo: revForecast.modelInfo?.algorithm ? translateBackendText(revForecast.modelInfo.algorithm) : '',
+              })}
+            </h3>
             <div style={{ fontSize: 12, color: THEME.muted }}>
-              Source: {revForecast.modelInfo?.hasTrainedMlModel ? 'DB AI Forecasts + Statistical Baseline' : 'Statistical Baseline Projection (No trained ML model)'} • Band: {revForecast.modelInfo?.confidenceLevel}
+              {t('managerPortal.sourceBandLine', {
+                source: revForecast.modelInfo?.hasTrainedMlModel ? t('managerPortal.sourceDbMl') : t('managerPortal.sourceBaseline'),
+                band: revForecast.modelInfo?.confidenceLevel ? translateBackendText(revForecast.modelInfo.confidenceLevel) : '—',
+              })}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             {[
-              { id: '7d', label: 'Next 7 Days' },
-              { id: '4w', label: 'Next 4 Weeks' },
-              { id: '3m', label: 'Next 3 Months' },
+              { id: '7d', label: t('managerPortal.horizon7d') },
+              { id: '4w', label: t('managerPortal.horizon4w') },
+              { id: '3m', label: t('managerPortal.horizon3m') },
             ].map((h) => (
               <button
                 key={h.id}
@@ -235,26 +261,26 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
 
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
           <div style={{ marginBottom: 12, fontSize: 14, fontWeight: 800, color: THEME.green }}>
-            Projected Horizon Total: {formatVND(revForecast.summary?.totalPredicted)}
+            {t('managerPortal.projectedHorizonTotal', { total: formatCurrency(revForecast.summary?.totalPredicted) })}
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
-                <th style={{ padding: 8 }}>Target Period</th>
-                <th style={{ padding: 8 }}>Predicted Revenue</th>
-                <th style={{ padding: 8 }}>95% CI Lower</th>
-                <th style={{ padding: 8 }}>95% CI Upper</th>
-                <th style={{ padding: 8 }}>Model</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colTargetPeriod')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colPredictedRevenue')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colCiLower')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colCiUpper')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colModel')}</th>
               </tr>
             </thead>
             <tbody>
               {(revForecast.series || []).map((row) => (
                 <tr key={row.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
                   <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{row.date}</td>
-                  <td style={{ padding: 8, fontWeight: 800 }}>{formatVND(row.predictedValue)}</td>
-                  <td style={{ padding: 8, color: THEME.muted }}>{formatVND(row.lowerBound)}</td>
-                  <td style={{ padding: 8, color: THEME.muted }}>{formatVND(row.upperBound)}</td>
-                  <td style={{ padding: 8 }}>{row.modelVersion}</td>
+                  <td style={{ padding: 8, fontWeight: 800 }}>{formatCurrency(row.predictedValue)}</td>
+                  <td style={{ padding: 8, color: THEME.muted }}>{formatCurrency(row.lowerBound)}</td>
+                  <td style={{ padding: 8, color: THEME.muted }}>{formatCurrency(row.upperBound)}</td>
+                  <td style={{ padding: 8 }}>{row.modelVersion ? translateBackendText(row.modelVersion) : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -269,7 +295,11 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>03. Menu Demand Forecasting ({demand.modelInfo?.algorithm || 'Statistical Baseline'})</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>
+            {t('managerPortal.demandForecastHeader', {
+              algo: demand.modelInfo?.algorithm ? translateBackendText(demand.modelInfo.algorithm) : t('managerPortal.statisticalBaseline'),
+            })}
+          </h3>
           <div style={{ display: 'flex', gap: 6 }}>
             {[7, 30].map((d) => (
               <button
@@ -285,7 +315,7 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
                   border: `1px solid ${THEME.border}`,
                 }}
               >
-                Next {d} Days
+                {t('managerPortal.nextNDays', { days: d })}
               </button>
             ))}
           </div>
@@ -293,30 +323,33 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
 
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
           <div style={{ marginBottom: 12, fontSize: 13, fontWeight: 700, color: THEME.green }}>
-            Total Predicted Servings: {demand.summary?.totalPredictedServings} • Expected Revenue: {formatVND(demand.summary?.totalExpectedRevenue)}
+            {t('managerPortal.totalPredictedServings', {
+              servings: demand.summary?.totalPredictedServings,
+              revenue: formatCurrency(demand.summary?.totalExpectedRevenue),
+            })}
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
-                <th style={{ padding: 8 }}>Dish</th>
-                <th style={{ padding: 8 }}>Category</th>
-                <th style={{ padding: 8 }}>Recent Sold</th>
-                <th style={{ padding: 8 }}>Predicted Qty ({demandDays}d)</th>
-                <th style={{ padding: 8 }}>Expected Revenue</th>
-                <th style={{ padding: 8 }}>Demand Tier</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colDish')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colCategory')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colRecentSold')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colPredictedQty', { days: demandDays })}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colExpectedRevenue')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colDemandTier')}</th>
               </tr>
             </thead>
             <tbody>
               {(demand.items || []).map((item) => (
                 <tr key={item.menuItemId} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
-                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{item.name}</td>
-                  <td style={{ padding: 8 }}>{item.category}</td>
+                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{translateDishName(item.name)}</td>
+                  <td style={{ padding: 8 }}>{translateCategory(item.category)}</td>
                   <td style={{ padding: 8 }}>{item.recentSold}</td>
-                  <td style={{ padding: 8, fontWeight: 800 }}>{item.predictedQty} servings</td>
-                  <td style={{ padding: 8 }}>{formatVND(item.expectedRevenue)}</td>
+                  <td style={{ padding: 8, fontWeight: 800 }}>{t('managerPortal.servingsUnit', { qty: item.predictedQty })}</td>
+                  <td style={{ padding: 8 }}>{formatCurrency(item.expectedRevenue)}</td>
                   <td style={{ padding: 8 }}>
                     <span style={{ padding: '2px 8px', borderRadius: 9999, fontSize: 11, fontWeight: 700, backgroundColor: item.demandLevel === 'HIGH' ? '#dcfce7' : THEME.gold, color: THEME.green }}>
-                      {item.demandLevel}
+                      {translateStatus(item.demandLevel, 'demandLevel')}
                     </span>
                   </td>
                 </tr>
@@ -333,36 +366,38 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
-          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>04. Menu Profitability Analysis (Gross Profit = Revenue - COGS & BCG Matrix)</h3>
-          <div style={{ fontSize: 12, color: THEME.muted }}>{profitability.summary?.profitType}</div>
+          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>{t('managerPortal.profitabilityHeader')}</h3>
+          <div style={{ fontSize: 12, color: THEME.muted }}>
+            {profitability.summary?.profitType ? translateBackendText(profitability.summary.profitType) : ''}
+          </div>
         </div>
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
-                <th style={{ padding: 8 }}>Dish</th>
-                <th style={{ padding: 8 }}>Price</th>
-                <th style={{ padding: 8 }}>Unit COGS</th>
-                <th style={{ padding: 8 }}>Sold</th>
-                <th style={{ padding: 8 }}>Total Revenue</th>
-                <th style={{ padding: 8 }}>Gross Profit</th>
-                <th style={{ padding: 8 }}>Margin %</th>
-                <th style={{ padding: 8 }}>BCG Class</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colDish')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colPrice')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colUnitCogs')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colSold')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colTotalRevenue')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colGrossProfit')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colMarginPct')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colBcgClass')}</th>
               </tr>
             </thead>
             <tbody>
               {(profitability.items || []).map((item) => (
                 <tr key={item.menuItemId} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
-                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{item.name}</td>
-                  <td style={{ padding: 8 }}>{formatVND(item.unitPrice)}</td>
-                  <td style={{ padding: 8 }}>{formatVND(item.unitCost)}</td>
+                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{translateDishName(item.name)}</td>
+                  <td style={{ padding: 8 }}>{formatCurrency(item.unitPrice)}</td>
+                  <td style={{ padding: 8 }}>{formatCurrency(item.unitCost)}</td>
                   <td style={{ padding: 8 }}>{item.unitsSold}</td>
-                  <td style={{ padding: 8 }}>{formatVND(item.totalRevenue)}</td>
-                  <td style={{ padding: 8, fontWeight: 800 }}>{formatVND(item.grossProfit)}</td>
+                  <td style={{ padding: 8 }}>{formatCurrency(item.totalRevenue)}</td>
+                  <td style={{ padding: 8, fontWeight: 800 }}>{formatCurrency(item.grossProfit)}</td>
                   <td style={{ padding: 8 }}>{item.profitMarginPct}%</td>
                   <td style={{ padding: 8 }}>
                     <span style={{ backgroundColor: THEME.gold, color: THEME.green, padding: '2px 8px', borderRadius: 9999, fontSize: 11, fontWeight: 800 }}>
-                      {item.classification}
+                      {translateStatus(item.classification, 'matrixClass')}
                     </span>
                   </td>
                 </tr>
@@ -380,32 +415,41 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>05. Inventory Intelligence (BOM + Safety Stock + ROP)</h3>
-            <div style={{ fontSize: 12, color: THEME.muted }}>{invIntel.formula} • Lead Time: {invIntel.leadTimeDays} days</div>
+            <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>{t('managerPortal.invIntelHeader')}</h3>
+            <div style={{ fontSize: 12, color: THEME.muted }}>
+              {t('managerPortal.leadTimeDaysLine', {
+                formula: translateBackendText(invIntel.formula),
+                days: invIntel.leadTimeDays,
+              })}
+            </div>
           </div>
         </div>
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16, overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
-                <th style={{ padding: 8 }}>Ingredient</th>
-                <th style={{ padding: 8 }}>Current Stock</th>
-                <th style={{ padding: 8 }}>Safety Stock</th>
-                <th style={{ padding: 8 }}>ROP</th>
-                <th style={{ padding: 8 }}>Predicted Need ({invIntel.days}d)</th>
-                <th style={{ padding: 8 }}>Recommended PO</th>
-                <th style={{ padding: 8 }}>Status</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colIngredient')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colCurrentStock')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colSafetyStock')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colRop')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colPredictedNeed', { days: invIntel.days })}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colRecommendedPo')}</th>
+                <th style={{ padding: 8 }}>{t('managerPortal.colStatus')}</th>
               </tr>
             </thead>
             <tbody>
               {(invIntel.items || []).map((item) => (
                 <tr key={item.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
-                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{item.itemName} ({item.unit})</td>
+                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>
+                    {translateInventoryItem(item.itemName)} ({translateUnit(item.unit)})
+                  </td>
                   <td style={{ padding: 8, fontWeight: 700 }}>{item.currentStock}</td>
                   <td style={{ padding: 8 }}>{item.safetyStock}</td>
                   <td style={{ padding: 8 }}>{item.reorderPoint}</td>
                   <td style={{ padding: 8 }}>{item.predictedRequirement}</td>
-                  <td style={{ padding: 8, fontWeight: 800 }}>{item.recommendedOrderQty > 0 ? `+${item.recommendedOrderQty} ${item.unit}` : '—'}</td>
+                  <td style={{ padding: 8, fontWeight: 800 }}>
+                    {item.recommendedOrderQty > 0 ? `+${item.recommendedOrderQty} ${translateUnit(item.unit)}` : '—'}
+                  </td>
                   <td style={{ padding: 8 }}>
                     <span
                       style={{
@@ -417,7 +461,7 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
                         color: item.status === 'Critical Low' ? '#991b1b' : THEME.green,
                       }}
                     >
-                      {item.status}
+                      {translateStatus(item.status, 'stockStatus')}
                     </span>
                   </td>
                 </tr>
@@ -434,29 +478,38 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
     const handleScan = async () => {
       try {
         const res = await analyticsApi.runAnomalyScan();
-        showToast(`Scan complete: ${res.newAnomaliesDetected} new anomalies detected.`);
+        showToast('managerPortal.scanCompleteToast', { count: res.newAnomaliesDetected });
         fetchTab();
       } catch (err) {
-        showToast(`Scan failed: ${err.message}`);
+        showToast({
+          key: 'managerPortal.scanFailedToast',
+          resolveParams: (l) => ({ error: l.translateApiError(err) }),
+        });
       }
     };
 
     const handleStatus = async (id, status) => {
       try {
         await analyticsApi.updateAnomalyStatus(id, status);
-        showToast(`Anomaly marked as ${status}`);
+        showToast({
+          key: 'managerPortal.anomalyUpdatedToast',
+          resolveParams: (l) => ({ status: l.translateStatus(status, 'anomalyStatus') }),
+        });
         fetchTab();
       } catch (err) {
-        showToast(`Update failed: ${err.message}`);
+        showToast({
+          key: 'managerPortal.updateFailedToast',
+          resolveParams: (l) => ({ error: l.translateApiError(err) }),
+        });
       }
     };
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>06. Loss & Anomaly Detection (Isolation Forest)</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>{t('managerPortal.anomalyHeader')}</h3>
           <button onClick={handleScan} style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '8px 14px', borderRadius: 8, fontSize: 12, fontWeight: 800 }}>
-            Run Anomaly Scan
+            {t('managerPortal.runAnomalyScanBtn')}
           </button>
         </div>
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
@@ -465,20 +518,26 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ backgroundColor: a.severity === 'CRITICAL' ? '#fee2e2' : THEME.gold, color: a.severity === 'CRITICAL' ? '#991b1b' : THEME.green, padding: '2px 8px', borderRadius: 9999, fontSize: 11, fontWeight: 800 }}>
-                    {a.severity} • {a.anomalyType}
+                    {translateStatus(a.severity, 'anomalySeverity')} • {translateEnum('anomalyType', a.anomalyType)}
                   </span>
-                  <span style={{ fontSize: 12, color: THEME.muted }}>{new Date(a.detectedAt).toLocaleString()}</span>
+                  <span style={{ fontSize: 12, color: THEME.muted }}>{formatDateTime(a.detectedAt)}</span>
                 </div>
-                <div style={{ fontWeight: 700, color: THEME.green, marginTop: 4 }}>{a.description}</div>
-                <div style={{ fontSize: 12, color: THEME.muted }}>Detected: {a.detectedValue} vs Expected: {a.expectedValue} • Status: {a.status}</div>
+                <div style={{ fontWeight: 700, color: THEME.green, marginTop: 4 }}>{translateBackendText(a.description)}</div>
+                <div style={{ fontSize: 12, color: THEME.muted }}>
+                  {t('managerPortal.detectedExpectedStatusLine', {
+                    detected: a.detectedValue,
+                    expected: a.expectedValue,
+                    status: translateStatus(a.status, 'anomalyStatus'),
+                  })}
+                </div>
               </div>
               {a.status === 'OPEN' && (
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button onClick={() => handleStatus(a.id, 'RESOLVED')} style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '5px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
-                    Resolve
+                    {t('managerPortal.resolveBtn')}
                   </button>
                   <button onClick={() => handleStatus(a.id, 'IGNORED')} style={{ backgroundColor: THEME.cream, border: `1px solid ${THEME.border}`, color: THEME.green, padding: '5px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
-                    Ignore
+                    {t('managerPortal.ignoreBtn')}
                   </button>
                 </div>
               )}
@@ -494,36 +553,42 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
     const handleRec = async (id, status) => {
       try {
         await analyticsApi.updateRecommendationStatus(id, status);
-        showToast(`Recommendation marked ${status}`);
+        showToast({
+          key: 'managerPortal.recUpdatedToast',
+          resolveParams: (l) => ({ status: l.translateStatus(status, 'recommendationStatus') }),
+        });
         fetchTab();
       } catch (err) {
-        showToast(`Error: ${err.message}`);
+        showToast({
+          key: 'managerPortal.errorPrefixToast',
+          resolveParams: (l) => ({ error: l.translateApiError(err) }),
+        });
       }
     };
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>AI Recommendation Engine (Rule-based + ML Insights)</h3>
+        <h3 style={{ fontSize: 16, fontWeight: 800, color: THEME.green }}>{t('managerPortal.recHeader')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {(recommendations.items || []).map((r) => (
             <div key={r.id} style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ backgroundColor: THEME.gold, color: THEME.green, padding: '2px 8px', borderRadius: 9999, fontSize: 11, fontWeight: 800 }}>
-                    {r.priority} • {r.recommendationType}
+                    {translateStatus(r.priority, 'recommendationPriority')} • {translateEnum('recommendationType', r.recommendationType)}
                   </span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>{r.status}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: THEME.muted }}>{translateStatus(r.status, 'recommendationStatus')}</span>
                 </div>
-                <div style={{ fontWeight: 800, color: THEME.green, fontSize: 14, marginTop: 4 }}>{r.title}</div>
-                <div style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>{r.description}</div>
+                <div style={{ fontWeight: 800, color: THEME.green, fontSize: 14, marginTop: 4 }}>{translateBackendText(r.title)}</div>
+                <div style={{ fontSize: 12, color: THEME.muted, marginTop: 2 }}>{translateBackendText(r.description)}</div>
               </div>
               {r.status === 'PENDING' && (
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button onClick={() => handleRec(r.id, 'ACCEPTED')} style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
-                    Accept
+                    {t('managerPortal.acceptBtn')}
                   </button>
                   <button onClick={() => handleRec(r.id, 'COMPLETED')} style={{ backgroundColor: THEME.gold, color: THEME.green, padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
-                    Complete
+                    {t('managerPortal.completeBtn')}
                   </button>
                 </div>
               )}

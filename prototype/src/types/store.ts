@@ -1,4 +1,5 @@
 import { AppRoute } from '../utils/router';
+import type { UserProfileDto } from '../api/auth';
 
 export interface MockStoreHook {
   currentRoute: AppRoute;
@@ -14,4 +15,11 @@ export interface MockStoreHook {
   readyDishesList: unknown[];
   serviceCalls?: unknown[];
   resetAllPrototypeData: () => void;
+
+  // Real Backend Auth Integration (Stage 2A)
+  authenticatedUser: UserProfileDto | null;
+  setAuthenticatedUser: (user: UserProfileDto | null) => void;
+  logout: () => void;
+
+  [key: string]: unknown;
 }

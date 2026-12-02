@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { KitchenOverview } from '../components/kitchen/KitchenOverview';
 import { KitchenToolbar } from '../components/kitchen/KitchenToolbar';
 import { KitchenTicketCard } from '../components/kitchen/KitchenTicketCard';
@@ -19,6 +20,7 @@ export const KitchenKDSScreen = () => {
     toggle86Item,
     showToast
   } = useMockStore();
+  const { translateDishName, translateModifier } = useLanguage();
 
   // Local interactive filter and view states
   const [selectedStation, setSelectedStation] = useState('All');
@@ -91,7 +93,10 @@ export const KitchenKDSScreen = () => {
           const matchItem = ticket.items.some(
             (item) =>
               item.name.toLowerCase().includes(q) ||
-              (item.modifier && item.modifier.toLowerCase().includes(q))
+              translateDishName(item.name).toLowerCase().includes(q) ||
+              (item.modifier &&
+                (item.modifier.toLowerCase().includes(q) ||
+                  translateModifier(item.modifier).toLowerCase().includes(q)))
           );
           if (!matchTicketId && !matchTable && !matchOrder && !matchItem) return false;
         }
@@ -108,7 +113,7 @@ export const KitchenKDSScreen = () => {
         // Default 'fifo' (Earliest first)
         return parseInt(a.ticketId, 10) - parseInt(b.ticketId, 10);
       });
-  }, [kdsTickets, selectedStation, activeStatusFilter, searchQuery, sortOrder]);
+  }, [kdsTickets, selectedStation, activeStatusFilter, searchQuery, sortOrder, translateDishName, translateModifier]);
 
   const handleResetFilters = () => {
     setSelectedStation('All');

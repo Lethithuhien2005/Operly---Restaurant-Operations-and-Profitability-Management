@@ -1,9 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { MOCK_RECOMMENDATION_ENGINE_DATA } from '../../../mock/adminFinancialData';
 import { useMockStore } from '../../../store/mockStore';
+import { useLanguage } from '../../../context/LanguageContext';
 
 export const RecommendationEngineView = () => {
   const { showToast } = useMockStore();
+  const { t, formatCurrency, formatNumber, translateStatus, translateBackendText } = useLanguage();
   const [recommendations, setRecommendations] = useState(MOCK_RECOMMENDATION_ENGINE_DATA);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All'); // 'All' | 'Pending' | 'Reviewed' | 'Completed'
@@ -32,7 +34,12 @@ export const RecommendationEngineView = () => {
     setRecommendations((prev) =>
       prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r))
     );
-    showToast(`Recommendation [${id}] updated to status: "${newStatus}"`);
+    showToast(
+      t('fi.recUpdatedStatusToast', {
+        id,
+        status: translateStatus(newStatus),
+      })
+    );
   };
 
   const pendingCount = recommendations.filter((r) => r.status === 'Pending').length;
@@ -46,20 +53,20 @@ export const RecommendationEngineView = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-              INTELLIGENT BUSINESS RECOMMENDATION ENGINE
+              {t('fi.recEngineTitle')}
             </h2>
             <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
-              Actionable AI Strategy
+              {t('fi.actionableAiBadge')}
             </span>
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            Prescriptive intelligence synthesizing demand forecasts, inventory buffer health, supplier agreements, and margin drivers.
+            {t('fi.recEngineSub')}
           </p>
         </div>
 
         {/* Global Action */}
         <button
-          onClick={() => showToast('All pending recommendations accepted for execution planning.')}
+          onClick={() => showToast({ key: 'fi.recAllAcceptedToast' })}
           style={{
             backgroundColor: '#0f766e',
             color: '#ffffff',
@@ -73,7 +80,7 @@ export const RecommendationEngineView = () => {
           }}
         >
           <span>✨</span>
-          <span>Apply High-Priority Recommendations</span>
+          <span>{t('fi.applyHighPriorityBtn')}</span>
         </button>
       </div>
 
@@ -81,49 +88,49 @@ export const RecommendationEngineView = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Pending Action Insights
+            {t('fi.pendingInsightsCard')}
           </div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#dc2626', marginTop: '6px' }}>
-            {pendingCount} Prescriptions
+            {t('fi.prescriptionsCount', { count: formatNumber(pendingCount) })}
           </div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-            Awaiting Admin review & execution
+            {t('fi.awaitingAdminSub')}
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Under Review
+            {t('fi.underReviewCard')}
           </div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#0284c7', marginTop: '6px' }}>
-            {reviewedCount} Insights
+            {t('fi.insightsCountValue', { count: formatNumber(reviewedCount) })}
           </div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-            Verified with Head Chef & FOH
+            {t('fi.verifiedHeadChefSub')}
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Completed / Executed
+            {t('fi.completedExecutedCard')}
           </div>
           <div style={{ fontSize: '26px', fontWeight: 800, color: '#0f766e', marginTop: '6px' }}>
-            {completedCount} Applied
+            {t('fi.appliedCount', { count: formatNumber(completedCount) })}
           </div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-            Implemented in operations
+            {t('fi.implementedOpsSub')}
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Total Quantified Impact
+            {t('fi.totalImpactCard')}
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0f766e', marginTop: '6px' }}>
-            +79,350,000 VND
+            +{formatCurrency(79350000)}
           </div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-            Annualized gross profit & savings potential
+            {t('fi.annualizedPotentialSub')}
           </div>
         </div>
       </div>
@@ -143,45 +150,45 @@ export const RecommendationEngineView = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Category:</span>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{t('menuProfitability.categoryFilter')}</span>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
           >
             {categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>{c === 'All' ? t('common.all') : translateBackendText(c)}</option>
             ))}
           </select>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Priority:</span>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{t('fi.priorityColon')}</span>
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
               style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
             >
-              <option value="All">All Priorities</option>
-              <option value="Critical">Critical</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
+              <option value="All">{t('fi.allPriorities')}</option>
+              <option value="Critical">{translateStatus('Critical')}</option>
+              <option value="High">{translateStatus('High')}</option>
+              <option value="Medium">{translateStatus('Medium')}</option>
+              <option value="Low">{translateStatus('Low')}</option>
             </select>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Status:</span>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{t('common.status')}:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
             >
-              <option value="All">All Statuses</option>
-              <option value="Pending">Pending Only</option>
-              <option value="Reviewed">Reviewed</option>
-              <option value="Completed">Completed</option>
+              <option value="All">{t('fi.allStatuses')}</option>
+              <option value="Pending">{t('fi.pendingOnly')}</option>
+              <option value="Reviewed">{translateStatus('Reviewed')}</option>
+              <option value="Completed">{translateStatus('Completed')}</option>
             </select>
           </div>
         </div>
@@ -191,7 +198,7 @@ export const RecommendationEngineView = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {filteredRecs.length === 0 ? (
           <div style={{ padding: '40px', textAlign: 'center', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', color: '#94a3b8' }}>
-            No recommendations match your selected filters.
+            {t('fi.noRecsMatch')}
           </div>
         ) : (
           filteredRecs.map((rec) => {
@@ -231,10 +238,10 @@ export const RecommendationEngineView = () => {
                           textTransform: 'uppercase'
                         }}
                       >
-                        {rec.priority} PRIORITY
+                        {t('fi.prioritySuffixBadge', { priority: translateStatus(rec.priority).toUpperCase() })}
                       </span>
                       <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}>
-                        {rec.category}
+                        {translateBackendText(rec.category)}
                       </span>
                       <span style={{ fontSize: '11px', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
                         {rec.id} • {rec.createdAt}
@@ -242,10 +249,10 @@ export const RecommendationEngineView = () => {
                     </div>
 
                     <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>
-                      {rec.title}
+                      {translateBackendText(rec.title)}
                     </h3>
                     <div style={{ fontSize: '12px', color: '#0f766e', fontWeight: 700, marginTop: '2px' }}>
-                      Target: {rec.targetMetric}
+                      {t('fi.targetColonLine', { target: translateBackendText(rec.targetMetric) })}
                     </div>
                   </div>
 
@@ -261,7 +268,7 @@ export const RecommendationEngineView = () => {
                         fontWeight: 700
                       }}
                     >
-                      ● {rec.status}
+                      ● {translateStatus(rec.status)}
                     </span>
                   </div>
                 </div>
@@ -269,16 +276,16 @@ export const RecommendationEngineView = () => {
                 {/* Reason & Supporting Data */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px', fontSize: '12px' }}>
                   <div style={{ backgroundColor: '#f8fafc', padding: '12px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                    <strong style={{ color: '#0f172a' }}>Reason & Diagnostic Finding:</strong>
+                    <strong style={{ color: '#0f172a' }}>{t('fi.reasonFindingLabel')}</strong>
                     <div style={{ color: '#475569', marginTop: '4px', lineHeight: 1.5 }}>
-                      {rec.reason}
+                      {translateBackendText(rec.reason)}
                     </div>
                   </div>
 
                   <div style={{ backgroundColor: '#f8fafc', padding: '12px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                    <strong style={{ color: '#0f172a' }}>Supporting Metrics & Baseline:</strong>
+                    <strong style={{ color: '#0f172a' }}>{t('fi.supportingMetricsLabel')}</strong>
                     <div style={{ color: '#475569', marginTop: '4px', lineHeight: 1.5 }}>
-                      {rec.supportingData}
+                      {translateBackendText(rec.supportingData)}
                     </div>
                   </div>
                 </div>
@@ -286,16 +293,16 @@ export const RecommendationEngineView = () => {
                 {/* Action & Impact */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px', fontSize: '12px' }}>
                   <div style={{ backgroundColor: '#f0fdf4', padding: '12px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                    <strong style={{ color: '#166534' }}>Suggested Operational Action:</strong>
+                    <strong style={{ color: '#166534' }}>{t('fi.suggestedOpActionLabel')}</strong>
                     <div style={{ color: '#14532d', marginTop: '4px', lineHeight: 1.5 }}>
-                      {rec.suggestedAction}
+                      {translateBackendText(rec.suggestedAction)}
                     </div>
                   </div>
 
                   <div style={{ backgroundColor: '#eff6ff', padding: '12px 14px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
-                    <strong style={{ color: '#1e40af' }}>Expected Business Impact:</strong>
+                    <strong style={{ color: '#1e40af' }}>{t('fi.expectedBizImpactLabel')}</strong>
                     <div style={{ color: '#1e3a8a', marginTop: '4px', lineHeight: 1.5, fontWeight: 600 }}>
-                      {rec.expectedImpact}
+                      {translateBackendText(rec.expectedImpact)}
                     </div>
                   </div>
                 </div>
@@ -315,7 +322,7 @@ export const RecommendationEngineView = () => {
                         color: '#334155'
                       }}
                     >
-                      Mark as Reviewed
+                      {t('fi.markReviewedBtn')}
                     </button>
                   )}
 
@@ -331,7 +338,7 @@ export const RecommendationEngineView = () => {
                         fontWeight: 700
                       }}
                     >
-                      ✓ Mark as Completed / Executed
+                      {t('fi.markCompletedExecBtn')}
                     </button>
                   )}
 
@@ -347,7 +354,7 @@ export const RecommendationEngineView = () => {
                         color: '#64748b'
                       }}
                     >
-                      Reopen Recommendation
+                      {t('fi.reopenRecBtn')}
                     </button>
                   )}
                 </div>

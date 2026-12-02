@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 
 // Modular Cashier Components
 import { CashierHeader } from '../components/cashier/CashierHeader';
@@ -150,7 +151,7 @@ export const CashierPOSScreen = () => {
   // Handler: Initiate Payment Flow
   const handleProceedPayment = () => {
     if (hasUnservedCooking) {
-      showToast('Cannot proceed: Food items are currently cooking on kitchen stations (PRD Rule 6).');
+      showToast('cashier.blockedCookingToast');
       return;
     }
     setIsPaymentModalOpen(true);
@@ -248,7 +249,7 @@ export const CashierPOSScreen = () => {
     <div className="pos-screen-layout device-desktop">
       {/* 1. Header Bar */}
       <CashierHeader
-        cashierName={currentUser?.fullName || 'Cashier'}
+        cashierName={currentUser?.fullName}
         shiftTotal={cashierShiftSales}
         pendingCount={settlementTables.length}
         onOpenHistory={() => setIsHistoryDrawerOpen(true)}
@@ -301,7 +302,7 @@ export const CashierPOSScreen = () => {
         isOpen={isReceiptModalOpen}
         onClose={() => setIsReceiptModalOpen(false)}
         invoiceData={activeReceiptData}
-        onPrintThermal={() => showToast('Thermal printer emitted 80mm fiscal receipt slip!')}
+        onPrintThermal={() => showToast('cashier.thermalPrintedToast')}
       />
 
       {/* 5. Approval Escalation Modal (Void / Discount Override -> Manager) */}

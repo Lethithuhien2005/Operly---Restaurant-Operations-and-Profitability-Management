@@ -1,19 +1,22 @@
 import React from 'react';
 import { SearchX, ShoppingBag, CalendarX, RotateCcw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerEmptyState = ({ type = 'search', query = '', onReset }) => {
+  const { t } = useLanguage();
+
   let icon = <SearchX size={36} color="#64748b" />;
-  let title = 'No Matching Dishes';
-  let description = `No menu items match your search "${query}". Try adjusting keywords or category filters.`;
+  let title = t('customer.emptySearchTitle');
+  let description = t('customer.emptySearchDesc', { query });
 
   if (type === 'cart') {
     icon = <ShoppingBag size={36} color="#0f766e" />;
-    title = 'Shared Cart is Empty';
-    description = 'Your table cart currently has no items. Explore the menu and add dishes.';
+    title = t('customer.emptyCartTitle');
+    description = t('customer.emptyCartDesc');
   } else if (type === 'reservations') {
     icon = <CalendarX size={36} color="#64748b" />;
-    title = 'No Reservations Found';
-    description = 'You have no active table reservations at Operly. Reserve a table online in advance.';
+    title = t('customer.emptyReservationsTitle');
+    description = t('customer.emptyReservationsDesc');
   }
 
   return (
@@ -70,7 +73,7 @@ export const CustomerEmptyState = ({ type = 'search', query = '', onReset }) => 
           }}
         >
           <RotateCcw size={14} />
-          <span>Clear Filters</span>
+          <span>{t('customer.clearFilters')}</span>
         </button>
       )}
     </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Play, Check, AlertOctagon, RotateCcw } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenTicketItem = ({
   item,
@@ -8,6 +9,13 @@ export const KitchenTicketItem = ({
   onPartialBump,
   onOpenSpoilage
 }) => {
+  const {
+    t,
+    translateDishName,
+    translateModifier,
+    translateStation,
+    translateStatus,
+  } = useLanguage();
   const isCooking = item.status === 'Cooking';
   const isPending = item.status === 'Pending';
   const isReady = item.status === 'Ready';
@@ -68,7 +76,7 @@ export const KitchenTicketItem = ({
             >
               {item.quantity}x
             </span>
-            {item.name}
+            {translateDishName(item.name)}
           </div>
 
           {/* Modifier / Special Dietary Instruction Callout */}
@@ -89,13 +97,13 @@ export const KitchenTicketItem = ({
               }}
             >
               <span>{isRefire ? '🚨' : '📝'}</span>
-              <span>{item.modifier}</span>
+              <span>{translateModifier(item.modifier)}</span>
             </div>
           )}
 
           {/* Station Sub-badge */}
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px', fontWeight: 600 }}>
-            {item.station}
+            {translateStation(item.station)}
           </div>
         </div>
 
@@ -140,7 +148,7 @@ export const KitchenTicketItem = ({
             whiteSpace: 'nowrap'
           }}
         >
-          {item.status}
+          {translateStatus(item.status, 'orderItemStatus')}
         </span>
       </div>
 
@@ -167,7 +175,7 @@ export const KitchenTicketItem = ({
             }}
           >
             <Play size={15} fill="currentColor" />
-            <span>START COOKING</span>
+            <span>{t('kitchen.startCookingBtn')}</span>
           </button>
         )}
 
@@ -193,7 +201,7 @@ export const KitchenTicketItem = ({
               }}
             >
               <Check size={16} strokeWidth={3} />
-              <span>BUMP TO READY</span>
+              <span>{t('kitchen.bumpToReadyBtn')}</span>
             </button>
 
             {item.quantity > 1 && (
@@ -212,9 +220,9 @@ export const KitchenTicketItem = ({
                   fontWeight: 800,
                   cursor: 'pointer'
                 }}
-                title="Split 1 item to Ready and keep remaining in Cooking"
+                title={t('kitchen.bumpPartialTitle')}
               >
-                BUMP 1/{item.quantity}
+                {t('kitchen.bumpPartialBtn', { qty: item.quantity })}
               </button>
             )}
 
@@ -234,10 +242,10 @@ export const KitchenTicketItem = ({
                 cursor: 'pointer',
                 border: '1px solid #475569'
               }}
-              title="Log food wastage / burnt plate and trigger re-fire (SCR-KDS-03)"
+              title={t('kitchen.spoilageBtnTitle')}
             >
               <AlertOctagon size={14} color="#f87171" />
-              <span>SPOILAGE</span>
+              <span>{t('kitchen.spoilageBtn')}</span>
             </button>
           </>
         )}
@@ -246,7 +254,7 @@ export const KitchenTicketItem = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <div style={{ fontSize: '12px', color: '#4ade80', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span>✓</span>
-              <span>Awaiting Waiter Pickup at Pass</span>
+              <span>{t('kitchen.awaitingWaiterPickup')}</span>
             </div>
             <button
               onClick={() => onAdvanceStatus(ticketId, item.id, 'Cooking')}
@@ -262,10 +270,10 @@ export const KitchenTicketItem = ({
                 borderRadius: '4px',
                 cursor: 'pointer'
               }}
-              title="Undo bump back to cooking"
+              title={t('kitchen.undoTitle')}
             >
               <RotateCcw size={12} />
-              <span>Undo</span>
+              <span>{t('kitchen.undoBtn')}</span>
             </button>
           </div>
         )}
@@ -273,14 +281,14 @@ export const KitchenTicketItem = ({
         {isServed && (
           <div style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>✓</span>
-            <span>Delivered to Table</span>
+            <span>{t('kitchen.deliveredToTable')}</span>
           </div>
         )}
 
         {isSpoiled && (
           <div style={{ fontSize: '12px', color: '#ef4444', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span>✕</span>
-            <span>Written off (Spoilage Recorded)</span>
+            <span>{t('kitchen.writtenOffSpoilage')}</span>
           </div>
         )}
       </div>

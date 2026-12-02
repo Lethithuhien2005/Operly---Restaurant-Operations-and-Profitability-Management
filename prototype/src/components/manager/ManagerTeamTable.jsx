@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 import { ManagerEmptyState } from './ManagerEmptyState';
 
 export const ManagerTeamTable = () => {
   const { teamRoster, updateStaffShiftStatus } = useMockStore();
+  const { t, language, translateRole, translateEnum, translateBackendText } = useLanguage();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDept, setSelectedDept] = useState('ALL'); // 'ALL' | 'FOH' | 'BOH'
@@ -13,9 +15,11 @@ export const ManagerTeamTable = () => {
 
   // Filter roster
   const filteredRoster = teamRoster.filter((staff) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      staff.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      staff.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      staff.name.toLowerCase().includes(q) ||
+      staff.role.toLowerCase().includes(q) ||
+      translateRole(staff.role).toLowerCase().includes(q) ||
       staff.phone.includes(searchTerm);
 
     const matchesDept = selectedDept === 'ALL' || staff.department === selectedDept;
@@ -39,27 +43,33 @@ export const ManagerTeamTable = () => {
     teamRoster.reduce((acc, s) => acc + (s.rating || 5), 0) / teamRoster.length
   ).toFixed(2);
 
+  const getDeptLabel = (dept) => {
+    if (dept === 'ALL') return t('managerPortal.allDeptBtn');
+    if (language === 'vi') return dept === 'FOH' ? 'Sảnh' : 'Bếp';
+    return dept;
+  };
+
   const getStatusBadge = (status) => {
     switch (status) {
       case 'On Duty':
         return (
           <span style={{ backgroundColor: '#dcfce7', color: '#166534', border: '1px solid #86efac', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#16a34a' }} />
-            ON DUTY
+            {t('managerPortal.statusOnDuty').toUpperCase()}
           </span>
         );
       case 'On Break':
         return (
           <span style={{ backgroundColor: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#d97706' }} />
-            ON BREAK
+            {t('managerPortal.statusOnBreak').toUpperCase()}
           </span>
         );
       default:
         return (
           <span style={{ backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#94a3b8' }} />
-            OFF SHIFT
+            {t('managerPortal.statusOffShift').toUpperCase()}
           </span>
         );
     }
@@ -71,23 +81,23 @@ export const ManagerTeamTable = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
         <div>
           <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
-            OPERATIONS & TEAM MANAGEMENT (DUTY ROSTER)
+            {t('managerPortal.teamHeaderTitle')}
           </h3>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            Live oversight of Front-of-House (FOH) and Back-of-House (BOH) staff coverage
+            {t('managerPortal.teamHeaderSub')}
           </p>
         </div>
 
         {/* Live Status Summary Pill */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 12px', fontSize: '12px' }}>
-          <span>Live Coverage:</span>
-          <strong style={{ color: '#166534' }}>{onDutyCount} On Duty</strong>
+          <span>{t('managerPortal.liveCoverageLabel')}</span>
+          <strong style={{ color: '#166534' }}>{t('managerPortal.onDutySummary', { count: onDutyCount })}</strong>
           <span>•</span>
-          <strong style={{ color: '#d97706' }}>{onBreakCount} On Break</strong>
+          <strong style={{ color: '#d97706' }}>{t('managerPortal.onBreakSummary', { count: onBreakCount })}</strong>
           <span>•</span>
-          <span style={{ color: '#64748b' }}>FOH: {fohCount} | BOH: {bohCount}</span>
+          <span style={{ color: '#64748b' }}>{t('managerPortal.fohBohSummary', { foh: fohCount, boh: bohCount })}</span>
           <span>•</span>
-          <span style={{ color: '#0f766e', fontWeight: 700 }}>⭐ Avg {avgRating}</span>
+          <span style={{ color: '#0f766e', fontWeight: 700 }}>⭐ {t('managerPortal.avgRatingSummary', { avg: avgRating })}</span>
         </div>
       </div>
 
@@ -103,7 +113,7 @@ export const ManagerTeamTable = () => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Search by staff name, role, or phone number..."
+            placeholder={t('managerPortal.searchTeamPlaceholder')}
             style={{
               width: '100%',
               padding: '6px 10px',
@@ -118,7 +128,7 @@ export const ManagerTeamTable = () => {
 
         {/* Department Filter Pills */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Department:</span>
+          <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{t('managerPortal.departmentColon')}</span>
           {['ALL', 'FOH', 'BOH'].map((dept) => (
             <button
               key={dept}
@@ -137,14 +147,14 @@ export const ManagerTeamTable = () => {
                 borderColor: selectedDept === dept ? '#0f766e' : '#cbd5e1'
               }}
             >
-              {dept === 'ALL' ? 'All' : dept}
+              {getDeptLabel(dept)}
             </button>
           ))}
         </div>
 
         {/* Status Filter Pills */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Status:</span>
+          <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{t('managerPortal.statusColon')}</span>
           {['ALL', 'On Duty', 'On Break', 'Off Duty'].map((st) => (
             <button
               key={st}
@@ -163,7 +173,13 @@ export const ManagerTeamTable = () => {
                 borderColor: selectedStatus === st ? '#0f766e' : '#cbd5e1'
               }}
             >
-              {st === 'ALL' ? 'All' : st === 'On Duty' ? 'On Duty' : st === 'On Break' ? 'On Break' : 'Off Shift'}
+              {st === 'ALL'
+                ? t('managerPortal.allStatusBtn')
+                : st === 'On Duty'
+                ? t('managerPortal.statusOnDuty')
+                : st === 'On Break'
+                ? t('managerPortal.statusOnBreak')
+                : t('managerPortal.statusOffShift')}
             </button>
           ))}
         </div>
@@ -173,9 +189,9 @@ export const ManagerTeamTable = () => {
       {paginatedStaff.length === 0 ? (
         <ManagerEmptyState
           icon="👥"
-          title="No matching staff members found"
-          description={`No team members match your current filter query: "${searchTerm}".`}
-          actionLabel="Reset Search Filters"
+          title={t('managerPortal.emptyTeamTitle')}
+          description={t('managerPortal.emptyTeamDesc', { query: searchTerm })}
+          actionLabel={t('managerPortal.resetSearchFiltersBtn')}
           onAction={() => {
             setSearchTerm('');
             setSelectedDept('ALL');
@@ -187,13 +203,13 @@ export const ManagerTeamTable = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
             <thead style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
               <tr>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Staff Member</th>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Department & Role</th>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Shift Schedule</th>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Attendance Verification</th>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Live Shift Metrics</th>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Rating</th>
-                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>Status & Actions</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colStaffMember')}</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colDeptRole')}</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colShiftSchedule')}</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colAttendanceVerification')}</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colLiveShiftMetrics')}</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colRating')}</th>
+                <th style={{ padding: '12px 14px', color: '#475569', fontWeight: 700 }}>{t('managerPortal.colStatusActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -213,7 +229,7 @@ export const ManagerTeamTable = () => {
                       <div>
                         <div style={{ fontWeight: 800, color: '#0f172a' }}>{staff.name}</div>
                         <div style={{ fontSize: '11px', color: '#64748b' }}>
-                          ID: {staff.id} • {staff.phone}
+                          {staff.id} • {staff.phone}
                         </div>
                       </div>
                     </div>
@@ -232,21 +248,21 @@ export const ManagerTeamTable = () => {
                           fontWeight: 800
                         }}
                       >
-                        {staff.department}
+                        {getDeptLabel(staff.department)}
                       </span>
-                      <strong style={{ color: '#334155' }}>{staff.role}</strong>
+                      <strong style={{ color: '#334155' }}>{translateRole(staff.role)}</strong>
                     </div>
                   </td>
 
                   {/* Shift */}
                   <td style={{ padding: '12px 14px', color: '#475569', fontWeight: 600 }}>
-                    {staff.shift}
+                    {translateEnum('shift', staff.shift)}
                   </td>
 
                   {/* Check-in verification */}
                   <td style={{ padding: '12px 14px' }}>
                     <span style={{ fontSize: '11px', color: '#166534', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '3px 8px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span>📍</span> {staff.checkInTime}
+                      <span>📍</span> {translateBackendText(staff.checkInTime)}
                     </span>
                   </td>
 
@@ -254,32 +270,32 @@ export const ManagerTeamTable = () => {
                   <td style={{ padding: '12px 14px' }}>
                     {staff.tablesHandled !== undefined && (
                       <span style={{ fontWeight: 700, color: '#0f766e' }}>
-                        🍽️ {staff.tablesHandled} tables served
+                        🍽️ {t('managerPortal.metricTablesServed', { count: staff.tablesHandled })}
                       </span>
                     )}
                     {staff.ordersCooked !== undefined && (
                       <span style={{ fontWeight: 700, color: '#c2410c' }}>
-                        🍳 {staff.ordersCooked} orders prepared
+                        🍳 {t('managerPortal.metricOrdersPrepared', { count: staff.ordersCooked })}
                       </span>
                     )}
                     {staff.billsSettled !== undefined && (
                       <span style={{ fontWeight: 700, color: '#0284c7' }}>
-                        💵 {staff.billsSettled} bills settled
+                        💵 {t('managerPortal.metricBillsSettled', { count: staff.billsSettled })}
                       </span>
                     )}
                     {staff.drinksPrepared !== undefined && (
                       <span style={{ fontWeight: 700, color: '#7c3aed' }}>
-                        🍹 {staff.drinksPrepared} drinks served
+                        🍹 {t('managerPortal.metricDrinksServed', { count: staff.drinksPrepared })}
                       </span>
                     )}
                     {staff.tablesCleaned !== undefined && (
                       <span style={{ fontWeight: 700, color: '#059669' }}>
-                        🧹 {staff.tablesCleaned} tables bussed
+                        🧹 {t('managerPortal.metricTablesBussed', { count: staff.tablesCleaned })}
                       </span>
                     )}
                     {staff.guestsGreeted !== undefined && (
                       <span style={{ fontWeight: 700, color: '#db2777' }}>
-                        👋 {staff.guestsGreeted} guests welcomed
+                        👋 {t('managerPortal.metricGuestsWelcomed', { count: staff.guestsGreeted })}
                       </span>
                     )}
                   </td>
@@ -309,9 +325,9 @@ export const ManagerTeamTable = () => {
                           cursor: 'pointer'
                         }}
                       >
-                        <option value="On Duty">On Duty</option>
-                        <option value="On Break">On Break</option>
-                        <option value="Off Duty">Off Shift</option>
+                        <option value="On Duty">{t('managerPortal.statusOnDuty')}</option>
+                        <option value="On Break">{t('managerPortal.statusOnBreak')}</option>
+                        <option value="Off Duty">{t('managerPortal.statusOffShift')}</option>
                       </select>
                     </div>
                   </td>
@@ -325,7 +341,11 @@ export const ManagerTeamTable = () => {
       {/* Pagination Footer */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', fontSize: '12px', color: '#64748b' }}>
         <div>
-          Showing <strong>{startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredRoster.length)}</strong> of <strong>{filteredRoster.length}</strong> team members
+          {t('managerPortal.showingMembersFooter', {
+            start: filteredRoster.length === 0 ? 0 : startIndex + 1,
+            end: Math.min(startIndex + itemsPerPage, filteredRoster.length),
+            total: filteredRoster.length,
+          })}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -342,7 +362,7 @@ export const ManagerTeamTable = () => {
               fontWeight: 600
             }}
           >
-            ← Previous
+            {t('managerPortal.prevBtn')}
           </button>
 
           {Array.from({ length: totalPages }).map((_, i) => (
@@ -377,7 +397,7 @@ export const ManagerTeamTable = () => {
               fontWeight: 600
             }}
           >
-            Next →
+            {t('managerPortal.nextBtn')}
           </button>
         </div>
       </div>

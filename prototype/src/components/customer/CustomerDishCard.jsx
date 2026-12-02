@@ -1,9 +1,19 @@
 import React from 'react';
 import { Plus, SlidersHorizontal, Sparkles, Ban } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) => {
+  const {
+    t,
+    formatCurrency,
+    translateDishName,
+    translateDishDescription,
+    translateCategory,
+    translateStation,
+  } = useLanguage();
   const is86 = dish.is86;
   const hasModifiers = dish.modifiers && dish.modifiers.length > 0;
+  const localizedName = translateDishName(dish.name);
 
   return (
     <div
@@ -40,7 +50,7 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
           {dish.imageUrl && (dish.imageUrl.startsWith('http') || dish.imageUrl.startsWith('/')) ? (
             <img
               src={dish.imageUrl}
-              alt={dish.name}
+              alt={localizedName}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (
@@ -59,7 +69,7 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
                 lineHeight: 1.2
               }}
             >
-              {dish.name}
+              {localizedName}
             </h3>
 
             {is86 && (
@@ -78,7 +88,7 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
                 }}
               >
                 <Ban size={10} />
-                <span>86'D OUT</span>
+                <span>{t('customer.soldOutBadge')}</span>
               </span>
             )}
           </div>
@@ -91,21 +101,23 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
               lineHeight: 1.4
             }}
           >
-            {dish.description}
+            {translateDishDescription(dish.description)}
           </p>
 
           {/* Station & AI Pairing Tags */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '10px', color: '#0f766e', backgroundColor: '#f0fdfa', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
-              {dish.category}
+              {translateCategory(dish.category)}
             </span>
-            <span style={{ fontSize: '10px', color: '#64748b', backgroundColor: '#f1f5f9', padding: '1px 6px', borderRadius: '4px', fontWeight: 500 }}>
-              {dish.station}
-            </span>
+            {dish.station && (
+              <span style={{ fontSize: '10px', color: '#64748b', backgroundColor: '#f1f5f9', padding: '1px 6px', borderRadius: '4px', fontWeight: 500 }}>
+                {translateStation(dish.station)}
+              </span>
+            )}
             {hasPairing && !is86 && (
               <span style={{ fontSize: '10px', color: '#d97706', backgroundColor: '#fef3c7', padding: '1px 6px', borderRadius: '4px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '2px' }}>
                 <Sparkles size={10} />
-                <span>AI Pairing</span>
+                <span>{t('customer.aiPairingBadge')}</span>
               </span>
             )}
           </div>
@@ -124,11 +136,11 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
       >
         <div>
           <div style={{ fontSize: '15px', fontWeight: 900, color: is86 ? '#94a3b8' : '#0f766e', fontFamily: 'var(--font-mono)' }}>
-            {dish.price.toLocaleString()} VND
+            {formatCurrency(dish.price)}
           </div>
           {dish.modifiers && dish.modifiers.length > 0 && (
             <div style={{ fontSize: '10px', color: '#64748b' }}>
-              Customizable options available
+              {t('customer.customizableHint')}
             </div>
           )}
         </div>
@@ -154,10 +166,10 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
                     cursor: 'pointer',
                     boxShadow: '0 2px 4px rgba(15, 118, 110, 0.25)'
                   }}
-                  title="Customize spice level, doneness, and notes"
+                  title={t('customer.customizeTitle')}
                 >
                   <SlidersHorizontal size={13} />
-                  <span>Customize</span>
+                  <span>{t('customer.customizeBtn')}</span>
                 </button>
               ) : (
                 <button
@@ -176,10 +188,10 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
                     cursor: 'pointer',
                     boxShadow: '0 2px 4px rgba(15, 118, 110, 0.25)'
                   }}
-                  title="Add to shared table cart"
+                  title={t('customer.addTitle')}
                 >
                   <Plus size={14} strokeWidth={3} />
-                  <span>Add</span>
+                  <span>{t('customer.addBtn')}</span>
                 </button>
               )}
             </>
@@ -194,7 +206,7 @@ export const CustomerDishCard = ({ dish, onQuickAdd, onCustomize, hasPairing }) 
                 borderRadius: '8px'
               }}
             >
-              Unavailable
+              {t('customer.unavailableBadge')}
             </span>
           )}
         </div>

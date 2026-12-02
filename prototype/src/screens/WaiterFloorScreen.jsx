@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 
 export const WaiterFloorScreen = () => {
   const {
@@ -12,6 +13,16 @@ export const WaiterFloorScreen = () => {
     dismissServiceCall,
     showToast
   } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    translateStatus,
+    translateAreaOrFloor,
+    translateBackendText,
+    translateStation,
+    translateDishName,
+    translateModifier,
+  } = useLanguage();
 
   const [selectedTableId, setSelectedTableId] = useState('T05');
   const [isAlertDrawerOpen, setIsAlertDrawerOpen] = useState(false);
@@ -22,15 +33,15 @@ export const WaiterFloorScreen = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Available':
-        return { label: 'FREE [G]', bg: '#dcfce7', text: '#166534', border: '#86efac' };
+        return { label: t('waiter.badgeFree'), bg: '#dcfce7', text: '#166534', border: '#86efac' };
       case 'Occupied':
-        return { label: 'OCCUPIED [R]', bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' };
+        return { label: t('waiter.badgeOccupied'), bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' };
       case 'Reserved':
-        return { label: 'RESERVED [B]', bg: '#dbeafe', text: '#1e40af', border: '#93c5fd' };
+        return { label: t('waiter.badgeReserved'), bg: '#dbeafe', text: '#1e40af', border: '#93c5fd' };
       case 'Cleaning':
-        return { label: 'CLEANING [Y]', bg: '#fef3c7', text: '#92400e', border: '#fcd34d' };
+        return { label: t('waiter.badgeCleaning'), bg: '#fef3c7', text: '#92400e', border: '#fcd34d' };
       default:
-        return { label: status, bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' };
+        return { label: translateStatus(status, 'tableStatus'), bg: '#f1f5f9', text: '#475569', border: '#cbd5e1' };
     }
   };
 
@@ -40,8 +51,10 @@ export const WaiterFloorScreen = () => {
       <div style={{ backgroundColor: '#263d1c', color: '#f8f4e8', padding: '14px 16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '16px', color: '#ead196' }}>OPERLY WAITER | Floor 1</div>
-            <div style={{ fontSize: '11px', opacity: 0.9 }}>Server: {currentUser?.fullName || 'Waiter Staff'} • Active Shift</div>
+            <div style={{ fontWeight: 800, fontSize: '16px', color: '#ead196' }}>{t('waiter.headerTitle')}</div>
+            <div style={{ fontSize: '11px', opacity: 0.9 }}>
+              {t('waiter.serverShiftSub', { name: currentUser?.fullName || t('waiter.defaultWaiterName') })}
+            </div>
           </div>
 
           <button
@@ -59,7 +72,7 @@ export const WaiterFloorScreen = () => {
             }}
           >
             <span>🔔</span>
-            <span>Alerts ({readyDishesList.length})</span>
+            <span>{t('waiter.alertsBtn', { count: readyDishesList.length })}</span>
           </button>
         </div>
       </div>
@@ -76,10 +89,10 @@ export const WaiterFloorScreen = () => {
           justifyContent: 'space-around'
         }}
       >
-        <span>🟢 Free</span>
-        <span>🔵 Reserved</span>
-        <span>🔴 Occupied</span>
-        <span>🟡 Cleaning</span>
+        <span>🟢 {t('waiter.legendFree')}</span>
+        <span>🔵 {t('waiter.legendReservedOnly')}</span>
+        <span>🔴 {t('waiter.legendOccupiedOnly')}</span>
+        <span>🟡 {t('waiter.legendCleaning')}</span>
       </div>
 
       {/* Interactive Floor Map Canvas */}
@@ -99,9 +112,9 @@ export const WaiterFloorScreen = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
               <span style={{ fontSize: '12px', fontWeight: 800, color: '#991b1b', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>🙋</span>
-                <span>CUSTOMER CALLS ({serviceCalls.length})</span>
+                <span>{t('waiter.customerCallsHeader', { count: serviceCalls.length })}</span>
               </span>
-              <span style={{ fontSize: '10px', color: '#b91c1c', fontWeight: 600 }}>Assistance Requested</span>
+              <span style={{ fontSize: '10px', color: '#b91c1c', fontWeight: 600 }}>{t('waiter.assistanceRequested')}</span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -120,9 +133,11 @@ export const WaiterFloorScreen = () => {
                 >
                   <div>
                     <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a' }}>
-                      {call.tableId} • {call.text}
+                      {translateAreaOrFloor(call.tableId)} • {call.textKey ? t(call.textKey) : translateBackendText(call.text)}
                     </div>
-                    <div style={{ fontSize: '10px', color: '#64748b' }}>Called at {call.time}</div>
+                    <div style={{ fontSize: '10px', color: '#64748b' }}>
+                      {t('waiter.calledAtTime', { time: call.time })}
+                    </div>
                   </div>
                   <button
                     onClick={() => dismissServiceCall(call.id)}
@@ -136,7 +151,7 @@ export const WaiterFloorScreen = () => {
                       minHeight: '28px'
                     }}
                   >
-                    ✓ Acknowledge
+                    ✓ {t('waiter.acknowledgeBtn')}
                   </button>
                 </div>
               ))}
@@ -184,7 +199,7 @@ export const WaiterFloorScreen = () => {
                           fontWeight: 800
                         }}
                       >
-                        BILL REQ
+                        {t('waiter.billReqBadge')}
                       </span>
                     )}
                     {hasPendingCall && (
@@ -198,7 +213,7 @@ export const WaiterFloorScreen = () => {
                           fontWeight: 800
                         }}
                       >
-                        🙋 CALL
+                        🙋 {t('waiter.callBadge')}
                       </span>
                     )}
                     <span
@@ -211,23 +226,23 @@ export const WaiterFloorScreen = () => {
                         fontWeight: 700
                       }}
                     >
-                      {tbl.status.toUpperCase()}
+                      {translateStatus(tbl.status, 'tableStatus').toUpperCase()}
                     </span>
                   </div>
                 </div>
 
                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                  {tbl.seats} Seats
+                  {t('waiter.seatsCount', { count: tbl.seats || tbl.capacity })}
                 </div>
 
                 {tbl.note && (
                   <div style={{ fontSize: '10px', color: '#475569', marginTop: '6px', fontWeight: 600 }}>
-                    {tbl.note}
+                    {translateBackendText(tbl.note)}
                   </div>
                 )}
                 {tbl.billAmount && (
                   <div style={{ fontSize: '11px', color: '#0f766e', fontWeight: 700, marginTop: '4px' }}>
-                    Bill: {tbl.billAmount.toLocaleString()} VND
+                    {t('waiter.billLine', { amount: formatCurrency(tbl.billAmount) })}
                   </div>
                 )}
               </div>
@@ -246,7 +261,10 @@ export const WaiterFloorScreen = () => {
           }}
         >
           <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>
-            QUICK ACTIONS: {selectedTable.name} ({selectedTable.status})
+            {t('waiter.quickActionsTitle', {
+              name: translateAreaOrFloor(selectedTable.name),
+              status: translateStatus(selectedTable.status, 'tableStatus'),
+            })}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -267,14 +285,19 @@ export const WaiterFloorScreen = () => {
                 }}
               >
                 <span>✨</span>
-                <span>MARK TABLE CLEANED & RESET (AVAILABLE)</span>
+                <span>{t('waiter.markCleanedResetBtn')}</span>
               </button>
             )}
 
             {selectedTable.status === 'Occupied' && (
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
-                  onClick={() => showToast(`Assisted order opened for ${selectedTable.name}`)}
+                  onClick={() =>
+                    showToast({
+                      key: 'waiter.takeOrderToast',
+                      resolveParams: (ctx) => ({ name: ctx.translateAreaOrFloor(selectedTable.name) }),
+                    })
+                  }
                   style={{
                     flex: 1,
                     minHeight: '40px',
@@ -285,10 +308,15 @@ export const WaiterFloorScreen = () => {
                     fontWeight: 700
                   }}
                 >
-                  TAKE ORDER
+                  {t('waiter.takeOrderBtn')}
                 </button>
                 <button
-                  onClick={() => showToast(`Table ${selectedTable.name} merged`)}
+                  onClick={() =>
+                    showToast({
+                      key: 'waiter.mergeTableToast',
+                      resolveParams: (ctx) => ({ name: ctx.translateAreaOrFloor(selectedTable.name) }),
+                    })
+                  }
                   style={{
                     flex: 1,
                     minHeight: '40px',
@@ -300,14 +328,19 @@ export const WaiterFloorScreen = () => {
                     fontWeight: 600
                   }}
                 >
-                  MERGE TABLE
+                  {t('waiter.mergeTableBtn')}
                 </button>
               </div>
             )}
 
             {selectedTable.status === 'Available' && (
               <button
-                onClick={() => showToast(`Walk-in guests seated at ${selectedTable.name}`)}
+                onClick={() =>
+                  showToast({
+                    key: 'waiter.seatWalkInToast',
+                    resolveParams: (ctx) => ({ name: ctx.translateAreaOrFloor(selectedTable.name) }),
+                  })
+                }
                 style={{
                   minHeight: '40px',
                   backgroundColor: '#0284c7',
@@ -317,7 +350,7 @@ export const WaiterFloorScreen = () => {
                   fontWeight: 700
                 }}
               >
-                SEAT WALK-IN GUESTS
+                {t('waiter.seatWalkInBtn')}
               </button>
             )}
           </div>
@@ -341,7 +374,7 @@ export const WaiterFloorScreen = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '18px' }}>📳</span>
                 <span style={{ fontSize: '13px', fontWeight: 800 }}>
-                  INCOMING DISH ALERTS ({readyDishesList.length})
+                  {t('waiter.incomingAlertsTitle', { count: readyDishesList.length })}
                 </span>
               </div>
               <button
@@ -355,7 +388,7 @@ export const WaiterFloorScreen = () => {
             <div style={{ padding: '14px', maxHeight: '350px', overflowY: 'auto' }}>
               {readyDishesList.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '13px' }}>
-                  No pending dishes ready at kitchen pass.
+                  {t('waiter.noPendingDishes')}
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -371,18 +404,20 @@ export const WaiterFloorScreen = () => {
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ fontSize: '12px', fontWeight: 800, color: '#991b1b' }}>
-                          [!] READY AT {alert.item.station.toUpperCase()}
+                          [!] {t('waiter.readyAtStation', { station: translateStation(alert.item.station).toUpperCase() })}
                         </span>
                         <span style={{ fontSize: '11px', color: '#64748b' }}>
-                          Table {alert.tableId}
+                          {translateAreaOrFloor(alert.tableId)}
                         </span>
                       </div>
 
                       <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
-                        {alert.item.quantity}x {alert.item.name}
+                        {alert.item.quantity}x {translateDishName(alert.item.name)}
                       </div>
                       {alert.item.modifier && alert.item.modifier !== 'Default' && (
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Note: {alert.item.modifier}</div>
+                        <div style={{ fontSize: '11px', color: '#64748b' }}>
+                          {t('waiter.noteLine', { modifier: translateModifier(alert.item.modifier) })}
+                        </div>
                       )}
 
                       <button
@@ -403,7 +438,7 @@ export const WaiterFloorScreen = () => {
                         }}
                       >
                         <span>✓</span>
-                        <span>PICKUP & MARK SERVED</span>
+                        <span>{t('waiter.pickupMarkServedBtn')}</span>
                       </button>
                     </div>
                   ))}
@@ -423,7 +458,7 @@ export const WaiterFloorScreen = () => {
                   color: '#475569'
                 }}
               >
-                Dismiss Window
+                {t('waiter.dismissWindowBtn')}
               </button>
             </div>
           </div>
@@ -435,10 +470,10 @@ export const WaiterFloorScreen = () => {
         <div className="modal-overlay">
           <div className="modal-card" style={{ padding: '16px' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>
-              Confirm Table Sanitization
+              {t('waiter.confirmSanitizeTitle')}
             </h3>
             <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>
-              Has <strong>{selectedTable.name}</strong> been completely bused, sanitized, and reset with clean tableware?
+              {t('waiter.confirmSanitizeDesc', { name: translateAreaOrFloor(selectedTable.name) })}
             </p>
 
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
@@ -453,7 +488,7 @@ export const WaiterFloorScreen = () => {
                   color: '#475569'
                 }}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 onClick={() => {
@@ -469,7 +504,7 @@ export const WaiterFloorScreen = () => {
                   fontWeight: 700
                 }}
               >
-                Confirm & Reset (Available)
+                {t('waiter.confirmResetAvailableBtn')}
               </button>
             </div>
           </div>

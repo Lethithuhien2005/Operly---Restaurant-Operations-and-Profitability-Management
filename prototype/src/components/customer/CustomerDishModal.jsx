@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Minus, ShoppingBag, Sparkles } from 'lucide-react';
+import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
+  const {
+    t,
+    formatCurrency,
+    translateDishName,
+    translateDishDescription,
+    translateCategory,
+    translateStation,
+    translateModifier,
+  } = useLanguage();
   const [quantity, setQuantity] = useState(1);
   const [selectedModifier, setSelectedModifier] = useState('');
   const [specialNotes, setSpecialNotes] = useState('');
@@ -18,7 +28,13 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
 
   if (!isOpen || !dish) return null;
 
-  const quickNoteChips = ['No Cilantro', 'Less Spicy', 'Extra Sauce', 'Allergy: Peanuts', 'Well Done'];
+  const quickNoteChips = [
+    t('customer.chipNoCilantro'),
+    t('customer.chipLessSpicy'),
+    t('customer.chipExtraSauce'),
+    t('customer.chipAllergyPeanuts'),
+    t('customer.chipWellDone'),
+  ];
 
   const handleAddChip = (chip) => {
     if (specialNotes.includes(chip)) return;
@@ -65,10 +81,10 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
             <span style={{ fontSize: '28px' }}>{dish.image}</span>
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
-                {dish.name}
+                {translateDishName(dish.name)}
               </h3>
               <p style={{ fontSize: '11px', color: '#64748b' }}>
-                {dish.category} • {dish.station}
+                {translateCategory(dish.category)}{dish.station ? ` • ${translateStation(dish.station)}` : ''}
               </p>
             </div>
           </div>
@@ -86,14 +102,14 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
           <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* Description */}
             <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5 }}>
-              {dish.description}
+              {translateDishDescription(dish.description)}
             </p>
 
             {/* Modifier Selection */}
             {dish.modifiers && dish.modifiers.length > 0 && (
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', marginBottom: '8px' }}>
-                  Preparation Style / Modifier *
+                  {t('customer.modifierLabel')}
                 </label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                   {dish.modifiers.map((mod) => {
@@ -115,7 +131,7 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        {mod.name}
+                        {translateModifier(mod.name)}
                       </button>
                     );
                   })}
@@ -126,11 +142,11 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
             {/* Special Instructions & Dietary Tags */}
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', marginBottom: '6px' }}>
-                Kitchen Notes & Dietary Requests
+                {t('customer.kitchenNotesLabel')}
               </label>
               <textarea
                 rows={2}
-                placeholder="e.g. Extra spicy broth, no cilantro, dressing on side..."
+                placeholder={t('customer.kitchenNotesPlaceholder')}
                 value={specialNotes}
                 onChange={(e) => setSpecialNotes(e.target.value)}
                 style={{
@@ -168,16 +184,19 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
             {/* Diner Attribution */}
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', marginBottom: '8px' }}>
-                Ordered For (Multi-Diner Tag)
+                {t('customer.orderedForLabel')}
               </label>
               <div style={{ display: 'flex', gap: '8px' }}>
-                {['Guest-A (You)', 'Guest-B'].map((diner) => {
-                  const isSelected = selectedDiner === diner;
+                {[
+                  { canonical: 'Guest-A (You)', label: t('customer.guestAYourself') },
+                  { canonical: 'Guest-B', label: t('customer.guestB') },
+                ].map((diner) => {
+                  const isSelected = selectedDiner === diner.canonical;
                   return (
                     <button
                       type="button"
-                      key={diner}
-                      onClick={() => setSelectedDiner(diner)}
+                      key={diner.canonical}
+                      onClick={() => setSelectedDiner(diner.canonical)}
                       style={{
                         flex: 1,
                         padding: '8px 12px',
@@ -190,7 +209,7 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
                         cursor: 'pointer'
                       }}
                     >
-                      {diner}
+                      {diner.label}
                     </button>
                   );
                 })}
@@ -200,7 +219,7 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
             {/* Quantity Stepper */}
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', marginBottom: '8px' }}>
-                Quantity
+                {t('customer.quantityLabel')}
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <button
@@ -269,9 +288,9 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
             }}
           >
             <div>
-              <div style={{ fontSize: '11px', color: '#64748b' }}>Item Total</div>
+              <div style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.itemTotalLabel')}</div>
               <div style={{ fontSize: '16px', fontWeight: 900, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-                {totalLinePrice.toLocaleString()} VND
+                {formatCurrency(totalLinePrice)}
               </div>
             </div>
 
@@ -294,7 +313,7 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
               }}
             >
               <ShoppingBag size={16} />
-              <span>Add to Shared Cart</span>
+              <span>{t('customer.addToSharedCartBtn')}</span>
             </button>
           </div>
         </form>

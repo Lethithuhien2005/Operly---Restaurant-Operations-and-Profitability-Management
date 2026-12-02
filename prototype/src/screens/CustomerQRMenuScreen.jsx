@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal, ArrowUpDown, Filter } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
 import { CustomerDishCard } from '../components/customer/CustomerDishCard';
 import { CustomerDishModal } from '../components/customer/CustomerDishModal';
@@ -17,6 +18,12 @@ export const CustomerQRMenuScreen = () => {
     submitCustomerOrder,
     setCustomerScreen
   } = useMockStore();
+  const {
+    t,
+    translateCategory,
+    translateDishName,
+    translateDishDescription,
+  } = useLanguage();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,12 +54,14 @@ export const CustomerQRMenuScreen = () => {
           return false;
         }
 
-        // Search query
+        // Search query (matches both canonical & translated names/descriptions)
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
           const matchName = (dish.name || '').toLowerCase().includes(q);
           const matchDesc = (dish.description || '').toLowerCase().includes(q);
-          if (!matchName && !matchDesc) return false;
+          const matchViName = translateDishName(dish.name).toLowerCase().includes(q);
+          const matchViDesc = translateDishDescription(dish.description).toLowerCase().includes(q);
+          if (!matchName && !matchDesc && !matchViName && !matchViDesc) return false;
         }
 
         // Hide 86 out-of-stock items if toggled
@@ -65,10 +74,12 @@ export const CustomerQRMenuScreen = () => {
       .sort((a, b) => {
         if (sortOrder === 'price-asc') return a.price - b.price;
         if (sortOrder === 'price-desc') return b.price - a.price;
-        if (sortOrder === 'name') return a.name.localeCompare(b.name);
+        if (sortOrder === 'name') {
+          return translateDishName(a.name).localeCompare(translateDishName(b.name));
+        }
         return 0; // 'featured' retains natural menu ordering
       });
-  }, [menuItems, selectedCategory, searchQuery, sortOrder, hide86]);
+  }, [menuItems, selectedCategory, searchQuery, sortOrder, hide86, translateDishName, translateDishDescription]);
 
   const handleQuickAdd = (dish) => {
     addToCart(dish, dish.modifiers?.[0]?.name || 'Default', 'Guest-A (You)', 1, '');
@@ -110,7 +121,7 @@ export const CustomerQRMenuScreen = () => {
           />
           <input
             type="text"
-            placeholder="Search menu (e.g. Hotpot, Salmon, Tea)..."
+            placeholder={t('customer.searchMenuPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
@@ -156,10 +167,10 @@ export const CustomerQRMenuScreen = () => {
                 cursor: 'pointer'
               }}
             >
-              <option value="featured">Featured Sort</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="name">Name: A to Z</option>
+              <option value="featured">{t('customer.sortFeatured')}</option>
+              <option value="price-asc">{t('customer.sortPriceAsc')}</option>
+              <option value="price-desc">{t('customer.sortPriceDesc')}</option>
+              <option value="name">{t('customer.sortName')}</option>
             </select>
           </div>
 
@@ -180,7 +191,7 @@ export const CustomerQRMenuScreen = () => {
               onChange={(e) => setHide86(e.target.checked)}
               style={{ cursor: 'pointer' }}
             />
-            <span>Hide Unavailable</span>
+            <span>{t('customer.hideUnavailable')}</span>
           </label>
         </div>
       </div>
@@ -215,7 +226,7 @@ export const CustomerQRMenuScreen = () => {
                 transition: 'all 0.15s ease'
               }}
             >
-              {cat}
+              {cat === 'All' ? t('common.all') : translateCategory(cat)}
             </button>
           );
         })}

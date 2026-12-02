@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { AlertOctagon, RotateCcw, X, DollarSign, FileText } from 'lucide-react';
+import { AlertOctagon, RotateCcw, X, DollarSign } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, onConfirmSpoilage }) => {
+  const { t, formatCurrency, translateDishName, translateStation, translateBackendText } = useLanguage();
   const [reason, setReason] = useState('Overcooked / Burnt');
   const [quantity, setQuantity] = useState(1);
   const [shouldRefire, setShouldRefire] = useState(true);
@@ -10,10 +12,10 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
   if (!isOpen || !targetItem) return null;
 
   const reasons = [
-    { id: 'Overcooked / Burnt', label: 'Overcooked / Burnt', icon: '🔥' },
-    { id: 'Dropped Plate', label: 'Dropped Plate / Spill', icon: '💥' },
-    { id: 'Modifier Mistake', label: 'Preparation / Modifier Mistake', icon: '📋' },
-    { id: 'Quality Issue', label: 'Quality Issue / Ingredient Expired', icon: '⚠️' }
+    { id: 'Overcooked / Burnt', label: translateBackendText('Overcooked / Burnt'), icon: '🔥' },
+    { id: 'Dropped Plate', label: translateBackendText('Dropped Plate'), icon: '💥' },
+    { id: 'Modifier Mistake', label: translateBackendText('Modifier Mistake'), icon: '📋' },
+    { id: 'Quality Issue', label: translateBackendText('Quality Issue'), icon: '⚠️' }
   ];
 
   // Approximate BOM waste cost: ~40% of retail price or default 65,000 VND
@@ -69,10 +71,10 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
             </div>
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>
-                LOG KITCHEN SPOILAGE
+                {t('kitchen.spoilageModalTitle')}
               </h3>
               <p style={{ fontSize: '11px', color: '#94a3b8' }}>
-                SCR-KDS-03 • Wastage Audit & Re-fire System
+                {t('kitchen.spoilageModalSub')}
               </p>
             </div>
           </div>
@@ -106,15 +108,18 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
           >
             <div>
               <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
-                {targetItem.name}
+                {translateDishName(targetItem.name)}
               </div>
               <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                Ticket #{ticketId} • {targetItem.station}
+                {t('kitchen.ticketStationLine', {
+                  id: ticketId,
+                  station: translateStation(targetItem.station),
+                })}
               </div>
             </div>
 
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '11px', color: '#94a3b8' }}>Current Qty</div>
+              <div style={{ fontSize: '11px', color: '#94a3b8' }}>{t('kitchen.currentQtyLabel')}</div>
               <div style={{ fontSize: '16px', fontWeight: 800, color: '#38bdf8' }}>
                 {targetItem.quantity}
               </div>
@@ -132,7 +137,7 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
                 marginBottom: '8px'
               }}
             >
-              Waste Reason *
+              {t('kitchen.wasteReasonLabel')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
               {reasons.map((r) => {
@@ -177,7 +182,7 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
                   marginBottom: '6px'
                 }}
               >
-                Spoiled Quantity
+                {t('kitchen.spoiledQuantityLabel')}
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <button
@@ -245,7 +250,7 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
                   marginBottom: '6px'
                 }}
               >
-                Estimated Waste Loss
+                {t('kitchen.estWasteLossLabel')}
               </label>
               <div
                 style={{
@@ -263,7 +268,7 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
                 }}
               >
                 <DollarSign size={14} />
-                <span>{totalWasteLoss.toLocaleString()} VND</span>
+                <span>{formatCurrency(totalWasteLoss)}</span>
               </div>
             </div>
           </div>
@@ -279,11 +284,11 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
                 marginBottom: '6px'
               }}
             >
-              Chef / Cook Incident Notes
+              {t('kitchen.chefNotesLabel')}
             </label>
             <textarea
               rows={2}
-              placeholder="e.g. Dropped during plating transfer, re-cooking immediately..."
+              placeholder={t('kitchen.chefNotesPlaceholder')}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               style={{
@@ -321,10 +326,10 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
             />
             <div>
               <div style={{ fontSize: '13px', fontWeight: 800, color: '#f8fafc' }}>
-                Automatically Re-fire Item (Keep Ticket Active)
+                {t('kitchen.autoRefireTitle')}
               </div>
               <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                Maintains this ticket in the Cooking queue with an urgent [RE-FIRE] indicator without charging the customer again.
+                {t('kitchen.autoRefireDesc')}
               </div>
             </div>
           </div>
@@ -346,7 +351,7 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
                 cursor: 'pointer'
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
 
             <button
@@ -369,7 +374,7 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
               }}
             >
               <RotateCcw size={15} />
-              <span>{shouldRefire ? 'CONFIRM SPOILAGE & RE-FIRE' : 'CONFIRM WRITE-OFF'}</span>
+              <span>{shouldRefire ? t('kitchen.confirmSpoilageRefireBtn') : t('kitchen.confirmWriteOffBtn')}</span>
             </button>
           </div>
         </form>

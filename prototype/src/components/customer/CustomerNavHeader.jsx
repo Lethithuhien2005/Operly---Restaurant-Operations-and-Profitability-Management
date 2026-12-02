@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Utensils, Clock, CalendarDays, User, ShoppingBag, LogIn, LogOut, CheckCircle2 } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpenCart }) => {
-  const { activeMember, loginMember, logoutMember, tables } = useMockStore();
+  const { activeMember, loginMember, logoutMember } = useMockStore();
+  const { t, translateEnum } = useLanguage();
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
   const [phoneInput, setPhoneInput] = useState('0912345678');
 
@@ -30,7 +32,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontWeight: 800, fontSize: '15px', letterSpacing: '-0.01em' }}>
-              Table 05 | Floor 1
+              {t('customer.tableFloorHeader')}
             </span>
 
             {/* Member vs Guest Mode Pill */}
@@ -50,7 +52,12 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                 }}
               >
                 <span>★</span>
-                <span>{activeMember.tier} VIP ({activeMember.tierDiscountPct}% OFF)</span>
+                <span>
+                  {t('customer.vipDiscountPill', {
+                    tier: translateEnum('tier', activeMember.tier),
+                    pct: activeMember.tierDiscountPct,
+                  })}
+                </span>
               </span>
             ) : (
               <span
@@ -63,15 +70,15 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                   fontWeight: 700
                 }}
               >
-                Guest Mode
+                {t('customer.guestMode')}
               </span>
             )}
           </div>
 
           <div style={{ fontSize: '11px', opacity: 0.85, marginTop: '2px' }}>
             {activeMember
-              ? `Member: ${activeMember.name} • Shared Table Cart`
-              : 'Shared with: Guest-A (You), Guest-B'}
+              ? t('customer.memberSharedCartSub', { name: activeMember.name })
+              : t('customer.sharedWithGuests')}
           </div>
         </div>
 
@@ -92,10 +99,10 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                 gap: '4px',
                 cursor: 'pointer'
               }}
-              title="Logout to Guest Mode"
+              title={t('customer.exitTitle')}
             >
               <LogOut size={13} />
-              <span>Exit</span>
+              <span>{t('customer.exitBtn')}</span>
             </button>
           ) : (
             <button
@@ -112,10 +119,10 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                 gap: '4px',
                 cursor: 'pointer'
               }}
-              title="Identify as Member to apply loyalty tier discounts"
+              title={t('customer.memberModeTitle')}
             >
               <LogIn size={13} />
-              <span>Member Mode</span>
+              <span>{t('customer.memberModeBtn')}</span>
             </button>
           )}
 
@@ -136,10 +143,10 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                 boxShadow: '0 2px 4px rgba(0, 0, 0, 0.15)',
                 cursor: 'pointer'
               }}
-              title="View Shared Table Cart"
+              title={t('customer.viewCartTitle')}
             >
               <ShoppingBag size={14} strokeWidth={2.5} />
-              <span>Cart ({cartItemCount})</span>
+              <span>{t('customer.cartCount', { count: cartItemCount })}</span>
             </button>
           )}
         </div>
@@ -154,7 +161,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
           gap: '4px',
           overflowX: 'auto'
         }}
-        aria-label="Customer Navigation"
+        aria-label={t('customer.navAriaLabel')}
       >
         <button
           onClick={() => onSelectTab('menu')}
@@ -177,7 +184,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
           }}
         >
           <Utensils size={14} />
-          <span>QR Menu</span>
+          <span>{t('customer.tabMenu')}</span>
         </button>
 
         <button
@@ -201,7 +208,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
           }}
         >
           <Clock size={14} />
-          <span>Meal Tracker</span>
+          <span>{t('customer.tabTracker')}</span>
         </button>
 
         <button
@@ -225,7 +232,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
           }}
         >
           <CalendarDays size={14} />
-          <span>Book Table</span>
+          <span>{t('customer.tabReserve')}</span>
         </button>
 
         <button
@@ -249,7 +256,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
           }}
         >
           <User size={14} />
-          <span>Loyalty</span>
+          <span>{t('customer.tabLoyalty')}</span>
         </button>
       </nav>
 
@@ -273,7 +280,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '20px' }}>👑</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
-                  Member Identification
+                  {t('customer.memberModalTitle')}
                 </h3>
               </div>
               <button
@@ -285,17 +292,17 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
             </div>
 
             <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '16px', lineHeight: 1.4 }}>
-              Enter your registered loyalty mobile number to apply tier discounts (up to 10%) and earn reward points on this dine-in session.
+              {t('customer.memberModalDesc')}
             </p>
 
             <form onSubmit={handleLoginSubmit}>
               <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                  Mobile Phone Number
+                  {t('customer.mobilePhoneLabel')}
                 </label>
                 <input
                   type="tel"
-                  placeholder="e.g. 0912345678"
+                  placeholder={t('customer.mobilePhonePlaceholder')}
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   style={{
@@ -322,7 +329,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                       cursor: 'pointer'
                     }}
                   >
-                    Use Gold (0912345678)
+                    {t('customer.useGoldSample')}
                   </button>
                   <button
                     type="button"
@@ -337,7 +344,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                       cursor: 'pointer'
                     }}
                   >
-                    Use Silver (0905123456)
+                    {t('customer.useSilverSample')}
                   </button>
                 </div>
               </div>
@@ -358,7 +365,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                     cursor: 'pointer'
                   }}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -375,7 +382,7 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
                     boxShadow: '0 2px 4px rgba(15, 118, 110, 0.3)'
                   }}
                 >
-                  Verify & Apply Discount
+                  {t('customer.verifyAndApply')}
                 </button>
               </div>
             </form>

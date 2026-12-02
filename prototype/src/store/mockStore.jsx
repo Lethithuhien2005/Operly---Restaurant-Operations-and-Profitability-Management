@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useMemo, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getInitialRoute, updateBrowserUrl } from '../utils/router';
+import { useLanguage } from '../context/LanguageContext';
 import {
   authApi,
   menuApi,
@@ -29,6 +30,10 @@ import {
 const MockStoreContext = createContext(null);
 
 export const MockStoreProvider = ({ children }) => {
+  const langCtx = useLanguage();
+  const langRef = useRef(langCtx);
+  langRef.current = langCtx;
+
   // Routing & Navigation State (Auth routes: /login, /signup, or / prototype)
   const [currentRoute, setCurrentRoute] = useState(getInitialRoute);
 
@@ -97,15 +102,43 @@ export const MockStoreProvider = ({ children }) => {
   const [cashierSettledHistory, setCashierSettledHistory] = useState([]);
   const [cashierShiftSales, setCashierShiftSales] = useState(0);
 
-  // Toast / System Event Simulation
-  const [toastMessage, setToastMessage] = useState(null);
+  // Toast / System Event Simulation (reactive to active language)
+  const [toastState, setToastState] = useState(null);
 
-  const showToast = (message) => {
-    setToastMessage(message);
+  const showToast = useCallback((messageOrSpec, params) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    const payload =
+      typeof messageOrSpec === 'object' && messageOrSpec !== null && !Array.isArray(messageOrSpec)
+        ? { id, ...messageOrSpec }
+        : typeof messageOrSpec === 'string' && params !== undefined
+        ? { id, key: messageOrSpec, params }
+        : typeof messageOrSpec === 'string' && /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_]+)+$/.test(messageOrSpec)
+        ? { id, key: messageOrSpec }
+        : { id, rawText: messageOrSpec ? String(messageOrSpec) : '' };
+
+    setToastState(payload);
     setTimeout(() => {
-      setToastMessage((prev) => (prev === message ? null : prev));
+      setToastState((prev) => (prev && prev.id === id ? null : prev));
     }, 4000);
-  };
+  }, []);
+
+  const toastMessage = useMemo(() => {
+    if (!toastState) return null;
+    if (toastState.key) {
+      const resolvedParams =
+        typeof toastState.resolveParams === 'function'
+          ? toastState.resolveParams(langCtx)
+          : toastState.params;
+      return langCtx.t(toastState.key, resolvedParams);
+    }
+    if (toastState.error !== undefined) {
+      return langCtx.translateApiError(toastState.error);
+    }
+    if (toastState.rawText) {
+      return toastState.rawText;
+    }
+    return null;
+  }, [toastState, langCtx]);
 
   // Load public catalog (categories, dishes, tables) from backend REST API
   const loadPublicMenu = useCallback(async () => {
@@ -323,9 +356,14 @@ export const MockStoreProvider = ({ children }) => {
     };
   }, [loadPublicMenu, hydrateRoleData]);
 
-  const requireAuth = (actionLabel = 'perform this action') => {
+  const requireAuth = (actionKey = 'store.actions.default') => {
     if (!currentUser) {
-      showToast(`Please sign in to ${actionLabel}.`);
+      showToast({
+        key: 'store.signInRequired',
+        resolveParams: (l) => ({
+          action: actionKey.startsWith('store.') ? l.t(actionKey) : actionKey,
+        }),
+      });
       navigate('login');
       return false;
     }
@@ -352,7 +390,13 @@ export const MockStoreProvider = ({ children }) => {
     }
     await hydrateRoleData(data.user);
     navigate('prototype');
-    showToast(`Signed in as ${data.user.fullName} (${data.user.role})`);
+    showToast({
+      key: 'store.signedInAs',
+      resolveParams: (l) => ({
+        name: data.user.fullName,
+        role: l.translateRole(data.user.role),
+      }),
+    });
     return data;
   };
 
@@ -371,7 +415,10 @@ export const MockStoreProvider = ({ children }) => {
     });
     await hydrateRoleData(data.user);
     navigate('prototype');
-    showToast(`Welcome ${data.user.fullName}! Account created.`);
+    showToast({
+      key: 'store.welcomeCreated',
+      params: { name: data.user.fullName },
+    });
     return data;
   };
 
@@ -389,36 +436,50 @@ export const MockStoreProvider = ({ children }) => {
     setActiveRole('customer');
     setCustomerScreen('menu');
     navigate('prototype');
-    showToast('Logged out. Returned to Customer view.');
+    showToast('store.loggedOut');
   };
 
   // Service Call Actions (Customer -> Waiter)
-  const addServiceCall = (tableId, text = 'Assistance Requested') => {
-    if (!requireAuth('call a waiter')) return;
+  const addServiceCall = (tableId, text) => {
+    if (!requireAuth('store.actions.callWaiter')) return;
     const exists = serviceCalls.some((c) => c.tableId === tableId && c.status === 'Pending');
     if (exists) {
-      showToast(`Service request for ${tableId} is already in the waiter's queue.`);
+      showToast({
+        key: 'store.serviceCallExists',
+        resolveParams: (l) => ({ table: l.translateAreaOrFloor(tableId) }),
+      });
       return;
     }
+    const isTextKey =
+      typeof text === 'string' && /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_]+)+$/.test(text);
+    const resolvedKey = isTextKey ? text : text ? undefined : 'store.serviceCallDefault';
+    const callText = resolvedKey ? langRef.current.t(resolvedKey) : text;
     const newCall = {
       id: `SVC-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       tableId,
-      text,
+      text: callText,
+      textKey: resolvedKey,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'Pending'
     };
     setServiceCalls((prev) => [...prev, newCall]);
-    showToast(`Ding! Service call registered for ${tableId}: "${text}"`);
+    showToast({
+      key: 'store.serviceCallRegistered',
+      resolveParams: (l) => ({
+        table: l.translateAreaOrFloor(tableId),
+        text: newCall.textKey ? l.t(newCall.textKey) : callText,
+      }),
+    });
   };
 
   const dismissServiceCall = (callId) => {
     setServiceCalls((prev) => prev.filter((c) => c.id !== callId));
-    showToast('Waiter acknowledged and resolved service request.');
+    showToast('store.serviceCallResolved');
   };
 
   // Bill Request Action (Customer -> Cashier)
   const requestBill = (tableId) => {
-    if (!requireAuth('request the bill')) return;
+    if (!requireAuth('store.actions.requestBill')) return;
     setTables((prev) =>
       prev.map((t) =>
         t.id === tableId
@@ -431,7 +492,10 @@ export const MockStoreProvider = ({ children }) => {
           : t
       )
     );
-    showToast(`Cashier desk received Pre-print Bill request for ${tableId}`);
+    showToast({
+      key: 'store.billRequestedToast',
+      resolveParams: (l) => ({ table: l.translateAreaOrFloor(tableId) }),
+    });
   };
 
   // Settlement Recording (Cashier -> Manager & Admin Audit Trail)
@@ -471,7 +535,13 @@ export const MockStoreProvider = ({ children }) => {
       details: details || `POS Terminal escalation dispatched at ${currentTime}. Awaiting Manager authorization.`
     };
     setManagerApprovals((prev) => [newApproval, ...prev]);
-    showToast(`⚡ Dispatched ${type} request (${newId}) to Manager Approvals Queue!`);
+    showToast({
+      key: 'store.approvalDispatched',
+      resolveParams: (l) => ({
+        type: l.translateEnum('approvalType', newApproval.type),
+        id: newId,
+      }),
+    });
     return newApproval;
   };
 
@@ -556,14 +626,24 @@ export const MockStoreProvider = ({ children }) => {
       )
     );
 
-    showToast(`✓ Invoice #${newInvoice.invoiceId} for ${newInvoice.tableName} settled via ${paymentMethod}!`);
+    showToast({
+      key: 'store.invoiceSettled',
+      resolveParams: (l) => ({
+        invoiceId: newInvoice.invoiceId,
+        tableName: l.translateAreaOrFloor(newInvoice.tableName),
+        method: l.translatePaymentMethod(paymentMethod),
+      }),
+    });
     return newInvoice;
   };
 
   // Enhanced Shared Table Cart Actions (SCR-CUST-03)
   const addToCart = (dish, modifierName = 'Default', addedBy = 'Guest-A (You)', quantity = 1, specialNotes = '') => {
     if (dish.is86) {
-      showToast(`Cannot add "${dish.name}": Item is 86'd out of stock`);
+      showToast({
+        key: 'store.cannotAdd86',
+        resolveParams: (l) => ({ name: l.translateDishName(dish.name) }),
+      });
       return;
     }
     setCartItems((prev) => {
@@ -594,7 +674,14 @@ export const MockStoreProvider = ({ children }) => {
       };
       return [...prev, newItem];
     });
-    showToast(`WebSocket: Added ${quantity > 1 ? `${quantity}x ` : ''}"${dish.name}" to Table 05 shared cart`);
+    showToast({
+      key: 'store.addedToCart',
+      resolveParams: (l) => ({
+        qtyPrefix: quantity > 1 ? `${quantity}x ` : '',
+        name: l.translateDishName(dish.name),
+        table: l.translateAreaOrFloor('Table 05'),
+      }),
+    });
   };
 
   const updateCartItemQuantity = (cartItemId, delta) => {
@@ -611,7 +698,7 @@ export const MockStoreProvider = ({ children }) => {
 
   const removeFromCart = (cartItemId) => {
     setCartItems((prev) => prev.filter((item) => item.id !== cartItemId));
-    showToast('Item removed from shared table cart');
+    showToast('store.removedFromCart');
   };
 
   const clearCart = () => {
@@ -623,7 +710,10 @@ export const MockStoreProvider = ({ children }) => {
     const candidateDishes = menuItems.filter((d) => !d.is86 && d.id !== 'DISH-101');
     const dish = candidateDishes[Math.floor(Math.random() * candidateDishes.length)] || menuItems[0];
     addToCart(dish, 'Default', 'Guest-B', 1, '');
-    showToast(`WebSocket: Guest-B added "${dish.name}" to the shared table cart.`);
+    showToast({
+      key: 'store.guestBAdded',
+      resolveParams: (l) => ({ name: l.translateDishName(dish.name) }),
+    });
   };
 
   // Loyalty & Member Mode Actions
@@ -631,22 +721,31 @@ export const MockStoreProvider = ({ children }) => {
     const member = MOCK_MEMBERS[phone];
     if (member) {
       setActiveMember(member);
-      showToast(`Welcome back, ${member.name}! ${member.tier} Member discount applied.`);
+      showToast({
+        key: 'store.memberWelcome',
+        resolveParams: (l) => ({
+          name: member.name,
+          tier: l.translateEnum('tier', member.tier),
+        }),
+      });
       return true;
     } else {
-      showToast(`Phone number "${phone}" not registered. Continuing in Guest Mode.`);
+      showToast({
+        key: 'store.memberNotFound',
+        params: { phone },
+      });
       return false;
     }
   };
 
   const logoutMember = () => {
     setActiveMember(null);
-    showToast('Switched to Guest Mode (Anonymous Table Session).');
+    showToast('store.guestModeSwitched');
   };
 
   // Table Reservation Actions (SCR-CUST-01 & SCR-CUST-02)
   const createReservation = async (newRes) => {
-    if (!requireAuth('book a table reservation')) return null;
+    if (!requireAuth('store.actions.bookReservation')) return null;
 
     const isoTime = new Date(`${newRes.date || new Date().toISOString().slice(0, 10)}T${newRes.time || '19:00'}:00`).toISOString();
     try {
@@ -671,29 +770,38 @@ export const MockStoreProvider = ({ children }) => {
         specialRequest: createdApi.specialRequest || '',
       };
       setReservations((prev) => [created, ...prev]);
-      showToast(`Reservation confirmed for ${created.customerName} (${created.partySize} guests)!`);
+      showToast({
+        key: 'store.reservationConfirmed',
+        params: { name: created.customerName, count: created.partySize },
+      });
       return created;
     } catch (err) {
-      showToast(`Reservation failed: ${err.message}`);
+      showToast({
+        key: 'store.reservationFailed',
+        resolveParams: (l) => ({ error: l.translateApiError(err) }),
+      });
       return null;
     }
   };
 
   const cancelReservation = async (resId) => {
-    if (!requireAuth('cancel a reservation')) return;
+    if (!requireAuth('store.actions.cancelReservation')) return;
     try {
       await reservationsApi.cancelReservation(resId, 'Cancelled by user');
       setReservations((prev) =>
         prev.map((r) => (r.id === resId ? { ...r, status: 'CANCELLED' } : r))
       );
-      showToast('Reservation has been cancelled.');
+      showToast('store.reservationCancelled');
     } catch (err) {
-      showToast(`Failed to cancel reservation: ${err.message}`);
+      showToast({
+        key: 'store.reservationCancelFailed',
+        resolveParams: (l) => ({ error: l.translateApiError(err) }),
+      });
     }
   };
 
   const submitCustomerOrder = async () => {
-    if (!requireAuth('submit an order to the kitchen')) return;
+    if (!requireAuth('store.actions.submitOrder')) return;
     if (cartItems.length === 0) return;
 
     const orderTotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -711,7 +819,10 @@ export const MockStoreProvider = ({ children }) => {
           })),
         });
       } catch (err) {
-        showToast(`Order submission failed: ${err.message}`);
+        showToast({
+          key: 'store.orderSubmissionFailed',
+          resolveParams: (l) => ({ error: l.translateApiError(err) }),
+        });
         return;
       }
     }
@@ -756,7 +867,13 @@ export const MockStoreProvider = ({ children }) => {
     );
 
     setCartItems([]);
-    showToast(`Order #${newTicket.orderId} sent to kitchen (+${orderTotal.toLocaleString()} VND)!`);
+    showToast({
+      key: 'store.orderSentToKitchen',
+      resolveParams: (ctx) => ({
+        orderId: newTicket.orderId,
+        total: ctx.formatCurrency(orderTotal),
+      }),
+    });
     setCustomerScreen('progress');
   };
 
@@ -775,7 +892,10 @@ export const MockStoreProvider = ({ children }) => {
       try {
         await kitchenApi.updateItemStatus(itemId, backendStatus);
       } catch (err) {
-        showToast(`KDS update failed: ${err.message}`);
+        showToast({
+          key: 'store.kdsUpdateFailed',
+          resolveParams: (ctx) => ({ error: ctx.translateApiError(err) }),
+        });
         return;
       }
     }
@@ -794,9 +914,9 @@ export const MockStoreProvider = ({ children }) => {
     );
 
     if (nextStatus === 'Cooking') {
-      showToast(`BOM inventory depleted for item. Ticket #${ticketId} is Cooking`);
+      showToast('store.kdsCooking', { ticketId });
     } else if (nextStatus === 'Ready') {
-      showToast(`Push Alert sent to Waiter for Ticket #${ticketId}`);
+      showToast('store.kdsReadyAlert', { ticketId });
     }
   };
 
@@ -823,7 +943,7 @@ export const MockStoreProvider = ({ children }) => {
         return { ...ticket, items: updatedItems };
       })
     );
-    showToast('Partial Bump 1/2 complete. 1 Ready item sent to Waiter pass');
+    showToast('store.partialBumpDone');
   };
 
   // Bulk bump all items on a ticket to target status (Cooking or Ready)
@@ -842,9 +962,15 @@ export const MockStoreProvider = ({ children }) => {
     );
 
     if (targetStatus === 'Ready') {
-      showToast(`All items on Ticket #${ticketId} bumped to READY! Waiter alerted.`);
+      showToast('store.bumpAllReady', { ticketId });
     } else {
-      showToast(`All items on Ticket #${ticketId} bumped to ${targetStatus}.`);
+      showToast({
+        key: 'store.bumpAllStatus',
+        resolveParams: (ctx) => ({
+          ticketId,
+          status: ctx.translateStatus(targetStatus),
+        }),
+      });
     }
   };
 
@@ -895,11 +1021,15 @@ export const MockStoreProvider = ({ children }) => {
     };
     setAuditLogs((logs) => [newAudit, ...logs]);
 
-    showToast(
-      `Spoilage logged: ${affectedItemName} (${reason}). Waste: ${costImpact.toLocaleString()} VND. ${
-        shouldRefire ? 'Re-fire order placed on station.' : 'Item written off.'
-      }`
-    );
+    showToast({
+      key: 'store.spoilageLogged',
+      resolveParams: (ctx) => ({
+        name: ctx.translateDishName(affectedItemName),
+        reason: ctx.translateBackendText(reason),
+        cost: ctx.formatCurrency(costImpact),
+        outcome: ctx.t(shouldRefire ? 'store.spoilageRefireOutcome' : 'store.spoilageWrittenOffOutcome'),
+      }),
+    });
   };
 
   // Simulate new incoming ticket from dining room / QR ordering
@@ -962,7 +1092,13 @@ export const MockStoreProvider = ({ children }) => {
     };
 
     setKdsTickets((prev) => [...prev, newTicket]);
-    showToast(`🔔 Ticket #${newId} for Table ${randomTable} arrived at KDS!`);
+    showToast({
+      key: 'store.ticketArrived',
+      resolveParams: (ctx) => ({
+        ticketId: newId,
+        table: ctx.translateAreaOrFloor(randomTable),
+      }),
+    });
   };
 
   // 86 Out of stock toggle (SCR-KDS-02)
@@ -972,7 +1108,10 @@ export const MockStoreProvider = ({ children }) => {
     try {
       await menuApi.toggleAvailability(dishId, !nextIs86);
     } catch (err) {
-      showToast(`Failed to toggle 86 status: ${err.message}`);
+      showToast({
+        key: 'store.toggle86Failed',
+        resolveParams: (ctx) => ({ error: ctx.translateApiError(err) }),
+      });
       return;
     }
 
@@ -988,7 +1127,12 @@ export const MockStoreProvider = ({ children }) => {
         };
       })
     );
-    showToast(`Menu 86 state toggled for ${target?.name || dishId}`);
+    showToast({
+      key: 'store.toggle86Success',
+      resolveParams: (ctx) => ({
+        name: ctx.translateDishName(target?.name || dishId),
+      }),
+    });
   };
 
   // Waiter Actions (SCR-WAIT-01, SCR-WAIT-03)
@@ -1014,7 +1158,10 @@ export const MockStoreProvider = ({ children }) => {
       try {
         await kitchenApi.updateItemStatus(itemId, 'SERVED');
       } catch (err) {
-        showToast(`Failed to mark served: ${err.message}`);
+        showToast({
+          key: 'store.markServedFailed',
+          resolveParams: (ctx) => ({ error: ctx.translateApiError(err) }),
+        });
         return;
       }
     }
@@ -1027,7 +1174,7 @@ export const MockStoreProvider = ({ children }) => {
         };
       })
     );
-    showToast('Waiter marked dish as SERVED. Diner progress bar updated.');
+    showToast('store.markServedSuccess');
   };
 
   const resetTableToAvailable = async (tableId) => {
@@ -1036,7 +1183,10 @@ export const MockStoreProvider = ({ children }) => {
       try {
         await tablesApi.updateTableStatus(target.dbId, 'AVAILABLE');
       } catch (err) {
-        showToast(`Table reset failed: ${err.message}`);
+        showToast({
+          key: 'store.tableResetFailed',
+          resolveParams: (ctx) => ({ error: ctx.translateApiError(err) }),
+        });
         return;
       }
     }
@@ -1056,7 +1206,12 @@ export const MockStoreProvider = ({ children }) => {
       )
     );
     setServiceCalls((prev) => prev.filter((c) => c.tableId !== tableId));
-    showToast(`Table ${tableId} sanitized and reset to Available`);
+    showToast({
+      key: 'store.tableResetSuccess',
+      resolveParams: (ctx) => ({
+        table: ctx.translateAreaOrFloor(tableId),
+      }),
+    });
   };
 
   // Manager BOM Actions (SCR-MGR-02)
@@ -1115,7 +1270,13 @@ export const MockStoreProvider = ({ children }) => {
     };
     setAuditLogs((logs) => [newLog, ...logs]);
 
-    showToast(`✓ Request ${target.type} (${target.id}) approved successfully!`);
+    showToast({
+      key: 'store.requestApproved',
+      resolveParams: (ctx) => ({
+        type: ctx.translateBackendText(target.type),
+        id: target.id,
+      }),
+    });
   };
 
   const rejectRequest = (id, notes = '') => {
@@ -1160,7 +1321,13 @@ export const MockStoreProvider = ({ children }) => {
     };
     setAuditLogs((logs) => [newLog, ...logs]);
 
-    showToast(`✕ Request ${target.type} (${target.id}) rejected.`);
+    showToast({
+      key: 'store.requestRejected',
+      resolveParams: (ctx) => ({
+        type: ctx.translateBackendText(target.type),
+        id: target.id,
+      }),
+    });
   };
 
   const openApprovalDrawer = (approval) => {
@@ -1178,7 +1345,13 @@ export const MockStoreProvider = ({ children }) => {
     setTeamRoster((prev) =>
       prev.map((stf) => (stf.id === staffId ? { ...stf, status: newStatus } : stf))
     );
-    showToast(`Staff ${staffId} status updated to: ${newStatus}`);
+    showToast({
+      key: 'store.staffStatusUpdated',
+      resolveParams: (ctx) => ({
+        staffId,
+        status: ctx.translateStatus(newStatus, 'dutyStatus'),
+      }),
+    });
   };
 
   // Simulate incoming urgent approval request
@@ -1232,7 +1405,13 @@ export const MockStoreProvider = ({ children }) => {
     };
 
     setManagerApprovals((prev) => [newReq, ...prev]);
-    showToast(`⚡ Manager Alert: Incoming urgent ${pick.type} request (${newId})!`);
+    showToast({
+      key: 'store.urgentManagerAlert',
+      resolveParams: (ctx) => ({
+        type: ctx.translateBackendText(pick.type),
+        id: newId,
+      }),
+    });
   };
 
   // Administrator Actions (SCR-ADM-01 & SCR-ADM-02)
@@ -1255,9 +1434,9 @@ export const MockStoreProvider = ({ children }) => {
             details: `Suspended Staff ID: ${staff.id} (${staff.name})`
           };
           setAuditLogs((logs) => [newLog, ...logs]);
-          showToast(`Admin: Suspended ${staff.name}! Token version incremented to ${newTokenVersion} (sessions revoked).`);
+          showToast('store.adminSuspendedUser', { name: staff.name, version: newTokenVersion });
         } else {
-          showToast(`Admin: User ${staff.name} reactivated to Active.`);
+          showToast('store.adminReactivatedUser', { name: staff.name });
         }
 
         return {
@@ -1292,7 +1471,7 @@ export const MockStoreProvider = ({ children }) => {
     setActiveMember(null);
     setCashierSettledHistory(MOCK_CASHIER_SETTLED_HISTORY);
     setCashierShiftSales(18450000);
-    showToast('Prototype state reset to baseline mock data.');
+    showToast('store.prototypeReset');
   };
 
   return (

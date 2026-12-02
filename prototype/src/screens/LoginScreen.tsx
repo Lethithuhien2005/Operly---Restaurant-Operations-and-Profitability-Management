@@ -5,6 +5,7 @@ import { AuthInput } from '../components/auth/AuthInput';
 import { AuthCheckbox } from '../components/auth/AuthCheckbox';
 import { ForgotPasswordModal } from '../components/auth/ForgotPasswordModal';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { MockStoreHook } from '../types/store';
 
 export interface LoginFormState {
@@ -13,16 +14,19 @@ export interface LoginFormState {
   rememberMe: boolean;
 }
 
+type ErrorSpec = string | { apiError: any };
+
 export interface LoginFormErrors {
   email?: string;
   password?: string;
-  form?: string;
+  form?: ErrorSpec;
 }
 
 export const LoginScreen: React.FC = () => {
-  const { navigate, showToast, loginUser } = useMockStore() as MockStoreHook & {
+  const { navigate, loginUser } = useMockStore() as MockStoreHook & {
     loginUser: (identifier: string, password: string) => Promise<any>;
   };
+  const { t, translateRole, translateApiError } = useLanguage();
 
   const [formValues, setFormValues] = useState<LoginFormState>({
     email: '',
@@ -34,14 +38,14 @@ export const LoginScreen: React.FC = () => {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [showPassword, setShowPassword] = useState(false);
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
-  const [submissionFeedback, setSubmissionFeedback] = useState<string | null>(null);
+  const [submissionUser, setSubmissionUser] = useState<{ fullName: string; role: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validateField = (name: keyof LoginFormState, value: string | boolean): string | undefined => {
     if (name === 'email') {
       const emailVal = (value as string).trim();
       if (!emailVal) {
-        return 'Email address or phone number is required.';
+        return 'auth.emailOrPhoneRequired';
       }
       return undefined;
     }
@@ -49,10 +53,10 @@ export const LoginScreen: React.FC = () => {
     if (name === 'password') {
       const passwordVal = value as string;
       if (!passwordVal) {
-        return 'Password is required.';
+        return 'auth.passwordRequired';
       }
       if (passwordVal.length < 6) {
-        return 'Password must be at least 6 characters.';
+        return 'auth.passwordMin6';
       }
       return undefined;
     }
@@ -71,6 +75,12 @@ export const LoginScreen: React.FC = () => {
     return newErrors;
   };
 
+  const resolveFormError = (errSpec?: ErrorSpec): string | undefined => {
+    if (!errSpec) return undefined;
+    if (typeof errSpec === 'string') return t(errSpec);
+    return translateApiError(errSpec.apiError);
+  };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     const resolvedValue = type === 'checkbox' ? checked : value;
@@ -80,8 +90,8 @@ export const LoginScreen: React.FC = () => {
       [name]: resolvedValue
     }));
 
-    if (submissionFeedback) {
-      setSubmissionFeedback(null);
+    if (submissionUser) {
+      setSubmissionUser(null);
     }
 
     // Live validation if the field was already touched
@@ -122,9 +132,9 @@ export const LoginScreen: React.FC = () => {
     if (Object.keys(formErrors).length > 0) {
       setErrors({
         ...formErrors,
-        form: 'Please correct the highlighted errors before signing in.'
+        form: 'auth.fixHighlightedErrors'
       });
-      setSubmissionFeedback(null);
+      setSubmissionUser(null);
       return;
     }
 
@@ -133,42 +143,53 @@ export const LoginScreen: React.FC = () => {
 
     try {
       const data = await loginUser(formValues.email.trim(), formValues.password);
-      setSubmissionFeedback(`Signed in as ${data.user.fullName} (${data.user.role}).`);
+      setSubmissionUser({
+        fullName: data.user.fullName,
+        role: data.user.role,
+      });
     } catch (err: any) {
       setErrors({
-        form: err?.message || 'Invalid credentials or unable to connect to server.'
+        form: { apiError: err }
       });
-      setSubmissionFeedback(null);
+      setSubmissionUser(null);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const resolvedFormError = resolveFormError(errors.form);
+  const submissionFeedback = submissionUser
+    ? t('auth.signedInFeedback', {
+        name: submissionUser.fullName,
+        role: translateRole(submissionUser.role),
+      })
+    : null;
+
   return (
     <AuthLayout
-      title="Welcome back to Operly"
-      subtitle="Sign in to your restaurant operations and management portal"
-      badgeText="Staff & Customer Portal"
+      title={t('auth.welcomeBack')}
+      subtitle={t('auth.enterCredentials')}
+      badgeText={t('auth.staffCustomerPortalBadge')}
       onNavigateHome={() => navigate('prototype')}
     >
       <form onSubmit={handleSubmit} noValidate className="auth-form">
         {/* Error Banner */}
-        {errors.form && (
+        {resolvedFormError && (
           <div className="auth-alert-banner is-error" role="alert">
             <AlertCircle size={18} className="auth-alert-icon" />
             <div>
-              <strong>Sign in failed</strong>
-              <div style={{ fontSize: '12px', marginTop: '2px' }}>{errors.form}</div>
+              <strong>{t('auth.signInFailed')}</strong>
+              <div style={{ fontSize: '12px', marginTop: '2px' }}>{resolvedFormError}</div>
             </div>
           </div>
         )}
 
-        {/* Informative Post-Validation Banner (satisfies "do not hardcode fake authentication success") */}
+        {/* Informative Post-Validation Banner */}
         {submissionFeedback && (
           <div className="auth-alert-banner is-success" role="status">
             <CheckCircle2 size={18} className="auth-alert-icon" />
             <div>
-              <strong>Validation Successful</strong>
+              <strong>{t('auth.validationSuccess')}</strong>
               <div style={{ fontSize: '12px', marginTop: '2px' }}>{submissionFeedback}</div>
             </div>
           </div>
@@ -178,16 +199,16 @@ export const LoginScreen: React.FC = () => {
         <AuthInput
           id="login-email"
           name="email"
-          label="Email address"
+          label={t('auth.emailOrPhone')}
           type="email"
           value={formValues.email}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="name@restaurant.com"
+          placeholder={t('auth.emailOrPhonePlaceholder')}
           required
           autoComplete="email"
           icon={<Mail size={16} />}
-          error={touched.email ? errors.email : undefined}
+          error={touched.email && errors.email ? t(errors.email) : undefined}
           disabled={isSubmitting}
         />
 
@@ -195,19 +216,19 @@ export const LoginScreen: React.FC = () => {
         <AuthInput
           id="login-password"
           name="password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           value={formValues.password}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="Enter your password"
+          placeholder={t('auth.passwordPlaceholder')}
           required
           autoComplete="current-password"
           icon={<Lock size={16} />}
           showPasswordToggle
           isPasswordVisible={showPassword}
           onTogglePasswordVisibility={() => setShowPassword((prev) => !prev)}
-          error={touched.password ? errors.password : undefined}
+          error={touched.password && errors.password ? t(errors.password) : undefined}
           disabled={isSubmitting}
         />
 
@@ -218,7 +239,7 @@ export const LoginScreen: React.FC = () => {
             name="rememberMe"
             checked={formValues.rememberMe}
             onChange={handleInputChange}
-            label="Remember me on this workstation"
+            label={t('auth.rememberMe')}
             disabled={isSubmitting}
           />
 
@@ -228,7 +249,7 @@ export const LoginScreen: React.FC = () => {
             className="auth-link-button"
             disabled={isSubmitting}
           >
-            Forgot password?
+            {t('auth.forgotPassword')}
           </button>
         </div>
 
@@ -239,18 +260,18 @@ export const LoginScreen: React.FC = () => {
           disabled={isSubmitting}
         >
           <LogIn size={18} />
-          <span>{isSubmitting ? 'Verifying Credentials...' : 'Sign In to Operly'}</span>
+          <span>{isSubmitting ? t('auth.signingIn') : t('auth.signInToOperly')}</span>
         </button>
 
         {/* Switch to Sign Up */}
         <div className="auth-switch-prompt">
-          <span>Don&apos;t have an account yet?</span>{' '}
+          <span>{t('auth.dontHaveAccount')}</span>{' '}
           <button
             type="button"
             onClick={() => navigate('signup')}
             className="auth-switch-link"
           >
-            Create an Account
+            {t('auth.createAnAccount')}
           </button>
         </div>
       </form>

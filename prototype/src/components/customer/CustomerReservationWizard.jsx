@@ -1,9 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Users, Clock, MapPin, CheckCircle2, QrCode, AlertTriangle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Clock, CheckCircle2, QrCode, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu }) => {
-  const { menuItems, createReservation, showToast } = useMockStore();
+  const { menuItems, createReservation } = useMockStore();
+  const {
+    language,
+    t,
+    formatCurrency,
+    formatDate,
+    translateDishName,
+    translateAreaOrFloor,
+  } = useLanguage();
 
   const [step, setStep] = useState(1); // 1: Schedule, 2: Table Area, 3: Contact & Pre-order, 4: Deposit/Payment, 5: Confirmed
   const [partySize, setPartySize] = useState(4);
@@ -15,7 +24,14 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
   const [customerName, setCustomerName] = useState('Hoang Nam Le');
   const [phone, setPhone] = useState('0905123456');
   const [email, setEmail] = useState('nam.le@example.com');
-  const [specialRequests, setSpecialRequests] = useState('Window view table, anniversary celebration');
+  const [hasEditedSpecialReq, setHasEditedSpecialReq] = useState(false);
+  const [specialRequests, setSpecialRequests] = useState(() => t('customer.defaultSpecialRequest'));
+
+  useEffect(() => {
+    if (!hasEditedSpecialReq) {
+      setSpecialRequests(t('customer.defaultSpecialRequest'));
+    }
+  }, [language, hasEditedSpecialReq, t]);
 
   // Pre-ordered dishes
   const [preOrderItems, setPreOrderItems] = useState([
@@ -53,23 +69,23 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
   const seatingAreas = [
     {
       id: 'Indoor Dining Room',
-      name: 'Indoor Dining Room',
-      desc: 'Air-conditioned main hall, cozy acoustic design',
-      tableSample: 'Table T03 / T04 (Up to 10 guests)',
+      name: t('customer.areaIndoorName'),
+      desc: t('customer.areaIndoorDesc'),
+      tableSample: t('customer.areaIndoorSample'),
       icon: '🏛️'
     },
     {
       id: 'Garden Terrace Patio',
-      name: 'Garden Terrace Patio',
-      desc: 'Open-air courtyard with ambient festoon lighting',
-      tableSample: 'Patio P02 (Up to 8 guests)',
+      name: t('customer.areaPatioName'),
+      desc: t('customer.areaPatioDesc'),
+      tableSample: t('customer.areaPatioSample'),
       icon: '🌿'
     },
     {
       id: 'VIP Private Dining Room',
-      name: 'VIP Private Dining Room',
-      desc: 'Secluded luxury suite with dedicated server',
-      tableSample: 'Suite V01 (Up to 12 guests)',
+      name: t('customer.areaVipName'),
+      desc: t('customer.areaVipDesc'),
+      tableSample: t('customer.areaVipSample'),
       icon: '👑'
     }
   ];
@@ -95,8 +111,8 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
     }
   };
 
-  const finalizeBooking = (depositPaidAmount) => {
-    const newRes = createReservation({
+  const finalizeBooking = async (depositPaidAmount) => {
+    const newRes = await createReservation({
       customerName,
       phone,
       email,
@@ -111,8 +127,11 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
       depositRequired,
       depositPaid: depositPaidAmount
     });
-    setConfirmedBooking(newRes);
-    setStep(5);
+    if (newRes) {
+      setConfirmedBooking(newRes);
+      setStep(5);
+      if (onBookingComplete) onBookingComplete(newRes);
+    }
   };
 
   const formatTimer = (secs) => {
@@ -136,14 +155,14 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
       >
         <div>
           <h2 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
-            Book a Table (SCR-CUST-01)
+            {t('customer.wizardTitle')}
           </h2>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-            {step === 1 && 'Step 1 of 4: Party Size & Schedule'}
-            {step === 2 && 'Step 2 of 4: Seating Area Selection'}
-            {step === 3 && 'Step 3 of 4: Guest Contact & Pre-Order'}
-            {step === 4 && 'Step 4 of 4: Secure Deposit Payment (SCR-CUST-02)'}
-            {step === 5 && 'Booking Confirmed!'}
+            {step === 1 && t('customer.step1Sub')}
+            {step === 2 && t('customer.step2Sub')}
+            {step === 3 && t('customer.step3Sub')}
+            {step === 4 && t('customer.step4Sub')}
+            {step === 5 && t('customer.step5Sub')}
           </div>
         </div>
 
@@ -161,7 +180,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
             }}
           >
             <ArrowLeft size={14} />
-            <span>Back</span>
+            <span>{t('common.back')}</span>
           </button>
         )}
       </div>
@@ -186,7 +205,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
             {/* Party Size */}
             <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 800, color: '#0f172a', marginBottom: '10px' }}>
-                Select Party Size
+                {t('customer.selectPartySize')}
               </label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <button
@@ -206,10 +225,10 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 </button>
                 <div style={{ flex: 1, textAlign: 'center' }}>
                   <div style={{ fontSize: '24px', fontWeight: 900, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-                    {partySize} {partySize === 1 ? 'Guest' : 'Guests'}
+                    {partySize} {partySize === 1 ? t('customer.guestSingular') : t('customer.guestPlural')}
                   </div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    {partySize >= 8 ? 'Large party mandate applies' : 'Standard party'}
+                    {partySize >= 8 ? t('customer.largePartyMandate') : t('customer.standardParty')}
                   </div>
                 </div>
                 <button
@@ -233,7 +252,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
             {/* Date Selection */}
             <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>
-                Reservation Date
+                {t('customer.reservationDateLabel')}
               </label>
               <input
                 type="date"
@@ -254,10 +273,10 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
             <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <label style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                  Select Time Slot
+                  {t('customer.selectTimeSlot')}
                 </label>
                 <span style={{ fontSize: '10px', color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                  90-Min Table Buffer
+                  {t('customer.tableBuffer90m')}
                 </span>
               </div>
 
@@ -305,7 +324,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 cursor: 'pointer'
               }}
             >
-              <span>Next: Choose Seating Area</span>
+              <span>{t('customer.nextSeatingAreaBtn')}</span>
               <ArrowRight size={16} />
             </button>
           </div>
@@ -315,7 +334,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
         {step === 2 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div style={{ fontSize: '12px', color: '#64748b' }}>
-              Select where your party would like to be seated:
+              {t('customer.chooseSeatingPrompt')}
             </div>
 
             {seatingAreas.map((area) => {
@@ -345,7 +364,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                       </h4>
                       {isSelected && (
                         <span style={{ backgroundColor: '#0f766e', color: '#fff', fontSize: '10px', padding: '2px 8px', borderRadius: '999px', fontWeight: 800 }}>
-                          SELECTED
+                          {t('customer.selectedBadge')}
                         </span>
                       )}
                     </div>
@@ -379,7 +398,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 cursor: 'pointer'
               }}
             >
-              <span>Next: Guest Contact & Pre-Order</span>
+              <span>{t('customer.nextContactPreOrderBtn')}</span>
               <ArrowRight size={16} />
             </button>
           </div>
@@ -391,12 +410,12 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
             {/* Contact Details */}
             <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <h4 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase' }}>
-                Primary Guest Contact
+                {t('customer.primaryContactTitle')}
               </h4>
 
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                  Full Name *
+                  {t('customer.fullNameReq')}
                 </label>
                 <input
                   type="text"
@@ -409,7 +428,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                    Phone Number *
+                    {t('customer.phoneReq')}
                   </label>
                   <input
                     type="tel"
@@ -420,7 +439,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                    Email Address
+                    {t('customer.emailReqLabel')}
                   </label>
                   <input
                     type="email"
@@ -433,12 +452,15 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
 
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                  Occasion & Special Requests
+                  {t('customer.occasionRequestsLabel')}
                 </label>
                 <input
                   type="text"
                   value={specialRequests}
-                  onChange={(e) => setSpecialRequests(e.target.value)}
+                  onChange={(e) => {
+                    setHasEditedSpecialReq(true);
+                    setSpecialRequests(e.target.value);
+                  }}
                   style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
                 />
               </div>
@@ -448,10 +470,13 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
             <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <h4 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase' }}>
-                  Optional Food Pre-Order
+                  {t('customer.optionalPreOrderTitle')}
                 </h4>
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e' }}>
-                  {preOrderItems.length} items ({preOrderTotal.toLocaleString()} VND)
+                  {t('customer.preOrderSummary', {
+                    count: preOrderItems.length,
+                    total: formatCurrency(preOrderTotal),
+                  })}
                 </span>
               </div>
 
@@ -474,8 +499,8 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '18px' }}>{dish.image}</span>
                         <div>
-                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{dish.name}</div>
-                          <div style={{ fontSize: '11px', color: '#0f766e', fontWeight: 600 }}>{dish.price.toLocaleString()} VND</div>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{translateDishName(dish.name)}</div>
+                          <div style={{ fontSize: '11px', color: '#0f766e', fontWeight: 600 }}>{formatCurrency(dish.price)}</div>
                         </div>
                       </div>
 
@@ -492,7 +517,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                           cursor: 'pointer'
                         }}
                       >
-                        {isPreOrdered ? 'Remove' : '+ Add'}
+                        {isPreOrdered ? t('customer.btnRemove') : t('customer.btnAddShort')}
                       </button>
                     </div>
                   );
@@ -513,18 +538,18 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 <span style={{ fontSize: '16px' }}>{isDepositMandated ? '⚠️' : '✓'}</span>
                 <span style={{ fontSize: '12px', fontWeight: 800, color: isDepositMandated ? '#b45309' : '#166534' }}>
                   {isDepositMandated
-                    ? 'ADVANCE DEPOSIT MANDATED BY RESTAURANT POLICY'
-                    : 'NO ADVANCE DEPOSIT REQUIRED (0 VND)'}
+                    ? t('customer.depositMandatedTitle')
+                    : t('customer.noDepositRequiredTitle')}
                 </span>
               </div>
               <p style={{ fontSize: '11px', color: '#475569', lineHeight: 1.4 }}>
                 {isDepositMandated
-                  ? `Large party (${partySize} guests) or pre-order total (≥ 1M VND) requires a security deposit: max(40% food, party × 50,000 VND).`
-                  : 'Parties under 8 guests with pre-orders under 1,000,000 VND confirm directly with zero deposit fee.'}
+                  ? t('customer.depositMandatedDesc', { count: partySize })
+                  : t('customer.noDepositRequiredDesc')}
               </p>
               {isDepositMandated && (
                 <div style={{ marginTop: '8px', fontSize: '15px', fontWeight: 900, color: '#b45309', fontFamily: 'var(--font-mono)' }}>
-                  Required Deposit: {depositRequired.toLocaleString()} VND
+                  {t('customer.requiredDepositLine', { amount: formatCurrency(depositRequired) })}
                 </div>
               )}
             </div>
@@ -547,7 +572,11 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 cursor: 'pointer'
               }}
             >
-              <span>{isDepositMandated ? `PROCEED TO SECURE DEPOSIT (${depositRequired.toLocaleString()} VND) >>>` : 'CONFIRM RESERVATION NOW (0 VND) >>>'}</span>
+              <span>
+                {isDepositMandated
+                  ? t('customer.proceedToDepositBtn', { amount: formatCurrency(depositRequired) })
+                  : t('customer.confirmResZeroBtn')}
+              </span>
             </button>
           </div>
         )}
@@ -571,10 +600,10 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 <Clock size={18} color="#dc2626" />
                 <div>
                   <div style={{ fontSize: '12px', fontWeight: 800, color: '#991b1b' }}>
-                    PROVISIONAL TABLE LOCK ACTIVE
+                    {t('customer.provisionalLockTitle')}
                   </div>
                   <div style={{ fontSize: '10px', color: '#7f1d1d' }}>
-                    Table {selectedArea} held provisionally for 10 minutes
+                    {t('customer.provisionalLockDesc', { area: translateAreaOrFloor(selectedArea) })}
                   </div>
                 </div>
               </div>
@@ -596,10 +625,10 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
               }}
             >
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#0f766e', letterSpacing: '0.05em' }}>
-                VIETQR DYNAMIC PAYMENT GATEWAY
+                {t('customer.vietQrGateway')}
               </div>
               <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', margin: '4px 0 12px 0', fontFamily: 'var(--font-mono)' }}>
-                {depositRequired.toLocaleString()} VND
+                {formatCurrency(depositRequired)}
               </div>
 
               {/* Dynamic QR Graphic Simulation */}
@@ -619,24 +648,24 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 }}
               >
                 <QrCode size={110} color="#0f766e" />
-                <span style={{ fontSize: '10px', fontWeight: 700, color: '#0f766e' }}>Scan with Any Bank App</span>
+                <span style={{ fontSize: '10px', fontWeight: 700, color: '#0f766e' }}>{t('customer.scanBankApp')}</span>
               </div>
 
               <div style={{ backgroundColor: '#f8fafc', borderRadius: '8px', padding: '10px', fontSize: '11px', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748b' }}>Bank:</span>
-                  <span style={{ fontWeight: 700 }}>Vietcombank (VCB)</span>
+                  <span style={{ color: '#64748b' }}>{t('customer.bankLabel')}</span>
+                  <span style={{ fontWeight: 700 }}>{t('customer.bankNameValue')}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748b' }}>Account:</span>
+                  <span style={{ color: '#64748b' }}>{t('customer.accountLabel')}</span>
                   <span style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>0123456789</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748b' }}>Beneficiary:</span>
-                  <span style={{ fontWeight: 700 }}>OPERLY RESTAURANT CENTRAL</span>
+                  <span style={{ color: '#64748b' }}>{t('customer.beneficiaryLabel')}</span>
+                  <span style={{ fontWeight: 700 }}>{t('customer.beneficiaryName')}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#64748b' }}>Transfer Memo:</span>
+                  <span style={{ color: '#64748b' }}>{t('customer.transferMemoLabel')}</span>
                   <span style={{ fontWeight: 800, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>OPL-RES-8942</span>
                 </div>
               </div>
@@ -660,10 +689,10 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                 boxShadow: '0 4px 6px rgba(22, 163, 74, 0.3)',
                 cursor: 'pointer'
               }}
-              title="Simulate bank transfer webhook confirmation"
+              title={t('customer.simulateTransferTitle')}
             >
               <CheckCircle2 size={16} />
-              <span>SIMULATE INSTANT VIETQR TRANSFER (WEBHOOK)</span>
+              <span>{t('customer.simulateTransferBtn')}</span>
             </button>
           </div>
         )}
@@ -689,10 +718,10 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
 
             <div>
               <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#0f172a' }}>
-                Table Reservation Confirmed!
+                {t('customer.resConfirmedTitle')}
               </h3>
               <p style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                Booking reference SMS dispatched to {confirmedBooking.phone}.
+                {t('customer.resConfirmedSms', { phone: confirmedBooking.phone })}
               </p>
             </div>
 
@@ -711,31 +740,38 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Booking Code:</span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.bookingCodeColon')}</span>
                 <span style={{ fontSize: '14px', fontWeight: 900, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
                   {confirmedBooking.code}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Guest Name:</span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.guestNameColon')}</span>
                 <span style={{ fontSize: '12px', fontWeight: 700 }}>{confirmedBooking.customerName}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Party Size:</span>
-                <span style={{ fontSize: '12px', fontWeight: 700 }}>{confirmedBooking.partySize} Guests</span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.partySizeColon')}</span>
+                <span style={{ fontSize: '12px', fontWeight: 700 }}>
+                  {confirmedBooking.partySize}{' '}
+                  {confirmedBooking.partySize === 1 ? t('customer.guestSingular') : t('customer.guestPlural')}
+                </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Date & Time:</span>
-                <span style={{ fontSize: '12px', fontWeight: 700 }}>{confirmedBooking.date} at {confirmedBooking.time}</span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.dateTimeColon')}</span>
+                <span style={{ fontSize: '12px', fontWeight: 700 }}>
+                  {t('customer.dateAtTime', { date: formatDate(confirmedBooking.date), time: confirmedBooking.time })}
+                </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Area & Table:</span>
-                <span style={{ fontSize: '12px', fontWeight: 700 }}>{confirmedBooking.area} ({confirmedBooking.tableId})</span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.areaTableColon')}</span>
+                <span style={{ fontSize: '12px', fontWeight: 700 }}>
+                  {translateAreaOrFloor(confirmedBooking.area)} ({translateAreaOrFloor(confirmedBooking.tableId)})
+                </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Deposit Paid:</span>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>{t('customer.depositPaidColon')}</span>
                 <span style={{ fontSize: '12px', fontWeight: 800, color: '#0f766e' }}>
-                  {confirmedBooking.depositPaid.toLocaleString()} VND
+                  {formatCurrency(confirmedBooking.depositPaid)}
                 </span>
               </div>
             </div>
@@ -754,7 +790,7 @@ export const CustomerReservationWizard = ({ onBookingComplete, onReturnToMenu })
                   cursor: 'pointer'
                 }}
               >
-                Go to QR Menu (Table 05)
+                {t('customer.goToQrMenuBtn')}
               </button>
             </div>
           </div>

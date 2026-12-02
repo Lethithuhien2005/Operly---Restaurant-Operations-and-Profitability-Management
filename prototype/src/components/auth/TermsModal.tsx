@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, ShieldCheck, FileText } from 'lucide-react';
+import { X, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface TermsModalProps {
   isOpen: boolean;
@@ -12,6 +13,8 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   onClose,
   onAccept
 }) => {
+  const { t } = useLanguage();
+
   if (!isOpen) return null;
 
   return (
@@ -23,9 +26,9 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               <ShieldCheck size={20} />
             </div>
             <div>
-              <h2 id="terms-modal-title" className="auth-modal-title">Terms & Conditions</h2>
+              <h2 id="terms-modal-title" className="auth-modal-title">{t('auth.termsAndConditions')}</h2>
               <p className="auth-modal-subtitle">
-                Operly Restaurant Operations & Management Platform
+                {t('auth.termsSubtitle')}
               </p>
             </div>
           </div>
@@ -33,7 +36,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
             type="button"
             onClick={onClose}
             className="auth-modal-close-btn"
-            aria-label="Close terms modal"
+            aria-label={t('auth.closeTermsModal')}
           >
             <X size={18} />
           </button>
@@ -41,38 +44,28 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
         <div className="auth-modal-body auth-terms-content">
           <section className="auth-terms-section">
-            <h4>1. Acceptance of Terms</h4>
-            <p>
-              By accessing or creating an account on Operly (&quot;the Platform&quot;), you agree to comply with and be bound by these Terms and Conditions, our Privacy Policy, and relevant restaurant operational standards.
-            </p>
+            <h4>{t('auth.termsSec1Title')}</h4>
+            <p>{t('auth.termsSec1Body')}</p>
           </section>
 
           <section className="auth-terms-section">
-            <h4>2. Account Security & Role-Based Access</h4>
-            <p>
-              Users must maintain confidentiality of credentials. Access is governed by strict Role-Based Access Control (RBAC): Customer, Waiter, Chef, Cashier, Manager, and Admin. Unauthorized privilege escalation or credential sharing is strictly prohibited.
-            </p>
+            <h4>{t('auth.termsSec2Title')}</h4>
+            <p>{t('auth.termsSec2Body')}</p>
           </section>
 
           <section className="auth-terms-section">
-            <h4>3. Order Processing & Dining Reservations</h4>
-            <p>
-              QR code orders submitted via customer terminals create real-time kitchen tickets. Online reservations exceeding 1,000,000 VND require pre-order verification and a minimum 40% deposit according to branch policies.
-            </p>
+            <h4>{t('auth.termsSec3Title')}</h4>
+            <p>{t('auth.termsSec3Body')}</p>
           </section>
 
           <section className="auth-terms-section">
-            <h4>4. Data Privacy & Auditability</h4>
-            <p>
-              Financial adjustments, price overrides, voids, and refunds are permanently recorded in immutable audit logs. User phone numbers and personal data are encrypted and utilized exclusively for loyalty rewards and reservation fulfillment.
-            </p>
+            <h4>{t('auth.termsSec4Title')}</h4>
+            <p>{t('auth.termsSec4Body')}</p>
           </section>
 
           <section className="auth-terms-section">
-            <h4>5. Operational Reliability</h4>
-            <p>
-              Operly strives for 99.9% uptime across kitchen display systems (KDS), waiter tablets, and POS terminals to prevent service interruption during peak hours.
-            </p>
+            <h4>{t('auth.termsSec5Title')}</h4>
+            <p>{t('auth.termsSec5Body')}</p>
           </section>
         </div>
 
@@ -82,7 +75,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
             onClick={onClose}
             className="auth-btn-secondary"
           >
-            Close
+            {t('common.close')}
           </button>
           {onAccept && (
             <button
@@ -93,7 +86,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               }}
               className="auth-btn-primary"
             >
-              I Understand & Agree
+              {t('auth.understandAndAgree')}
             </button>
           )}
         </div>

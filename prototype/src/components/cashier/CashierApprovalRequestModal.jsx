@@ -1,30 +1,22 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierApprovalRequestModal
  * Modal allowing POS Cashier to escalate Void Dish or Discount Override
  * requests directly to the Duty Manager Approvals Queue (SCR-POS-01 -> SCR-MGR-01).
  */
-export const CashierApprovalRequestModal = ({
-  isOpen,
+export const CashierApprovalRequestModal = (props) => {
+  if (!props.isOpen) return null;
+  return <CashierApprovalRequestModalContent {...props} />;
+};
+
+const CashierApprovalRequestModalContent = ({
   onClose,
   initialData = {},
   onSubmitApproval
 }) => {
-  if (!isOpen) return null;
-
-  const defaultType = initialData.type || 'Void Dish';
-  const [requestType, setRequestType] = useState(defaultType);
-  const [urgency, setUrgency] = useState('High');
-  const [targetTable, setTargetTable] = useState(initialData.table || 'Table 08');
-  const [dishName, setDishName] = useState(initialData.item?.name || 'Seafood Spicy Hotpot');
-  const [amount, setAmount] = useState(
-    initialData.item ? initialData.item.price * initialData.item.quantity : initialData.subtotal || 280000
-  );
-  const [reasonCategory, setReasonCategory] = useState(
-    requestType === 'Void Dish' ? 'Guest Allergy / Dietary Change' : 'VIP Owner Invitation'
-  );
-  const [notes, setNotes] = useState('');
+  const { t, translateEnum, translateStatus, translateBackendText } = useLanguage();
 
   const voidReasons = [
     'Guest Allergy / Dietary Change',
@@ -40,6 +32,19 @@ export const CashierApprovalRequestModal = ({
     'Customer Service Recovery Compensation',
     'Staff Family Special Discount (50%)'
   ];
+
+  const defaultType = initialData.type || 'Void Dish';
+  const [requestType, setRequestType] = useState(defaultType);
+  const [urgency, setUrgency] = useState('High');
+  const [targetTable, setTargetTable] = useState(initialData.table || 'Table 08');
+  const [dishName, setDishName] = useState(initialData.item?.name || 'Seafood Spicy Hotpot');
+  const [amount, setAmount] = useState(
+    initialData.item ? initialData.item.price * initialData.item.quantity : initialData.subtotal || 280000
+  );
+  const [reasonCategory, setReasonCategory] = useState(
+    defaultType === 'Void Dish' ? voidReasons[0] : discountReasons[0]
+  );
+  const [notes, setNotes] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -108,7 +113,7 @@ export const CashierApprovalRequestModal = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '18px' }}>⚡</span>
             <span style={{ fontSize: '15px', fontWeight: 900 }}>
-              ESCALATE APPROVAL TO MANAGER
+              {t('cashier.escalateHeader')}
             </span>
           </div>
 
@@ -125,7 +130,7 @@ export const CashierApprovalRequestModal = ({
           {/* Request Type Toggle */}
           <div>
             <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-              ESCALATION CATEGORY:
+              {t('cashier.escalationCategoryLabel')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
               {['Void Dish', 'Discount Override'].map((type) => (
@@ -147,7 +152,7 @@ export const CashierApprovalRequestModal = ({
                     cursor: 'pointer'
                   }}
                 >
-                  {type === 'Void Dish' ? '🗑️ Void Dish' : '🏷️ Discount Override'}
+                  {type === 'Void Dish' ? `🗑️ ${translateEnum('approvalType', type)}` : `🏷️ ${translateEnum('approvalType', type)}`}
                 </button>
               ))}
             </div>
@@ -157,7 +162,7 @@ export const CashierApprovalRequestModal = ({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-                Table / Session:
+                {t('cashier.tableSessionLabel')}
               </label>
               <input
                 type="text"
@@ -176,7 +181,7 @@ export const CashierApprovalRequestModal = ({
 
             <div>
               <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-                Financial Impact (VND):
+                {t('cashier.financialImpactLabel')}
               </label>
               <input
                 type="number"
@@ -198,7 +203,7 @@ export const CashierApprovalRequestModal = ({
           {requestType === 'Void Dish' && (
             <div>
               <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-                Dish to Void:
+                {t('cashier.dishToVoidLabel')}
               </label>
               <input
                 type="text"
@@ -219,7 +224,7 @@ export const CashierApprovalRequestModal = ({
           {/* Reason Category Dropdown */}
           <div>
             <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-              Standard Justification:
+              {t('cashier.standardJustificationLabel')}
             </label>
             <select
               value={reasonCategory}
@@ -236,7 +241,7 @@ export const CashierApprovalRequestModal = ({
             >
               {(requestType === 'Void Dish' ? voidReasons : discountReasons).map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {translateBackendText(r)}
                 </option>
               ))}
             </select>
@@ -245,7 +250,7 @@ export const CashierApprovalRequestModal = ({
           {/* Urgency Selector */}
           <div>
             <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-              Urgency Level:
+              {t('cashier.urgencyLevelLabel')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '4px' }}>
               {['Medium', 'High', 'Critical'].map((level) => {
@@ -284,7 +289,7 @@ export const CashierApprovalRequestModal = ({
                         : '#475569'
                     }}
                   >
-                    {level}
+                    {translateStatus(level, 'recommendationPriority')}
                   </button>
                 );
               })}
@@ -294,11 +299,11 @@ export const CashierApprovalRequestModal = ({
           {/* Freeform Notes */}
           <div>
             <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-              Additional Context / Explanation:
+              {t('cashier.additionalContextLabel')}
             </label>
             <textarea
               rows={3}
-              placeholder="Provide operational reason or verification passcode details..."
+              placeholder={t('cashier.additionalContextPlaceholder')}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               style={{
@@ -338,7 +343,7 @@ export const CashierApprovalRequestModal = ({
                 cursor: 'pointer'
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
 
             <button
@@ -356,7 +361,7 @@ export const CashierApprovalRequestModal = ({
                 gap: '6px'
               }}
             >
-              🚀 Dispatch to Manager Queue
+              🚀 {t('cashier.dispatchQueueBtn')}
             </button>
           </div>
         </form>

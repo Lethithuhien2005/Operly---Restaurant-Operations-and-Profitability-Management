@@ -1,12 +1,17 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const ManagerEmptyState = ({
   icon = '📋',
-  title = 'No Data Available',
-  description = 'There are no active items to display in this view.',
+  title,
+  description,
   actionLabel,
   onAction
 }) => {
+  const { t } = useLanguage();
+  const displayTitle = title || t('managerPortal.emptyDefaultTitle');
+  const displayDescription = description || t('managerPortal.emptyDefaultDesc');
+
   return (
     <div
       style={{
@@ -24,10 +29,10 @@ export const ManagerEmptyState = ({
     >
       <div style={{ fontSize: '36px', marginBottom: '10px' }}>{icon}</div>
       <div style={{ fontSize: '15px', fontWeight: 800, color: '#1e293b', marginBottom: '6px' }}>
-        {title}
+        {displayTitle}
       </div>
       <div style={{ fontSize: '13px', color: '#64748b', maxWidth: '420px', lineHeight: 1.5 }}>
-        {description}
+        {displayDescription}
       </div>
       {actionLabel && onAction && (
         <button

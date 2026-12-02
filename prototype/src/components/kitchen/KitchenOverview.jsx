@@ -1,7 +1,9 @@
 import React from 'react';
 import { Flame, Clock, Bell, AlertTriangle, Layers } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFilter }) => {
+  const { t } = useLanguage();
   // Compute metrics across all tickets and items
   const totalTickets = tickets.length;
   
@@ -24,7 +26,7 @@ export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFil
   const cards = [
     {
       id: 'All',
-      label: 'ACTIVE TICKETS',
+      label: t('kitchen.cardActiveTickets'),
       count: totalTickets,
       icon: Layers,
       color: '#38bdf8',
@@ -33,7 +35,7 @@ export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFil
     },
     {
       id: 'Cooking',
-      label: 'IN COOKING',
+      label: t('kitchen.cardInCooking'),
       count: cookingCount,
       icon: Flame,
       color: '#f97316',
@@ -42,7 +44,7 @@ export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFil
     },
     {
       id: 'Pending',
-      label: 'PENDING PREP',
+      label: t('kitchen.cardPendingPrep'),
       count: pendingCount,
       icon: Clock,
       color: '#fbbf24',
@@ -51,7 +53,7 @@ export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFil
     },
     {
       id: 'Ready',
-      label: 'READY AT PASS',
+      label: t('kitchen.cardReadyAtPass'),
       count: readyCount,
       icon: Bell,
       color: '#22c55e',
@@ -60,7 +62,7 @@ export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFil
     },
     {
       id: 'Delayed',
-      label: 'DELAYED (>10M)',
+      label: t('kitchen.cardDelayed'),
       count: delayedTicketsCount,
       icon: AlertTriangle,
       color: '#ef4444',
@@ -102,7 +104,7 @@ export const KitchenOverview = ({ tickets, onStatusFilterSelect, activeStatusFil
               transition: 'all 0.15s ease',
               boxShadow: isSelected ? `0 0 10px ${card.bg}` : 'none'
             }}
-            title={`Filter by ${card.label}`}
+            title={t('kitchen.filterByTitle', { label: card.label })}
           >
             <div>
               <div

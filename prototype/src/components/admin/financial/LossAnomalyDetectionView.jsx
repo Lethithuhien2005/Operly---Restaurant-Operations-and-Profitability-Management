@@ -2,9 +2,11 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { MOCK_LOSS_AND_ANOMALIES } from '../../../mock/adminFinancialData';
 import { useMockStore } from '../../../store/mockStore';
+import { useLanguage } from '../../../context/LanguageContext';
 
 export const LossAnomalyDetectionView = () => {
   const { showToast } = useMockStore();
+  const { t, formatCurrency, formatNumber, translateStatus, translateBackendText } = useLanguage();
   const [anomalies, setAnomalies] = useState(MOCK_LOSS_AND_ANOMALIES);
   const [severityFilter, setSeverityFilter] = useState('All'); // 'All' | 'Critical' | 'Warning' | 'Info'
   const [typeFilter, setTypeFilter] = useState('All');
@@ -54,7 +56,7 @@ export const LossAnomalyDetectionView = () => {
     if (selectedAnomaly?.id === id) {
       setSelectedAnomaly((prev) => (prev ? { ...prev, status: 'Resolved' } : null));
     }
-    showToast(`Anomaly [${id}] acknowledged and marked as Resolved.`);
+    showToast({ key: 'fi.anomalyResolvedToast', params: { id } });
   };
 
   return (
@@ -64,20 +66,20 @@ export const LossAnomalyDetectionView = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-              LOSS & ANOMALY DETECTION ENGINE
+              {t('fi.anomalyEngineTitle')}
             </h2>
             <span style={{ backgroundColor: '#fee2e2', color: '#991b1b', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
-              Fraud & Waste Prevention
+              {t('fi.fraudWasteBadge')}
             </span>
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            Automated heuristic and statistical anomaly detection across revenue velocity, recipe shrinkage, and stock audit variance.
+            {t('fi.anomalyEngineSub')}
           </p>
         </div>
 
         {/* Quick Actions */}
         <button
-          onClick={() => showToast('Full automated anomaly diagnostics sweep completed. 5 anomalies tracked.')}
+          onClick={() => showToast({ key: 'fi.heuristicsScanToast' })}
           style={{
             backgroundColor: '#1e293b',
             color: '#ffffff',
@@ -91,7 +93,7 @@ export const LossAnomalyDetectionView = () => {
           }}
         >
           <span>🔍</span>
-          <span>Run System Heuristics Scan</span>
+          <span>{t('fi.runHeuristicsScanBtn')}</span>
         </button>
       </div>
 
@@ -100,60 +102,60 @@ export const LossAnomalyDetectionView = () => {
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #fecaca', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#991b1b', textTransform: 'uppercase' }}>
-              Critical Alerts
+              {t('fi.criticalAlertsCard')}
             </span>
             <span style={{ fontSize: '14px' }}>🚨</span>
           </div>
           <div style={{ fontSize: '26px', fontWeight: 900, color: '#dc2626', marginTop: '6px' }}>
-            {criticalCount} Incidents
+            {t('fi.incidentsCountValue', { count: formatNumber(criticalCount) })}
           </div>
           <div style={{ fontSize: '11px', color: '#991b1b', marginTop: '6px', fontWeight: 600 }}>
-            Ingredient shrinkage & physical audit mismatch
+            {t('fi.shrinkageMismatchSub')}
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #fed7aa', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#9a3412', textTransform: 'uppercase' }}>
-              Warning Alerts
+              {t('fi.warningAlertsCard')}
             </span>
             <span style={{ fontSize: '14px' }}>⚠️</span>
           </div>
           <div style={{ fontSize: '26px', fontWeight: 900, color: '#ea580c', marginTop: '6px' }}>
-            {warningCount} Alerts
+            {t('fi.alertsCountValue', { count: formatNumber(warningCount) })}
           </div>
           <div style={{ fontSize: '11px', color: '#9a3412', marginTop: '6px', fontWeight: 600 }}>
-            Revenue deceleration & discount overrides
+            {t('fi.revDecelOverridesSub')}
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #bfdbfe', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#1e40af', textTransform: 'uppercase' }}>
-              Informational Alerts
+              {t('fi.infoAlertsCard')}
             </span>
             <span style={{ fontSize: '14px' }}>ℹ️</span>
           </div>
           <div style={{ fontSize: '26px', fontWeight: 900, color: '#2563eb', marginTop: '6px' }}>
-            {infoCount} Insights
+            {t('fi.insightsCountValue', { count: formatNumber(infoCount) })}
           </div>
           <div style={{ fontSize: '11px', color: '#1e40af', marginTop: '6px', fontWeight: 600 }}>
-            Supplier price adjustment notices
+            {t('fi.supplierPriceNoticesSub')}
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              Financial Loss Exposure
+              {t('fi.lossExposureCard')}
             </span>
             <span style={{ fontSize: '14px' }}>💸</span>
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>
-            ~12,450,000 VND
+            ~{formatCurrency(12450000)}
           </div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-            Potential unrecovered shrinkage value
+            {t('fi.unrecoveredShrinkageSub')}
           </div>
         </div>
       </div>
@@ -163,37 +165,37 @@ export const LossAnomalyDetectionView = () => {
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
-              ANOMALY INCIDENTS & DISCREPANCY AUDIT LOG
+              {t('fi.anomalyAuditLogTitle')}
             </h3>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Click any incident row to inspect forensic details, root causes, and mitigation steps
+              {t('fi.anomalyAuditLogSub')}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Severity:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>{t('fi.severityColon')}</span>
               <select
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
               >
-                <option value="All">All Severities</option>
-                <option value="Critical">Critical Only</option>
-                <option value="Warning">Warning Only</option>
-                <option value="Info">Info Only</option>
+                <option value="All">{t('fi.allSeverities')}</option>
+                <option value="Critical">{t('fi.criticalOnly')}</option>
+                <option value="Warning">{t('fi.warningOnly')}</option>
+                <option value="Info">{t('fi.infoOnly')}</option>
               </select>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Anomaly Type:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>{t('fi.anomalyTypeColon')}</span>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
               >
-                {types.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                {types.map((tp) => (
+                  <option key={tp} value={tp}>{tp === 'All' ? t('common.all') : translateBackendText(tp)}</option>
                 ))}
               </select>
             </div>
@@ -204,14 +206,14 @@ export const LossAnomalyDetectionView = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
             <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 700 }}>
               <tr>
-                <th style={{ padding: '12px 16px' }}>Timestamp</th>
-                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Severity</th>
-                <th style={{ padding: '12px 16px' }}>Anomaly Category</th>
-                <th style={{ padding: '12px 16px' }}>Incident Description</th>
-                <th style={{ padding: '12px 16px' }}>Affected Entity</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Variance</th>
-                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Status</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Action</th>
+                <th style={{ padding: '12px 16px' }}>{t('adminConsole.colTimestamp')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>{t('fi.severityColon').replace(/:$/, '')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colAnomalyCategory')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colIncidentDesc')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colAffectedEntity')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('fi.colVariance')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>{t('common.status')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('managerPortal.colAction')}</th>
               </tr>
             </thead>
             <tbody>
@@ -246,20 +248,23 @@ export const LossAnomalyDetectionView = () => {
                           textTransform: 'uppercase'
                         }}
                       >
-                        {item.severity}
+                        {translateStatus(item.severity)}
                       </span>
                     </td>
                     <td style={{ padding: '12px 16px', fontWeight: 700, color: '#0f172a' }}>
-                      {item.type}
+                      {translateBackendText(item.type)}
                     </td>
                     <td style={{ padding: '12px 16px', color: '#0f172a' }}>
-                      <div style={{ fontWeight: 600 }}>{item.title}</div>
+                      <div style={{ fontWeight: 600 }}>{translateBackendText(item.title)}</div>
                       <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                        Expected: {item.expectedValue} • Actual: {item.actualValue}
+                        {t('fi.expectedActualLine', {
+                          expected: translateBackendText(item.expectedValue),
+                          actual: translateBackendText(item.actualValue),
+                        })}
                       </div>
                     </td>
                     <td style={{ padding: '12px 16px', color: '#475569', fontSize: '11px' }}>
-                      {item.affectedPeriodOrItem}
+                      {translateBackendText(item.affectedPeriodOrItem)}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 800, color: item.variancePct < 0 ? '#dc2626' : '#ea580c', fontFamily: 'var(--font-mono)' }}>
                       {item.variancePct > 0 ? `+${item.variancePct}%` : `${item.variancePct}%`}
@@ -275,7 +280,7 @@ export const LossAnomalyDetectionView = () => {
                           fontWeight: 600
                         }}
                       >
-                        {item.status}
+                        {translateStatus(item.status)}
                       </span>
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right' }}>
@@ -292,7 +297,7 @@ export const LossAnomalyDetectionView = () => {
                             color: '#334155'
                           }}
                         >
-                          Details
+                          {t('fi.detailsBtn')}
                         </button>
                         {!isResolved && (
                           <button
@@ -306,7 +311,7 @@ export const LossAnomalyDetectionView = () => {
                               fontWeight: 700
                             }}
                           >
-                            Resolve
+                            {t('managerPortal.resolveBtn')}
                           </button>
                         )}
                       </div>
@@ -394,14 +399,14 @@ export const LossAnomalyDetectionView = () => {
                         fontWeight: 800
                       }}
                     >
-                      {selectedAnomaly.severity} ANOMALY
+                      {t('fi.anomalyTagSuffix', { severity: translateStatus(selectedAnomaly.severity).toUpperCase() })}
                     </span>
                     <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
                       ID: {selectedAnomaly.id}
                     </span>
                   </div>
                   <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>
-                    {selectedAnomaly.title}
+                    {translateBackendText(selectedAnomaly.title)}
                   </h3>
                 </div>
 
@@ -417,7 +422,7 @@ export const LossAnomalyDetectionView = () => {
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}
-                  title="Close (Esc)"
+                  title={t('fi.closeEscTitle')}
                 >
                   ✕
                 </button>
@@ -440,45 +445,45 @@ export const LossAnomalyDetectionView = () => {
                 <div style={{ backgroundColor: '#f8fafc', padding: '14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
                     <div>
-                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>DETECTION TIMESTAMP:</span>
+                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>{t('fi.detectionTimestampUpper')}</span>
                       <div style={{ fontWeight: 700, color: '#0f172a', fontFamily: 'var(--font-mono)', marginTop: '2px' }}>
                         {selectedAnomaly.timestamp}
                       </div>
                     </div>
                     <div>
-                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>AFFECTED ENTITY / TARGET:</span>
+                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>{t('fi.affectedEntityUpper')}</span>
                       <div style={{ fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>
-                        {selectedAnomaly.affectedPeriodOrItem}
+                        {translateBackendText(selectedAnomaly.affectedPeriodOrItem)}
                       </div>
                     </div>
                     <div>
-                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>EXPECTED BASELINE:</span>
+                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>{t('fi.expectedBaselineUpper')}</span>
                       <div style={{ fontWeight: 700, color: '#0f766e', marginTop: '2px' }}>
-                        {selectedAnomaly.expectedValue}
+                        {translateBackendText(selectedAnomaly.expectedValue)}
                       </div>
                     </div>
                     <div>
-                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>ACTUAL DETECTED:</span>
+                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>{t('fi.actualDetectedUpper')}</span>
                       <div style={{ fontWeight: 700, color: '#dc2626', marginTop: '2px' }}>
-                        {selectedAnomaly.actualValue} ({selectedAnomaly.variancePct > 0 ? `+${selectedAnomaly.variancePct}%` : `${selectedAnomaly.variancePct}%`})
+                        {translateBackendText(selectedAnomaly.actualValue)} ({selectedAnomaly.variancePct > 0 ? `+${selectedAnomaly.variancePct}%` : `${selectedAnomaly.variancePct}%`})
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <strong style={{ color: '#0f172a' }}>Forensic Case Details:</strong>
-                  <p style={{ color: '#334155', marginTop: '4px' }}>{selectedAnomaly.details}</p>
+                  <strong style={{ color: '#0f172a' }}>{t('fi.forensicCaseDetails')}</strong>
+                  <p style={{ color: '#334155', marginTop: '4px' }}>{translateBackendText(selectedAnomaly.details)}</p>
                 </div>
 
                 <div style={{ backgroundColor: '#fef2f2', padding: '12px 14px', borderRadius: '8px', border: '1px solid #fecaca' }}>
-                  <strong style={{ color: '#991b1b' }}>Identified Root Cause:</strong>
-                  <p style={{ color: '#7f1d1d', marginTop: '4px' }}>{selectedAnomaly.rootCause}</p>
+                  <strong style={{ color: '#991b1b' }}>{t('fi.identifiedRootCause')}</strong>
+                  <p style={{ color: '#7f1d1d', marginTop: '4px' }}>{translateBackendText(selectedAnomaly.rootCause)}</p>
                 </div>
 
                 <div style={{ backgroundColor: '#f0fdf4', padding: '12px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                  <strong style={{ color: '#166534' }}>Suggested Mitigation Action:</strong>
-                  <p style={{ color: '#14532d', marginTop: '4px' }}>{selectedAnomaly.suggestedMitigation}</p>
+                  <strong style={{ color: '#166534' }}>{t('fi.suggestedMitigationAction')}</strong>
+                  <p style={{ color: '#14532d', marginTop: '4px' }}>{translateBackendText(selectedAnomaly.suggestedMitigation)}</p>
                 </div>
               </div>
 
@@ -506,7 +511,7 @@ export const LossAnomalyDetectionView = () => {
                     color: '#475569'
                   }}
                 >
-                  Close Inspector
+                  {t('fi.closeInspectorBtn')}
                 </button>
                 {selectedAnomaly.status !== 'Resolved' && (
                   <button
@@ -520,7 +525,7 @@ export const LossAnomalyDetectionView = () => {
                       fontWeight: 700
                     }}
                   >
-                    Mark Case as Resolved
+                    {t('fi.markCaseResolvedBtn')}
                   </button>
                 )}
               </div>
