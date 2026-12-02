@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { MOCK_MANAGER_METRICS } from '../mock/data';
 import { ManagerKPICards } from '../components/manager/ManagerKPICards';
 import { ManagerApprovalsQueue } from '../components/manager/ManagerApprovalsQueue';
@@ -15,6 +16,7 @@ export const ManagerPortalScreen = () => {
     managerApprovals,
     resetAllPrototypeData
   } = useMockStore();
+  const { t } = useLanguage();
 
   const metrics = MOCK_MANAGER_METRICS;
   const pendingCount = managerApprovals.filter((a) => a.status === 'Pending').length;
@@ -74,7 +76,7 @@ export const ManagerPortalScreen = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '20px' }}>📊</span>
             <span style={{ fontSize: '17px', fontWeight: 900, letterSpacing: '-0.02em' }}>
-              OPERLY MANAGER PORTAL
+              {t('managerPortal.title')}
             </span>
           </div>
           <span
@@ -149,7 +151,7 @@ export const ManagerPortalScreen = () => {
               boxShadow: activeMainTab === 'overview' ? '0 1px 3px rgba(15,118,110,0.3)' : 'none'
             }}
           >
-            <span>📊 Overview & Approvals</span>
+            <span>📊 {t('managerPortal.tabOverview')}</span>
             {pendingCount > 0 && (
               <span
                 style={{
@@ -184,7 +186,7 @@ export const ManagerPortalScreen = () => {
               boxShadow: activeMainTab === 'team' ? '0 1px 3px rgba(15,118,110,0.3)' : 'none'
             }}
           >
-            <span>👥 Operations & Team Management</span>
+            <span>👥 {t('managerPortal.tabTeam')}</span>
           </button>
 
           {/* Tab 3: BI & Performance Reports */}

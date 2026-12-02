@@ -6,6 +6,7 @@ import { AuthCheckbox } from '../components/auth/AuthCheckbox';
 import { ForgotPasswordModal } from '../components/auth/ForgotPasswordModal';
 import { useMockStore } from '../store/mockStore';
 import { MockStoreHook } from '../types/store';
+import { login, setAuthSession } from '../api/auth';
 
 export interface LoginFormState {
   email: string;
@@ -20,7 +21,7 @@ export interface LoginFormErrors {
 }
 
 export const LoginScreen: React.FC = () => {
-  const { navigate, showToast } = useMockStore() as MockStoreHook;
+  const { navigate, showToast, setActiveRole, setAuthenticatedUser } = useMockStore() as MockStoreHook;
 
   const [formValues, setFormValues] = useState<LoginFormState>({
     email: '',
@@ -112,7 +113,7 @@ export const LoginScreen: React.FC = () => {
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Mark all fields as touched
@@ -133,17 +134,34 @@ export const LoginScreen: React.FC = () => {
 
     setErrors({});
     setIsSubmitting(true);
+    setSubmissionFeedback(null);
 
-    // Explicit technical constraint:
-    // Do not connect to backend yet.
-    // Do not hardcode fake authentication success.
-    setTimeout(() => {
+    try {
+      const response = await login({
+        email: formValues.email.trim(),
+        password: formValues.password
+      });
+
+      // Persist auth session to sessionStorage
+      setAuthSession(response);
+      setAuthenticatedUser(response.user);
+
+      // Align active prototype role with authenticated user role
+      const targetRole = response.user.frontendRole || response.user.role.toLowerCase();
+      setActiveRole(targetRole);
+
+      showToast?.(`Welcome back, ${response.user.fullName}! Signed in as ${response.user.role}.`);
+
+      // Navigate to the main prototype screen
+      navigate('prototype');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Authentication failed. Please check your credentials.';
+      setErrors({
+        form: message
+      });
+    } finally {
       setIsSubmitting(false);
-      setSubmissionFeedback(
-        `Form validation passed for ${formValues.email}. Backend authentication (POST /api/v1/auth/login) is ready for integration.`
-      );
-      showToast?.('Login credentials validated successfully (pre-backend stage).');
-    }, 450);
+    }
   };
 
   return (

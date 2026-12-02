@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal, ArrowUpDown, Filter } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
 import { CustomerDishCard } from '../components/customer/CustomerDishCard';
 import { CustomerDishModal } from '../components/customer/CustomerDishModal';
@@ -16,6 +17,7 @@ export const CustomerQRMenuScreen = () => {
     submitCustomerOrder,
     setCustomerScreen
   } = useMockStore();
+  const { t } = useLanguage();
 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');

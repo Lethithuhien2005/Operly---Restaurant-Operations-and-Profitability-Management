@@ -1,5 +1,6 @@
 import React from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 
 export const RoleSwitcherBar = () => {
   const {
@@ -11,8 +12,12 @@ export const RoleSwitcherBar = () => {
     serviceCalls,
     resetAllPrototypeData,
     currentRoute,
-    navigate
+    navigate,
+    authenticatedUser,
+    logout
   } = useMockStore();
+
+  const { language, toggleLanguage, t } = useLanguage();
 
   const waiterNotificationCount = readyDishesList.length + (serviceCalls ? serviceCalls.length : 0);
   const hasBillRequested = tables.some((t) => t.billRequested);
@@ -22,7 +27,7 @@ export const RoleSwitcherBar = () => {
       <div className="proto-brand-tag" onClick={() => navigate('prototype')} style={{ cursor: 'pointer' }} title="Operly Operations Dashboard">
         <span style={{ fontSize: '18px' }}>🍽️</span>
         <span>OPERLY</span>
-        <span className="proto-badge">4.3 Interactive Prototype</span>
+        <span className="proto-badge">4.3 {t('nav.brandSubtitle')}</span>
       </div>
 
       {/* Role Switcher Navigation Harness (Prototype evaluation mechanism across all 6 roles) */}
@@ -32,7 +37,7 @@ export const RoleSwitcherBar = () => {
           onClick={() => { setActiveRole('customer'); if (currentRoute !== 'prototype') navigate('prototype'); }}
         >
           <span>📱</span>
-          <span>Customer QR</span>
+          <span>{t('nav.customerQR')}</span>
           <span style={{ fontSize: '10px', opacity: 0.75 }}>
             ({customerScreen === 'menu' ? 'SCR-CUST-03' : customerScreen === 'progress' ? 'SCR-CUST-04' : customerScreen === 'reserve' ? 'SCR-CUST-01' : 'Loyalty'})
           </span>
@@ -43,7 +48,7 @@ export const RoleSwitcherBar = () => {
           onClick={() => { setActiveRole('kitchen'); if (currentRoute !== 'prototype') navigate('prototype'); }}
         >
           <span>🍳</span>
-          <span>Kitchen KDS</span>
+          <span>{t('nav.kitchenKDS')}</span>
           <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-KDS-01)</span>
         </button>
 
@@ -52,7 +57,7 @@ export const RoleSwitcherBar = () => {
           onClick={() => { setActiveRole('waiter'); if (currentRoute !== 'prototype') navigate('prototype'); }}
         >
           <span>🤵</span>
-          <span>Waiter Floor</span>
+          <span>{t('nav.waiterFloor')}</span>
           {waiterNotificationCount > 0 && (
             <span
               style={{
@@ -76,7 +81,7 @@ export const RoleSwitcherBar = () => {
           onClick={() => { setActiveRole('cashier'); if (currentRoute !== 'prototype') navigate('prototype'); }}
         >
           <span>💳</span>
-          <span>Cashier POS</span>
+          <span>{t('nav.cashierPOS')}</span>
           {hasBillRequested && (
             <span
               style={{
@@ -89,7 +94,7 @@ export const RoleSwitcherBar = () => {
               }}
               title="Customer bill requested"
             >
-              REQ
+              {t('nav.billRequested')}
             </span>
           )}
           <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-POS-01)</span>
@@ -100,7 +105,7 @@ export const RoleSwitcherBar = () => {
           onClick={() => { setActiveRole('manager'); if (currentRoute !== 'prototype') navigate('prototype'); }}
         >
           <span>👔</span>
-          <span>Manager</span>
+          <span>{t('nav.managerPortal')}</span>
           <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-MGR-01)</span>
         </button>
 
@@ -109,29 +114,91 @@ export const RoleSwitcherBar = () => {
           onClick={() => { setActiveRole('admin'); if (currentRoute !== 'prototype') navigate('prototype'); }}
         >
           <span>🛡️</span>
-          <span>Admin</span>
+          <span>{t('nav.adminConsole')}</span>
           <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-ADM-01)</span>
         </button>
+
+        {/* Universal Language Switcher Toggle */}
         <div style={{ width: '1px', height: '20px', backgroundColor: '#334155', margin: '0 4px', alignSelf: 'center' }} />
         <button
-          className={`proto-role-btn ${currentRoute === 'login' ? 'active' : ''}`}
-          onClick={() => navigate('login')}
-          title="Login Page (SCR-AUTH-01)"
+          className="proto-role-btn"
+          onClick={toggleLanguage}
+          title={language === 'en' ? 'Chuyển sang Tiếng Việt' : 'Switch to English'}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            backgroundColor: '#1e293b',
+            border: '1px solid #38bdf8',
+            color: '#38bdf8',
+            fontWeight: 800,
+            fontSize: '11px',
+            padding: '3px 8px',
+            borderRadius: '6px',
+            cursor: 'pointer'
+          }}
         >
-          <span>🔑</span>
-          <span>Login</span>
-          <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-AUTH-01)</span>
+          <span>{language === 'en' ? '🇬🇧' : '🇻🇳'}</span>
+          <span>{language === 'en' ? 'EN' : 'VI'}</span>
         </button>
 
-        <button
-          className={`proto-role-btn ${currentRoute === 'signup' ? 'active' : ''}`}
-          onClick={() => navigate('signup')}
-          title="Sign Up Page (SCR-AUTH-02)"
-        >
-          <span>📝</span>
-          <span>Sign Up</span>
-          <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-AUTH-02)</span>
-        </button>
+        <div style={{ width: '1px', height: '20px', backgroundColor: '#334155', margin: '0 4px', alignSelf: 'center' }} />
+        {authenticatedUser ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '4px' }}>
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 600,
+                color: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                border: '1px solid rgba(56, 189, 248, 0.3)',
+                borderRadius: '6px',
+                padding: '4px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+              title={`${t('nav.signedInAs')} ${authenticatedUser.fullName} (${authenticatedUser.email})`}
+            >
+              <span>👤</span>
+              <span>{authenticatedUser.fullName?.split(' ')[0] || 'User'}</span>
+              <span style={{ fontSize: '9px', opacity: 0.8, textTransform: 'uppercase' }}>
+                [{authenticatedUser.role}]
+              </span>
+            </span>
+            <button
+              className="proto-role-btn"
+              onClick={logout}
+              title="Sign Out of Operly Session"
+              style={{ color: '#f87171' }}
+            >
+              <span>🚪</span>
+              <span>{t('nav.signOut')}</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <button
+              className={`proto-role-btn ${currentRoute === 'login' ? 'active' : ''}`}
+              onClick={() => navigate('login')}
+              title="Login Page (SCR-AUTH-01)"
+            >
+              <span>🔑</span>
+              <span>{t('nav.login')}</span>
+              <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-AUTH-01)</span>
+            </button>
+
+            <button
+              className={`proto-role-btn ${currentRoute === 'signup' ? 'active' : ''}`}
+              onClick={() => navigate('signup')}
+              title="Sign Up Page (SCR-AUTH-02)"
+            >
+              <span>📝</span>
+              <span>{t('auth.signUp')}</span>
+              <span style={{ fontSize: '10px', opacity: 0.75 }}>(SCR-AUTH-02)</span>
+            </button>
+          </>
+        )}
       </nav>
 
       <div className="proto-state-badges">

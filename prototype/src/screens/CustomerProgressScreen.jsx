@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, CheckCircle2, Flame, Bell, Utensils, AlertCircle } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
 
 export const CustomerProgressScreen = () => {
   const { kdsTickets, setCustomerScreen, addServiceCall, requestBill, tables, cartItems } = useMockStore();
+  const { t } = useLanguage();
 
   const [waiterCallCooldown, setWaiterCallCooldown] = useState(0);
   const [billCallCooldown, setBillCallCooldown] = useState(0);

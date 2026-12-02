@@ -12,7 +12,11 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     configService: ConfigService,
     private readonly usersService: UsersService,
   ) {
-    const secret = configService.get<string>('JWT_ACCESS_SECRET') || 'default_jwt_access_secret';
+    // const secret = configService.get<string>('JWT_ACCESS_SECRET') || 'default_jwt_access_secret';
+    const secret =
+  configService.get<string>('JWT_ACCESS_SECRET') ||
+  'operly_jwt_access_secret_key_secure_2026_dev';
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,

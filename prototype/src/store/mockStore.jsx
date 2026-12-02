@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { getInitialRoute, updateBrowserUrl } from '../utils/router';
+import { getStoredUser, clearAuthSession } from '../api/auth';
 import {
   MOCK_MENU_ITEMS,
   MOCK_INITIAL_TABLES,
@@ -42,7 +43,32 @@ export const MockStoreProvider = ({ children }) => {
   // Navigation & Role Harness (Evaluator mechanism across all 6 roles)
   const [activeRole, setActiveRole] = useState('customer'); // 'customer' | 'kitchen' | 'waiter' | 'cashier' | 'manager' | 'admin'
   const [customerScreen, setCustomerScreen] = useState('menu'); // 'menu' (SCR-CUST-03) | 'progress' (SCR-CUST-04) | 'reserve' (SCR-CUST-01) | 'profile'
-  
+
+  // Real Backend Auth Integration (Stage 2A)
+  const [authenticatedUser, setAuthenticatedUser] = useState(() => getStoredUser());
+
+  const logout = () => {
+    clearAuthSession();
+    setAuthenticatedUser(null);
+    setActiveRole('customer');
+    navigate('login');
+    showToast('Signed out successfully.');
+  };
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      clearAuthSession();
+      setAuthenticatedUser(null);
+      setActiveRole('customer');
+      navigate('login');
+      showToast('Session expired. Please sign in again.');
+    };
+    window.addEventListener('operly:session-expired', handleSessionExpired);
+    return () => {
+      window.removeEventListener('operly:session-expired', handleSessionExpired);
+    };
+  }, []);
+
   // Customer Reservations & Loyalty Member Profile
   const [reservations, setReservations] = useState(MOCK_INITIAL_RESERVATIONS);
   const [activeMember, setActiveMember] = useState(null); // null = Guest Mode, or member object
@@ -960,7 +986,10 @@ export const MockStoreProvider = ({ children }) => {
         settleCashierInvoice,
         currentRoute,
         setCurrentRoute,
-        navigate
+        navigate,
+        authenticatedUser,
+        setAuthenticatedUser,
+        logout
       }}
     >
       {children}

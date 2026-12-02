@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AttendanceModule } from './modules/attendance/attendance.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module.js';
     BillingModule,
     StaffModule,
     AttendanceModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

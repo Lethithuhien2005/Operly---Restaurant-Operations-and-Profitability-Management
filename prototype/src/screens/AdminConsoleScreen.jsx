@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 
 // Financial Intelligence Components
 import { FinancialIntelligenceDashboard } from '../components/admin/financial/FinancialIntelligenceDashboard';
@@ -21,6 +22,7 @@ export const AdminConsoleScreen = () => {
     toggleStaffStatus,
     showToast
   } = useMockStore();
+  const { t } = useLanguage();
 
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
@@ -52,20 +54,20 @@ export const AdminConsoleScreen = () => {
   };
 
   const navItemsFinancial = [
-    { id: 'fi-dashboard', label: 'Executive Dashboard', icon: '💼' },
-    { id: 'fi-revenue-analytics', label: 'Revenue Analytics', icon: '📊' },
-    { id: 'fi-revenue-forecasting', label: 'Revenue Forecasting', icon: '🔮' },
-    { id: 'fi-menu-demand', label: 'Menu Demand Forecast', icon: '🍽️' },
-    { id: 'fi-menu-profitability', label: 'Menu Profitability', icon: '💰' },
-    { id: 'fi-ingredient-demand', label: 'Ingredient Demand', icon: '🥕' },
-    { id: 'fi-inventory-opt', label: 'Inventory Optimization', icon: '📦' },
-    { id: 'fi-anomalies', label: 'Loss & Anomaly Alerts', icon: '⚠️', badge: '4' },
-    { id: 'fi-recommendations', label: 'Recommendation Engine', icon: '💡', badge: '5' }
+    { id: 'fi-dashboard', label: t('adminConsole.fiDashboard'), icon: '💼' },
+    { id: 'fi-revenue-analytics', label: t('adminConsole.fiRevenueAnalytics'), icon: '📊' },
+    { id: 'fi-revenue-forecasting', label: t('adminConsole.fiRevenueForecasting'), icon: '🔮' },
+    { id: 'fi-menu-demand', label: t('adminConsole.fiMenuDemand'), icon: '🍽️' },
+    { id: 'fi-menu-profitability', label: t('adminConsole.fiMenuProfitability'), icon: '💰' },
+    { id: 'fi-ingredient-demand', label: t('adminConsole.fiIngredientDemand'), icon: '🥕' },
+    { id: 'fi-inventory-opt', label: t('adminConsole.fiInventoryOpt'), icon: '📦' },
+    { id: 'fi-anomalies', label: t('adminConsole.fiAnomalies'), icon: '⚠️', badge: '4' },
+    { id: 'fi-recommendations', label: t('adminConsole.fiRecommendations'), icon: '💡', badge: '5' }
   ];
 
   const navItemsGovernance = [
-    { id: 'rbac', label: 'User Provisioning (SCR-ADM-01)', icon: '👥' },
-    { id: 'audit', label: 'Immutable Audit Trail (SCR-ADM-02)', icon: '📜' }
+    { id: 'rbac', label: t('adminConsole.rbacNav'), icon: '👥' },
+    { id: 'audit', label: t('adminConsole.auditNav'), icon: '📜' }
   ];
 
   return (
@@ -86,11 +88,11 @@ export const AdminConsoleScreen = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '18px', fontWeight: 900, color: '#38bdf8', letterSpacing: '-0.02em' }}>
-              OPERLY ADMIN CONSOLE
+              {t('adminConsole.title')}
             </span>
           </div>
           <span style={{ backgroundColor: '#0f172a', border: '1px solid #475569', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', color: '#94a3b8' }}>
-            Financial Intelligence & Governance
+            {t('adminConsole.badge')}
           </span>
           <span style={{ fontSize: '12px', color: '#cbd5e1' }}>
             Admin: <strong>Dinh Khoa Vu</strong>
@@ -133,7 +135,7 @@ export const AdminConsoleScreen = () => {
                 letterSpacing: '0.05em'
               }}
             >
-              Financial Intelligence
+              {t('adminConsole.sectionFinancial')}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
               {navItemsFinancial.map((item) => {
@@ -193,7 +195,7 @@ export const AdminConsoleScreen = () => {
                 letterSpacing: '0.05em'
               }}
             >
-              Security & Governance
+              {t('adminConsole.sectionGovernance')}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
               {navItemsGovernance.map((item) => {
@@ -272,7 +274,7 @@ export const AdminConsoleScreen = () => {
                     fontWeight: 700
                   }}
                 >
-                  + Create New User
+                  {t('adminConsole.addStaffBtn')}
                 </button>
               </div>
 
@@ -281,12 +283,12 @@ export const AdminConsoleScreen = () => {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
                   <thead style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #e2e8f0' }}>
                     <tr>
-                      <th style={{ padding: '12px 14px' }}>Name</th>
-                      <th style={{ padding: '12px 14px' }}>Role</th>
-                      <th style={{ padding: '12px 14px' }}>Phone / Email</th>
-                      <th style={{ padding: '12px 14px' }}>Status</th>
+                      <th style={{ padding: '12px 14px' }}>{t('adminConsole.colFullName')}</th>
+                      <th style={{ padding: '12px 14px' }}>{t('adminConsole.colRole')}</th>
+                      <th style={{ padding: '12px 14px' }}>{t('adminConsole.colEmailPhone')}</th>
+                      <th style={{ padding: '12px 14px' }}>{t('adminConsole.colStatus')}</th>
                       <th style={{ padding: '12px 14px' }}>Token Ver</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'right' }}>{t('adminConsole.colAction')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -545,12 +547,12 @@ export const AdminConsoleScreen = () => {
         <div className="modal-overlay">
           <div className="modal-card" style={{ padding: '20px' }}>
             <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#991b1b', marginBottom: '8px' }}>
-              Confirm Staff Account Suspension
+              {t('adminConsole.suspendModalTitle')}
             </h3>
             <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.5', marginBottom: '16px' }}>
-              Are you sure you want to suspend <strong>{staffToSuspend.name}</strong> ({staffToSuspend.role})?
+              {t('adminConsole.suspendModalDesc')}
               <br />
-              This will increment their database token version and <strong>immediately revoke all active sessions</strong> across mobile and desktop terminals (HTTP 401).
+              <strong>{staffToSuspend?.name}</strong> ({staffToSuspend?.role})
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
@@ -580,7 +582,7 @@ export const AdminConsoleScreen = () => {
                   fontWeight: 700
                 }}
               >
-                Confirm Suspension
+                {t('common.confirm')}
               </button>
             </div>
           </div>

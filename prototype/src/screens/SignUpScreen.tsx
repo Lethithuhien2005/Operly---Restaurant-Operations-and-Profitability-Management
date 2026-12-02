@@ -7,6 +7,7 @@ import { PasswordStrengthMeter, evaluatePassword } from '../components/auth/Pass
 import { TermsModal } from '../components/auth/TermsModal';
 import { useMockStore } from '../store/mockStore';
 import { MockStoreHook } from '../types/store';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface SignUpFormState {
   fullName: string;

@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { KitchenOverview } from '../components/kitchen/KitchenOverview';
 import { KitchenToolbar } from '../components/kitchen/KitchenToolbar';
 import { KitchenTicketCard } from '../components/kitchen/KitchenTicketCard';
@@ -19,6 +20,7 @@ export const KitchenKDSScreen = () => {
     toggle86Item,
     showToast
   } = useMockStore();
+  const { t } = useLanguage();
 
   // Local interactive filter and view states
   const [selectedStation, setSelectedStation] = useState('All');

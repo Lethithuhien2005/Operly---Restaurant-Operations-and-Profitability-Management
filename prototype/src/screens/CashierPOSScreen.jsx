@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { MOCK_MEMBERS, MOCK_COUPONS } from '../mock/data';
+import { useLanguage } from '../context/LanguageContext';
 
 // Modular Cashier Components
 import { CashierHeader } from '../components/cashier/CashierHeader';

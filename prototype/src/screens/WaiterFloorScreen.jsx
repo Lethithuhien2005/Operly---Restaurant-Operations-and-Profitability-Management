@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 
 export const WaiterFloorScreen = () => {
   const {
@@ -11,6 +12,7 @@ export const WaiterFloorScreen = () => {
     dismissServiceCall,
     showToast
   } = useMockStore();
+  const { t } = useLanguage();
 
   const [selectedTableId, setSelectedTableId] = useState('T05');
   const [isAlertDrawerOpen, setIsAlertDrawerOpen] = useState(false);
