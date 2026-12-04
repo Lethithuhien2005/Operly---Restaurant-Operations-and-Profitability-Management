@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierReceiptModal
@@ -6,14 +7,29 @@ import React, { useState } from 'react';
  * Accurately simulates Vietnamese restaurant fiscal receipts with tax ID,
  * member discounts, payment references, and thermal printing feedback.
  */
-export const CashierReceiptModal = ({
-  isOpen,
+export const CashierReceiptModal = (props) => {
+  if (!props.isOpen || !props.invoiceData) return null;
+  return <CashierReceiptModalContent {...props} />;
+};
+
+const CashierReceiptModalContent = ({
   onClose,
   invoiceData,
   onPrintThermal
 }) => {
-  if (!isOpen || !invoiceData) return null;
-
+  const {
+    t,
+    formatCurrency,
+    formatNumber,
+    formatDate,
+    formatTime,
+    translateAreaOrFloor,
+    translateDishName,
+    translateModifier,
+    translatePaymentMethod,
+    translateBackendText,
+    translateEnum
+  } = useLanguage();
   const [isPrinting, setIsPrinting] = useState(false);
   const [printSuccess, setPrintSuccess] = useState(false);
   const [isEmailSent, setIsEmailSent] = useState(false);
@@ -53,8 +69,8 @@ export const CashierReceiptModal = ({
   };
 
   const now = new Date();
-  const dateStr = now.toLocaleDateString();
-  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const dateStr = formatDate(now);
+  const timeStr = formatTime(now);
 
   return (
     <div
@@ -99,7 +115,7 @@ export const CashierReceiptModal = ({
             fontWeight: 700
           }}
         >
-          <span>🧾 POS RECEIPT PREVIEW</span>
+          <span>🧾 {t('cashier.receiptPreviewHeader')}</span>
           <button
             onClick={onClose}
             style={{ color: '#94a3b8', fontSize: '18px', cursor: 'pointer' }}
@@ -114,14 +130,14 @@ export const CashierReceiptModal = ({
             {/* Store Header */}
             <div style={{ textAlign: 'center', marginBottom: '10px' }}>
               <div style={{ fontSize: '16px', fontWeight: 900, letterSpacing: '0.04em' }}>
-                OPERLY RESTAURANT & BAR
+                {t('cashier.storeTitleUpper')}
               </div>
-              <div style={{ fontSize: '11px', color: '#475569' }}>Da Nang Central Branch</div>
+              <div style={{ fontSize: '11px', color: '#475569' }}>{t('cashier.branchName')}</div>
               <div style={{ fontSize: '10px', color: '#64748b' }}>
-                128 Bach Dang, Hai Chau, Da Nang
+                {t('cashier.branchAddress')}
               </div>
               <div style={{ fontSize: '10px', color: '#64748b' }}>
-                Tax ID: 0401988221 • Tel: (0236) 3888-999
+                {t('cashier.taxIdTel')}
               </div>
             </div>
 
@@ -130,21 +146,21 @@ export const CashierReceiptModal = ({
             {/* Bill Info */}
             <div style={{ fontSize: '11px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Invoice: <strong>{invoiceId}</strong></span>
-                <span>Date: {dateStr} {timeStr}</span>
+                <span>{t('cashier.receiptInvoiceLabel')} <strong>{invoiceId}</strong></span>
+                <span>{t('cashier.receiptDateLabel')} {dateStr} {timeStr}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Table: <strong>{tableName} ({area})</strong></span>
-                <span>Order: #{orderId}</span>
+                <span>{t('cashier.receiptTableLabel')} <strong>{translateAreaOrFloor(tableName)} ({translateAreaOrFloor(area)})</strong></span>
+                <span>{t('cashier.receiptOrderLabel')} #{orderId}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Cashier: <strong>{cashierName}</strong></span>
-                <span>Terminal: POS-01</span>
+                <span>{t('cashier.receiptCashierLabel')} <strong>{cashierName}</strong></span>
+                <span>{t('cashier.receiptTerminalLabel')}</span>
               </div>
               {member && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0f766e', fontWeight: 700 }}>
-                  <span>Customer: {member.name}</span>
-                  <span>{member.tier} Tier</span>
+                  <span>{t('cashier.receiptCustomerLabel')} {member.name}</span>
+                  <span>{t('cashier.receiptTierSuffix', { tier: translateEnum('tier', member.tier) })}</span>
                 </div>
               )}
             </div>
@@ -163,10 +179,10 @@ export const CashierReceiptModal = ({
                   marginBottom: '6px'
                 }}
               >
-                <span>Q</span>
-                <span>Item</span>
-                <span style={{ textAlign: 'right' }}>Price</span>
-                <span style={{ textAlign: 'right' }}>Amount</span>
+                <span>{t('cashier.receiptColQ')}</span>
+                <span>{t('cashier.receiptColItem')}</span>
+                <span style={{ textAlign: 'right' }}>{t('cashier.receiptColPrice')}</span>
+                <span style={{ textAlign: 'right' }}>{t('cashier.receiptColAmount')}</span>
               </div>
 
               {items.map((item, idx) => (
@@ -181,16 +197,16 @@ export const CashierReceiptModal = ({
                 >
                   <span style={{ fontWeight: 700 }}>{item.quantity}</span>
                   <div>
-                    <div>{item.name}</div>
+                    <div>{translateDishName(item.name)}</div>
                     {item.modifier && item.modifier !== 'Default' && (
-                      <div style={{ fontSize: '9px', color: '#64748b' }}>({item.modifier})</div>
+                      <div style={{ fontSize: '9px', color: '#64748b' }}>({translateModifier(item.modifier)})</div>
                     )}
                   </div>
                   <span style={{ textAlign: 'right', color: '#64748b' }}>
-                    {(item.price / 1000).toLocaleString()}k
+                    {formatNumber(item.price / 1000)}k
                   </span>
                   <span style={{ textAlign: 'right', fontWeight: 700 }}>
-                    {((item.price * item.quantity) / 1000).toLocaleString()}k
+                    {formatNumber((item.price * item.quantity) / 1000)}k
                   </span>
                 </div>
               ))}
@@ -201,20 +217,20 @@ export const CashierReceiptModal = ({
             {/* Totals */}
             <div style={{ fontSize: '11px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Subtotal:</span>
-                <span>{subtotal.toLocaleString()} VND</span>
+                <span>{t('cashier.receiptSubtotal')}</span>
+                <span>{formatCurrency(subtotal)}</span>
               </div>
 
               {discountAmount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0f766e' }}>
-                  <span>Discount ({discountDetail}):</span>
-                  <span>-{discountAmount.toLocaleString()} VND</span>
+                  <span>{t('cashier.receiptDiscount', { detail: translateBackendText(discountDetail) })}</span>
+                  <span>-{formatCurrency(discountAmount)}</span>
                 </div>
               )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '10px' }}>
-                <span>VAT (8% included):</span>
-                <span>Included</span>
+                <span>{t('cashier.receiptVat')}</span>
+                <span>{t('cashier.receiptVatIncluded')}</span>
               </div>
 
               <div
@@ -228,8 +244,8 @@ export const CashierReceiptModal = ({
                   marginTop: '4px'
                 }}
               >
-                <span>TOTAL:</span>
-                <span>{finalTotal.toLocaleString()} VND</span>
+                <span>{t('cashier.receiptTotalUpper')}</span>
+                <span>{formatCurrency(finalTotal)}</span>
               </div>
             </div>
 
@@ -238,22 +254,22 @@ export const CashierReceiptModal = ({
             {/* Payment Details */}
             <div style={{ fontSize: '11px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Payment Method:</span>
-                <strong>{paymentMethod}</strong>
+                <span>{t('cashier.receiptPayMethod')}</span>
+                <strong>{translatePaymentMethod(paymentMethod)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Ref Code:</span>
+                <span>{t('cashier.receiptRefCode')}</span>
                 <span style={{ fontFamily: 'monospace' }}>{paymentRef}</span>
               </div>
               {paymentMethod.toLowerCase().includes('cash') && (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Cash Tendered:</span>
-                    <span>{cashReceived.toLocaleString()} VND</span>
+                    <span>{t('cashier.receiptCashTendered')}</span>
+                    <span>{formatCurrency(cashReceived)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-                    <span>Change Due:</span>
-                    <span>{changeDue.toLocaleString()} VND</span>
+                    <span>{t('cashier.receiptChangeDue')}</span>
+                    <span>{formatCurrency(changeDue)}</span>
                   </div>
                 </>
               )}
@@ -265,12 +281,12 @@ export const CashierReceiptModal = ({
             <div style={{ textAlign: 'center', marginTop: '10px' }}>
               <div style={{ fontSize: '32px' }}>🏁</div>
               <div style={{ fontSize: '10px', color: '#64748b', marginTop: '4px' }}>
-                Scan to lookup electronic e-Invoice
+                {t('cashier.scanEInvoiceNote')}
               </div>
               <div style={{ fontSize: '11px', fontWeight: 700, marginTop: '8px' }}>
-                Thank you for dining with us!
+                {t('cashier.thankYouDine')}
               </div>
-              <div style={{ fontSize: '10px', color: '#64748b' }}>Wifi: Operly_Guest (Pass: 88888888)</div>
+              <div style={{ fontSize: '10px', color: '#64748b' }}>{t('cashier.wifiInfo')}</div>
             </div>
           </div>
         </div>
@@ -300,7 +316,11 @@ export const CashierReceiptModal = ({
                 cursor: 'pointer'
               }}
             >
-              {isPrinting ? '⏳ Printing...' : printSuccess ? '✓ Printed' : '🖨️ Thermal Print'}
+              {isPrinting
+                ? `⏳ ${t('cashier.printingStatus')}`
+                : printSuccess
+                ? `✓ ${t('cashier.printedStatus')}`
+                : `🖨️ ${t('cashier.thermalPrintBtn')}`}
             </button>
 
             <button
@@ -315,7 +335,7 @@ export const CashierReceiptModal = ({
                 cursor: 'pointer'
               }}
             >
-              {isEmailSent ? '✓ Sent SMS/Email' : '📧 e-Invoice'}
+              {isEmailSent ? `✓ ${t('cashier.sentSmsEmailStatus')}` : `📧 ${t('cashier.eInvoiceBtn')}`}
             </button>
           </div>
 
@@ -331,7 +351,7 @@ export const CashierReceiptModal = ({
               cursor: 'pointer'
             }}
           >
-            ✓ Done & Next Table
+            ✓ {t('cashier.doneNextTableBtn')}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface AuthInputProps {
   id: string;
@@ -40,6 +41,7 @@ export const AuthInput: React.FC<AuthInputProps> = ({
   onTogglePasswordVisibility,
   disabled = false
 }) => {
+  const { t } = useLanguage();
   const resolvedType = showPasswordToggle
     ? isPasswordVisible
       ? 'text'
@@ -81,8 +83,8 @@ export const AuthInput: React.FC<AuthInputProps> = ({
             type="button"
             onClick={onTogglePasswordVisibility}
             className="auth-password-toggle-btn"
-            aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
-            title={isPasswordVisible ? 'Hide password' : 'Show password'}
+            aria-label={isPasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')}
+            title={isPasswordVisible ? t('auth.hidePassword') : t('auth.showPassword')}
             tabIndex={0}
           >
             {isPasswordVisible ? <EyeOff size={18} /> : <Eye size={18} />}

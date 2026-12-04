@@ -1,9 +1,20 @@
 import React, { useState, useMemo } from 'react';
 import { MOCK_INVENTORY_OPTIMIZATION_DATA } from '../../../mock/adminFinancialData';
 import { useMockStore } from '../../../store/mockStore';
+import { useLanguage } from '../../../context/LanguageContext';
 
 export const InventoryOptimizationView = () => {
   const { showToast } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    formatNumber,
+    translateInventoryItem,
+    translateCategory,
+    translateUnit,
+    translateStatus,
+    translateBackendText,
+  } = useLanguage();
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [riskFilter, setRiskFilter] = useState('All'); // 'All' | 'High' | 'Medium' | 'Low'
   const [draftedPO, setDraftedPO] = useState(null);
@@ -26,11 +37,13 @@ export const InventoryOptimizationView = () => {
 
   const handleCreateDraftPO = (item) => {
     setDraftedPO(item);
-    showToast(`Draft Purchase Order generated for ${item.name} (${item.recommendedOrderQty} ${item.unit})`);
-  };
-
-  const formatCurrency = (val) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+    showToast(
+      t('fi.draftPoToast', {
+        name: translateInventoryItem(item.name),
+        qty: formatNumber(item.recommendedOrderQty),
+        unit: translateUnit(item.unit),
+      })
+    );
   };
 
   return (
@@ -40,20 +53,20 @@ export const InventoryOptimizationView = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-              INVENTORY OPTIMIZATION & REORDER PLANNING
+              {t('fi.invOptTitle')}
             </h2>
             <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
-              ROP & Safety Stock Engine
+              {t('fi.ropEngineBadge')}
             </span>
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            Reorder point formulas (ROP = Lead Time Demand + Safety Stock) and automated Economic Order Quantity (EOQ).
+            {t('fi.invOptSub')}
           </p>
         </div>
 
         {/* Global Action */}
         <button
-          onClick={() => showToast('Batch Purchase Orders dispatched for all 4 items below ROP threshold.')}
+          onClick={() => showToast({ key: 'fi.batchPoDispatchedToast' })}
           style={{
             backgroundColor: '#0f766e',
             color: '#ffffff',
@@ -67,7 +80,7 @@ export const InventoryOptimizationView = () => {
           }}
         >
           <span>📦</span>
-          <span>Generate Batch Replenishment PO</span>
+          <span>{t('fi.generateBatchPoBtn')}</span>
         </button>
       </div>
 
@@ -75,61 +88,63 @@ export const InventoryOptimizationView = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Critical Stockouts Imminent
+            {t('fi.criticalStockoutsCard')}
           </div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: '#dc2626', marginTop: '6px' }}>
-            {criticalLowCount} SKUs
+            {t('fi.skusPluralCount', { count: formatNumber(criticalLowCount) })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Below Min Threshold
+              {t('fi.belowMinThresholdBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>US Choice Ribeye Beef</span>
+            <span style={{ color: '#64748b' }}>{translateInventoryItem('US Choice Ribeye Beef')}</span>
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Reorder Point (ROP) Breaches
+            {t('fi.ropBreachesCard')}
           </div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: '#d97706', marginTop: '6px' }}>
-            {reorderNeededCount} Items
+            {t('fi.itemsCountValue', { count: formatNumber(reorderNeededCount) })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Action Ready
+              {t('fi.actionReadyTag')}
             </span>
-            <span style={{ color: '#64748b' }}>Stock &lt;= calculated ROP</span>
+            <span style={{ color: '#64748b' }}>{t('fi.stockLeRopSub')}</span>
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Overstock Spoilage Exposure
+            {t('fi.overstockExposureCard')}
           </div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: '#7c3aed', marginTop: '6px' }}>
-            {overstockCount} SKU
+            {t('fi.skuCountValue', { count: formatNumber(overstockCount) })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#f3e8ff', color: '#6b21a8', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Capital Tied Up
+              {t('fi.capitalTiedUpBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>Fresh Oysters (140 pcs)</span>
+            <span style={{ color: '#64748b' }}>
+              {translateInventoryItem('Fresh Oysters')} ({formatNumber(140)} {translateUnit('pcs')})
+            </span>
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Target Replenishment Capital
+            {t('fi.targetReplenishCapitalCard')}
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0f766e', marginTop: '6px' }}>
-            24,100,000 VND
+            {formatCurrency(24100000)}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Optimized EOQ
+              {t('fi.optimizedEoqBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>Minimizes holding cost</span>
+            <span style={{ color: '#64748b' }}>{t('fi.minimizesHoldingSub')}</span>
           </div>
         </div>
       </div>
@@ -140,20 +155,20 @@ export const InventoryOptimizationView = () => {
           <span style={{ fontSize: '20px' }}>📐</span>
           <div>
             <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a' }}>
-              Formula Specification: Reorder Point (ROP) = (Daily Average Consumption × Lead Time) + Safety Stock
+              {t('fi.ropFormulaSpec')}
             </div>
             <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-              Safety Stock buffers against 95% demand variance spikes during supplier delivery lead times.
+              {t('fi.safetyStockBufferDesc')}
             </div>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '8px' }}>
           <span style={{ fontSize: '11px', backgroundColor: '#e2e8f0', padding: '3px 8px', borderRadius: '4px', fontWeight: 600, color: '#334155' }}>
-            Lead Time: 1 - 3 Days
+            {t('fi.leadTimeBadgeRange')}
           </span>
           <span style={{ fontSize: '11px', backgroundColor: '#e2e8f0', padding: '3px 8px', borderRadius: '4px', fontWeight: 600, color: '#334155' }}>
-            Service Level: 95%
+            {t('fi.serviceLevelBadge95')}
           </span>
         </div>
       </div>
@@ -163,38 +178,38 @@ export const InventoryOptimizationView = () => {
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
-              INVENTORY HEALTH & ACTIONABLE REORDER TABLE
+              {t('fi.invHealthTableTitle')}
             </h3>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Itemized stock levels, safety buffers, calculated reorder thresholds, and suggested orders
+              {t('fi.invHealthTableSub')}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Category:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>{t('menuProfitability.categoryFilter')}</span>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
               >
                 {categories.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>{c === 'All' ? t('common.all') : translateCategory(c)}</option>
                 ))}
               </select>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Risk Level:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>{t('fi.riskLevelColon')}</span>
               <select
                 value={riskFilter}
                 onChange={(e) => setRiskFilter(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
               >
-                <option value="All">All Risk Levels</option>
-                <option value="High">High Risk Only</option>
-                <option value="Medium">Medium Risk Only</option>
-                <option value="Low">Low Risk (Optimal)</option>
+                <option value="All">{t('fi.allRiskLevels')}</option>
+                <option value="High">{t('fi.highRiskOnly')}</option>
+                <option value="Medium">{t('fi.mediumRiskOnly')}</option>
+                <option value="Low">{t('fi.lowRiskOptimal')}</option>
               </select>
             </div>
           </div>
@@ -204,16 +219,16 @@ export const InventoryOptimizationView = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
             <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 700 }}>
               <tr>
-                <th style={{ padding: '12px 16px' }}>SKU / Ingredient</th>
-                <th style={{ padding: '12px 16px' }}>Category</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Current Stock</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Min Stock</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Safety Stock</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Reorder Point (ROP)</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Recommended PO</th>
-                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Stock Status</th>
-                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Risk</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Action</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colSkuIngredient')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('revenue.breakdown.category')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('managerPortal.colCurrentStock')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('fi.colMinStock')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('managerPortal.colSafetyStock')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('managerPortal.colRop')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('managerPortal.colRecommendedPo')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>{t('fi.colStockStatus')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>{t('fi.colRisk')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('managerPortal.colAction')}</th>
               </tr>
             </thead>
             <tbody>
@@ -225,24 +240,26 @@ export const InventoryOptimizationView = () => {
                 return (
                   <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: '12px 16px' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.name}</div>
+                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{translateInventoryItem(item.name)}</div>
                       <div style={{ fontSize: '10px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>{item.sku}</div>
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#64748b' }}>{item.category}</td>
+                    <td style={{ padding: '12px 16px', color: '#64748b' }}>{translateCategory(item.category)}</td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 800, color: isCritical ? '#dc2626' : isOverstock ? '#7c3aed' : '#0f172a' }}>
-                      {item.currentStock} {item.unit}
+                      {formatNumber(item.currentStock)} {translateUnit(item.unit)}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', color: '#64748b' }}>
-                      {item.minStock} {item.unit}
+                      {formatNumber(item.minStock)} {translateUnit(item.unit)}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', color: '#64748b' }}>
-                      {item.safetyStock} {item.unit}
+                      {formatNumber(item.safetyStock)} {translateUnit(item.unit)}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 700, color: '#0f172a', fontFamily: 'var(--font-mono)' }}>
-                      {item.reorderPoint} {item.unit}
+                      {formatNumber(item.reorderPoint)} {translateUnit(item.unit)}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 800, color: '#0f766e' }}>
-                      {item.recommendedOrderQty > 0 ? `+${item.recommendedOrderQty} ${item.unit}` : 'None'}
+                      {item.recommendedOrderQty > 0
+                        ? `+${formatNumber(item.recommendedOrderQty)} ${translateUnit(item.unit)}`
+                        : t('fi.noneLabel')}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                       <span
@@ -255,7 +272,7 @@ export const InventoryOptimizationView = () => {
                           fontWeight: 700
                         }}
                       >
-                        {item.stockStatus}
+                        {translateStatus(item.stockStatus)}
                       </span>
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'center' }}>
@@ -269,7 +286,7 @@ export const InventoryOptimizationView = () => {
                           fontWeight: 700
                         }}
                       >
-                        {item.riskLevel}
+                        {translateStatus(item.riskLevel)}
                       </span>
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right' }}>
@@ -285,10 +302,10 @@ export const InventoryOptimizationView = () => {
                             fontWeight: 700
                           }}
                         >
-                          Draft PO
+                          {t('fi.draftPoBtn')}
                         </button>
                       ) : (
-                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>Adequate</span>
+                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t('fi.adequateLabel')}</span>
                       )}
                     </td>
                   </tr>
@@ -302,7 +319,7 @@ export const InventoryOptimizationView = () => {
       {/* Suggested Replenishment Action Details */}
       <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px 20px', border: '1px solid #e2e8f0' }}>
         <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', marginBottom: '10px' }}>
-          SUGGESTED REPLENISHMENT & PROCUREMENT ACTIONS
+          {t('fi.suggestedActionsTitle')}
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {filteredItems.map((item) => (
@@ -325,17 +342,17 @@ export const InventoryOptimizationView = () => {
                 </span>
                 <div>
                   <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
-                    {item.name} ({item.sku})
+                    {translateInventoryItem(item.name)} ({item.sku})
                   </div>
                   <div style={{ fontSize: '11px', color: '#475569' }}>
-                    {item.suggestedAction}
+                    {translateBackendText(item.suggestedAction)}
                   </div>
                 </div>
               </div>
 
               <div style={{ textAlign: 'right' }}>
                 <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b' }}>
-                  Lead Time: {item.leadTimeDays}d • Shelf Life: {item.shelfLifeDays}d
+                  {t('fi.leadTimeShelfLifeLine', { lead: item.leadTimeDays, shelf: item.shelfLifeDays })}
                 </span>
               </div>
             </div>

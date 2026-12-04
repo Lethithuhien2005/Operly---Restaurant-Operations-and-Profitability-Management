@@ -1,7 +1,17 @@
 import React, { useState } from 'react';
 import { Search, Ban, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
+  const {
+    t,
+    formatCurrency,
+    translateCategory,
+    translateDishName,
+    translateDishDescription,
+    translateStation,
+    translateBackendText,
+  } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
@@ -10,9 +20,13 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
   const categories = ['All', 'Hotpot', 'BBQ / Grill', 'Appetizers', 'Drinks'];
 
   const filteredItems = menuItems.filter((dish) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      dish.description.toLowerCase().includes(searchTerm.toLowerCase());
+      !q ||
+      dish.name.toLowerCase().includes(q) ||
+      dish.description.toLowerCase().includes(q) ||
+      translateDishName(dish.name).toLowerCase().includes(q) ||
+      translateDishDescription(dish.description).toLowerCase().includes(q);
     const matchesCategory =
       selectedCategory === 'All' || dish.category.toLowerCase().includes(selectedCategory.toLowerCase());
     return matchesSearch && matchesCategory;
@@ -65,10 +79,10 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
             </div>
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', letterSpacing: '0.02em' }}>
-                86 ITEM MANAGEMENT
+                {t('kitchen.modal86Title')}
               </h3>
               <p style={{ fontSize: '11px', color: '#94a3b8' }}>
-                Instant Menu Disable • Pushes live WebSocket update to diner QR carts
+                {t('kitchen.modal86Sub')}
               </p>
             </div>
           </div>
@@ -84,7 +98,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
               justifyContent: 'center',
               cursor: 'pointer'
             }}
-            title="Close dialog"
+            title={t('auth.closeDialog')}
           >
             <X size={20} />
           </button>
@@ -100,7 +114,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
             />
             <input
               type="text"
-              placeholder="Search ingredient or dish name (e.g. Salmon, Hotpot)..."
+              placeholder={t('kitchen.search86Placeholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{
@@ -150,7 +164,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  {cat}
+                  {cat === 'All' ? t('common.all') : translateCategory(cat)}
                 </button>
               );
             })}
@@ -185,7 +199,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                 }}
               >
                 <AlertTriangle size={13} />
-                <span>Currently 86'd Dishes ({outOfStockItems.length})</span>
+                <span>{t('kitchen.currently86dTitle', { count: outOfStockItems.length })}</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -207,14 +221,14 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '18px' }}>{dish.image}</span>
                         <span style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>
-                          {dish.name}
+                          {translateDishName(dish.name)}
                         </span>
                       </div>
                       <div style={{ fontSize: '11px', color: '#fca5a5', marginTop: '3px' }}>
-                        {dish.disabledReason || 'Marked 86 by Kitchen Staff'}
+                        {dish.disabledReason ? translateBackendText(dish.disabledReason) : t('kitchen.default86Reason')}
                       </div>
                       <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
-                        {dish.station} • {dish.price.toLocaleString()} VND
+                        {dish.station ? `${translateStation(dish.station)} • ` : ''}{formatCurrency(dish.price)}
                       </div>
                     </div>
 
@@ -235,10 +249,10 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                         whiteSpace: 'nowrap',
                         boxShadow: '0 2px 4px rgba(22, 163, 74, 0.3)'
                       }}
-                      title="Restore item back to menu"
+                      title={t('kitchen.un86RestoreTitle')}
                     >
                       <CheckCircle2 size={16} />
-                      <span>UN-86 RESTORE</span>
+                      <span>{t('kitchen.un86RestoreBtn')}</span>
                     </button>
                   </div>
                 ))}
@@ -258,12 +272,12 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                 marginBottom: '8px'
               }}
             >
-              Available Menu Dishes ({inStockItems.length})
+              {t('kitchen.availableDishesTitle', { count: inStockItems.length })}
             </div>
 
             {inStockItems.length === 0 ? (
               <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                No dishes found matching search criteria.
+                {t('kitchen.noDishesMatching')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -285,11 +299,11 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '18px' }}>{dish.image}</span>
                         <span style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>
-                          {dish.name}
+                          {translateDishName(dish.name)}
                         </span>
                       </div>
                       <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '3px' }}>
-                        {dish.station} • {dish.price.toLocaleString()} VND
+                        {dish.station ? `${translateStation(dish.station)} • ` : ''}{formatCurrency(dish.price)}
                       </div>
                     </div>
 
@@ -310,10 +324,10 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                         whiteSpace: 'nowrap',
                         boxShadow: '0 2px 4px rgba(220, 38, 38, 0.3)'
                       }}
-                      title="Disable this item immediately across the restaurant"
+                      title={t('kitchen.disable86NowTitle')}
                     >
                       <Ban size={15} />
-                      <span>86 NOW</span>
+                      <span>{t('kitchen.disable86NowBtn')}</span>
                     </button>
                   </div>
                 ))}
@@ -334,7 +348,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
           }}
         >
           <div style={{ fontSize: '11px', color: '#64748b' }}>
-            Tip: 86'd items are removed from customer carts in real time.
+            {t('kitchen.tip86Footer')}
           </div>
           <button
             onClick={onClose}
@@ -349,7 +363,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
               cursor: 'pointer'
             }}
           >
-            Close Window
+            {t('kitchen.closeWindowBtn')}
           </button>
         </div>
       </div>

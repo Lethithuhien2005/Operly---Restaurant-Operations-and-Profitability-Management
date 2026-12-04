@@ -1,11 +1,24 @@
 import React, { useState } from 'react';
 import { MOCK_AI_FORECAST } from '../../mock/data';
+import { useLanguage } from '../../context/LanguageContext';
+
+const DAY_KEYS = {
+  Mon: 'managerPortal.dayMon',
+  Tue: 'managerPortal.dayTue',
+  Wed: 'managerPortal.dayWed',
+  Thu: 'managerPortal.dayThu',
+  Fri: 'managerPortal.dayFri',
+  Sat: 'managerPortal.daySat',
+  Sun: 'managerPortal.daySun',
+};
 
 export const ManagerForecastChart = () => {
   const forecast = MOCK_AI_FORECAST;
+  const { t, language, formatNumber, translateBackendText, translateEnum } = useLanguage();
   const [selectedDay, setSelectedDay] = useState('Sat');
 
   const activePoint = forecast.dataPoints.find((p) => p.day === selectedDay) || forecast.dataPoints[5];
+  const getDayLabel = (day) => (DAY_KEYS[day] ? t(DAY_KEYS[day]) : day);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -15,23 +28,23 @@ export const ManagerForecastChart = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-                7-DAY PREDICTIVE AI DEMAND & REVENUE FORECAST ({forecast.modelType})
+                {t('managerPortal.forecast7DayHeader', { model: translateBackendText(forecast.modelType) })}
               </h3>
               <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
                 SCR-MGR-01
               </span>
             </div>
             <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-              Time-series ARIMA/Prophet demand inference with 95% Confidence Interval Envelope Bands
+              {t('managerPortal.forecast7DaySub')}
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <div style={{ backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', padding: '4px 10px', borderRadius: '6px', fontSize: '11px', fontWeight: 700 }}>
-              Model MAPE: {forecast.modelMape}% (High Precision)
+              {t('managerPortal.modelMapeBadge', { mape: formatNumber(forecast.modelMape) })}
             </div>
             <div style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', padding: '4px 10px', borderRadius: '6px', fontSize: '11px', fontWeight: 700 }}>
-              Confidence: {forecast.confidenceLevel}% CI
+              {t('managerPortal.confidenceBadge', { ci: forecast.confidenceLevel })}
             </div>
           </div>
         </div>
@@ -58,10 +71,10 @@ export const ManagerForecastChart = () => {
                   }}
                 >
                   <div style={{ fontSize: '11px', fontWeight: 800, color: isPeak ? '#0f766e' : '#475569' }}>
-                    {pt.revenueM}M
+                    {language === 'vi' ? `${formatNumber(pt.revenueM)}tr` : `${pt.revenueM}M`}
                   </div>
                   <div style={{ fontSize: '9px', color: '#94a3b8' }}>
-                    [{pt.lowerM} - {pt.upperM}]
+                    [{formatNumber(pt.lowerM)} - {formatNumber(pt.upperM)}]
                   </div>
 
                   {/* Bar with Confidence Interval Envelope */}
@@ -86,15 +99,15 @@ export const ManagerForecastChart = () => {
                         height: '2px',
                         backgroundColor: '#64748b'
                       }}
-                      title={`Upper bound: ${pt.upperM}M`}
+                      title={t('managerPortal.upperBoundTitle', { val: formatNumber(pt.upperM) })}
                     />
                   </div>
 
                   <div style={{ fontSize: '12px', fontWeight: isSelected ? 800 : 700, color: isSelected ? '#0f766e' : '#0f172a', marginTop: '4px' }}>
-                    {pt.day} {isSelected && '•'}
+                    {getDayLabel(pt.day)} {isSelected && '•'}
                   </div>
                   <div style={{ fontSize: '10px', color: '#64748b' }}>
-                    {pt.covers} covers
+                    {t('managerPortal.coversUnit', { count: pt.covers })}
                   </div>
                 </div>
               );
@@ -104,10 +117,16 @@ export const ManagerForecastChart = () => {
           {/* Interactive Day Focus Summary */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', borderTop: '1px solid #e2e8f0', paddingTop: '12px', marginTop: '16px', fontSize: '12px' }}>
             <div style={{ color: '#475569' }}>
-              Selected Day: <strong style={{ color: '#0f766e' }}>{activePoint.day}</strong> • Revenue Projection: <strong>{activePoint.revenueM}M VND</strong> • 95% Confidence Band: <strong>{activePoint.lowerM}M - {activePoint.upperM}M</strong> • Projected Traffic: <strong>{activePoint.covers} covers</strong>
+              {t('managerPortal.selectedDaySummary', {
+                day: getDayLabel(activePoint.day),
+                rev: formatNumber(activePoint.revenueM),
+                lower: formatNumber(activePoint.lowerM),
+                upper: formatNumber(activePoint.upperM),
+                covers: activePoint.covers,
+              })}
             </div>
             <div style={{ fontWeight: 700, color: '#0f766e' }}>
-              ★ Projected Weekend Peak: 34.0M VND (Saturday, +35% traffic surge)
+              ★ {t('managerPortal.weekendPeakHighlight')}
             </div>
           </div>
         </div>
@@ -116,9 +135,9 @@ export const ManagerForecastChart = () => {
       {/* AI Recommendations */}
       <div>
         <div style={{ fontSize: '13px', fontWeight: 800, color: '#334155', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span>AUTOMATED OPERATIONAL RECOMMENDATIONS (ACTIONABLE AI INSIGHTS):</span>
+          <span>{t('managerPortal.autoOpsRecsHeader')}</span>
           <span style={{ fontSize: '10px', backgroundColor: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px' }}>
-            Next 48 Hours
+            {t('managerPortal.next48HoursBadge')}
           </span>
         </div>
 
@@ -141,13 +160,13 @@ export const ManagerForecastChart = () => {
               </span>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: 800, color: '#166534', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span>{rec.title}</span>
+                  <span>{translateBackendText(rec.title)}</span>
                   <span style={{ fontSize: '10px', backgroundColor: '#dcfce7', color: '#15803d', padding: '1px 6px', borderRadius: '4px' }}>
-                    {rec.type}
+                    {translateEnum('recommendationType', rec.type)}
                   </span>
                 </div>
                 <div style={{ fontSize: '12px', color: '#14532d', marginTop: '6px', lineHeight: 1.5 }}>
-                  {rec.text}
+                  {translateBackendText(rec.text)}
                 </div>
               </div>
             </div>

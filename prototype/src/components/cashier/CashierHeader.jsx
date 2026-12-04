@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierHeader
@@ -6,14 +7,15 @@ import React from 'react';
  * live clock, shift info, shift sales counter, and quick action shortcuts.
  */
 export const CashierHeader = ({
-  cashierName = 'Cashier',
+  cashierName,
   shiftTotal = 0,
   pendingCount = 0,
   onOpenHistory,
   onReset
 }) => {
+  const { t, formatCurrency, formatTime } = useLanguage();
   const now = new Date();
-  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const timeStr = formatTime(now);
 
   return (
     <header
@@ -36,7 +38,7 @@ export const CashierHeader = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '20px' }}>💳</span>
           <span style={{ fontSize: '17px', fontWeight: 900, letterSpacing: '-0.03em' }}>
-            OPERLY POS
+            {t('cashier.posBrandTitle')}
           </span>
           <span
             style={{
@@ -49,7 +51,7 @@ export const CashierHeader = ({
               letterSpacing: '0.06em'
             }}
           >
-            TERMINAL 01
+            {t('cashier.terminalBadge')}
           </span>
         </div>
 
@@ -63,7 +65,7 @@ export const CashierHeader = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
           <span style={{ opacity: 0.9 }}>
-            👤 Cashier: <strong>{cashierName}</strong>
+            👤 {t('cashier.cashierLabel')} <strong>{cashierName || t('cashier.defaultCashierName')}</strong>
           </span>
           <span
             style={{
@@ -74,7 +76,7 @@ export const CashierHeader = ({
               fontWeight: 600
             }}
           >
-            Evening Shift
+            {t('cashier.shiftLabel')}
           </span>
           <span style={{ opacity: 0.8 }}>🕒 {timeStr}</span>
         </div>
@@ -106,7 +108,10 @@ export const CashierHeader = ({
               }}
             />
             <span style={{ fontWeight: 800, color: '#fef3c7' }}>
-              {pendingCount} Table{pendingCount > 1 ? 's' : ''} Pending Settlement
+              {t('cashier.tablesPendingSettlement', {
+                count: pendingCount,
+                unit: pendingCount > 1 ? t('cashier.tablePlural') : t('cashier.tableSingular'),
+              })}
             </span>
           </div>
         )}
@@ -121,10 +126,10 @@ export const CashierHeader = ({
           }}
         >
           <div style={{ fontSize: '10px', opacity: 0.8, fontWeight: 700, letterSpacing: '0.04em' }}>
-            SHIFT TOTAL SALES
+            {t('cashier.shiftTotalSales')}
           </div>
           <div style={{ fontSize: '16px', fontWeight: 900, color: '#a7f3d0' }}>
-            {shiftTotal.toLocaleString()} VND
+            {formatCurrency(shiftTotal)}
           </div>
         </div>
 
@@ -146,9 +151,9 @@ export const CashierHeader = ({
                 alignItems: 'center',
                 gap: '4px'
               }}
-              title="View settled bills audit history for this shift"
+              title={t('cashier.settledHistoryTitle')}
             >
-              📜 Settled History
+              📜 {t('cashier.settledHistoryBtn')}
             </button>
           )}
 
@@ -165,9 +170,9 @@ export const CashierHeader = ({
                 fontWeight: 700,
                 cursor: 'pointer'
               }}
-              title="Reset state"
+              title={t('cashier.resetTitle')}
             >
-              ↺ Reset
+              ↺ {t('cashier.resetBtn')}
             </button>
           )}
         </div>

@@ -1,6 +1,7 @@
 import React from 'react';
-import { ShoppingBag, Users, Trash2, Plus, Minus, ArrowRight, Sparkles, Radio } from 'lucide-react';
+import { ShoppingBag, Users, Trash2, Plus, Minus, ArrowRight } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
   const {
@@ -11,14 +12,18 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
     simulateGuestBOrder,
     activeMember
   } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    translateDishName,
+    translateModifier,
+    translateEnum,
+  } = useLanguage();
 
   const rawSubtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discountPct = activeMember?.tierDiscountPct || 0;
   const discountAmount = Math.round((rawSubtotal * discountPct) / 100);
   const finalTotal = Math.max(0, rawSubtotal - discountAmount);
-
-  const guestAItems = cartItems.filter((i) => i.addedBy.includes('Guest-A'));
-  const guestBItems = cartItems.filter((i) => i.addedBy.includes('Guest-B'));
 
   return (
     <div
@@ -38,7 +43,10 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <ShoppingBag size={18} color="#0f766e" />
           <span style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
-            SHARED TABLE CART ({cartItems.length} {cartItems.length === 1 ? 'Item' : 'Items'})
+            {t('customer.sharedCartHeader', {
+              count: cartItems.length,
+              unit: cartItems.length === 1 ? t('customer.itemSingular') : t('customer.itemPlural'),
+            })}
           </span>
         </div>
 
@@ -53,7 +61,7 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
             }}
           />
           <span style={{ fontSize: '11px', color: '#0f766e', fontWeight: 700 }}>
-            WebSocket Live Sync
+            {t('customer.liveSyncLabel')}
           </span>
         </div>
       </div>
@@ -73,10 +81,10 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
         >
           <div style={{ fontSize: '32px' }}>🛒</div>
           <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
-            Shared Cart is Empty
+            {t('customer.emptyCartTitle')}
           </div>
           <p style={{ fontSize: '12px', maxWidth: '280px', lineHeight: 1.4 }}>
-            Browse the menu above and tap "+ Add" to populate the shared table cart with your companions.
+            {t('customer.emptyCartBrowseDesc')}
           </p>
 
           <button
@@ -95,10 +103,10 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
               fontWeight: 700,
               cursor: 'pointer'
             }}
-            title="Simulate Guest-B adding an item over WebSocket"
+            title={t('customer.simulateGuestBTitle')}
           >
             <Users size={12} />
-            <span>Simulate Companion (Guest-B) Adding Item</span>
+            <span>{t('customer.simulateGuestBBtn')}</span>
           </button>
         </div>
       ) : (
@@ -122,7 +130,7 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                      {item.name}
+                      {translateDishName(item.name)}
                     </span>
                     <span
                       style={{
@@ -134,13 +142,15 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                         borderRadius: '4px'
                       }}
                     >
-                      {item.addedBy}
+                      {item.addedBy.includes('Guest-A') ? t('customer.guestAYourself') : t('customer.guestB')}
                     </span>
                   </div>
 
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                    {item.modifier !== 'Default' ? item.modifier : 'Standard'}
-                    {item.specialNotes ? ` • Note: ${item.specialNotes}` : ''}
+                    {item.modifier && item.modifier !== 'Default'
+                      ? translateModifier(item.modifier)
+                      : t('customer.standardModifier')}
+                    {item.specialNotes ? ` • ${t('customer.notePrefix', { notes: item.specialNotes })}` : ''}
                   </div>
                 </div>
 
@@ -158,7 +168,7 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                         color: '#64748b',
                         cursor: 'pointer'
                       }}
-                      title="Decrease quantity"
+                      title={t('customer.decreaseQtyTitle')}
                     >
                       <Minus size={12} />
                     </button>
@@ -176,7 +186,7 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                         color: '#64748b',
                         cursor: 'pointer'
                       }}
-                      title="Increase quantity"
+                      title={t('customer.increaseQtyTitle')}
                     >
                       <Plus size={12} />
                     </button>
@@ -184,14 +194,14 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
 
                   <div style={{ textAlign: 'right', minWidth: '72px' }}>
                     <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-                      {(item.price * item.quantity).toLocaleString()} VND
+                      {formatCurrency(item.price * item.quantity)}
                     </div>
                   </div>
 
                   <button
                     onClick={() => removeFromCart(item.id)}
                     style={{ color: '#ef4444', padding: '4px', cursor: 'pointer' }}
-                    title="Remove item"
+                    title={t('customer.removeItemTitle')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -213,17 +223,17 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                 fontWeight: 600,
                 cursor: 'pointer'
               }}
-              title="Simulate companion on Table 05 adding an item via WebSocket"
+              title={t('customer.simulateGuestBShortTitle')}
             >
               <Users size={12} />
-              <span>Simulate Guest-B adding dish</span>
+              <span>{t('customer.simulateGuestBShortBtn')}</span>
             </button>
 
             <button
               onClick={clearCart}
               style={{ fontSize: '11px', color: '#94a3b8', cursor: 'pointer' }}
             >
-              Clear Cart
+              {t('customer.clearCartBtn')}
             </button>
           </div>
 
@@ -238,14 +248,19 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#64748b' }}>
-              <span>Subtotal ({cartItems.reduce((acc, i) => acc + i.quantity, 0)} items):</span>
-              <span>{rawSubtotal.toLocaleString()} VND</span>
+              <span>{t('customer.subtotalItemsLabel', { count: cartItems.reduce((acc, i) => acc + i.quantity, 0) })}</span>
+              <span>{formatCurrency(rawSubtotal)}</span>
             </div>
 
             {activeMember && discountAmount > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#b45309', fontWeight: 700 }}>
-                <span>{activeMember.tier} VIP Discount ({discountPct}%):</span>
-                <span>-{discountAmount.toLocaleString()} VND</span>
+                <span>
+                  {t('customer.vipDiscountLine', {
+                    tier: translateEnum('tier', activeMember.tier),
+                    pct: discountPct,
+                  })}
+                </span>
+                <span>-{formatCurrency(discountAmount)}</span>
               </div>
             )}
 
@@ -259,9 +274,9 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                 paddingTop: '4px'
               }}
             >
-              <span>Total Cart Value:</span>
+              <span>{t('customer.totalCartValueLabel')}</span>
               <span style={{ color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-                {finalTotal.toLocaleString()} VND
+                {formatCurrency(finalTotal)}
               </span>
             </div>
           </div>
@@ -285,9 +300,9 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
               cursor: 'pointer',
               marginTop: '4px'
             }}
-            title="Lock prices and submit table order to kitchen display"
+            title={t('customer.submitOrderLockedTitle')}
           >
-            <span>SUBMIT ORDER TO KITCHEN (LOCKED & SYNCED)</span>
+            <span>{t('customer.submitOrderLockedBtn')}</span>
             <ArrowRight size={16} />
           </button>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierBillQueue
@@ -12,6 +13,7 @@ export const CashierBillQueue = ({
   onSelectTable,
   getTableInvoiceItems
 }) => {
+  const { t, formatCurrency, translateAreaOrFloor, translateBackendText } = useLanguage();
   const [activeArea, setActiveArea] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -31,11 +33,14 @@ export const CashierBillQueue = ({
       const matchesQuery =
         !q ||
         tbl.name.toLowerCase().includes(q) ||
+        translateAreaOrFloor(tbl.name).toLowerCase().includes(q) ||
         (tbl.orderId && tbl.orderId.toLowerCase().includes(q)) ||
-        (tbl.note && tbl.note.toLowerCase().includes(q));
+        (tbl.note &&
+          (tbl.note.toLowerCase().includes(q) ||
+            translateBackendText(tbl.note).toLowerCase().includes(q)));
       return matchesArea && matchesQuery;
     });
-  }, [settlementTables, activeArea, searchQuery]);
+  }, [settlementTables, activeArea, searchQuery, translateAreaOrFloor, translateBackendText]);
 
   const areas = ['All', 'Main Hall', 'VIP', 'Takeaway'];
 
@@ -51,7 +56,7 @@ export const CashierBillQueue = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em' }}>
-            BILLING QUEUE
+            {t('cashier.billingQueueHeader')}
           </span>
           <span
             style={{
@@ -63,7 +68,7 @@ export const CashierBillQueue = ({
               fontWeight: 800
             }}
           >
-            {settlementTables.length} Active
+            {t('cashier.activeCountBadge', { count: settlementTables.length })}
           </span>
         </div>
 
@@ -71,7 +76,7 @@ export const CashierBillQueue = ({
         <div style={{ marginTop: '8px' }}>
           <input
             type="text"
-            placeholder="Search table or order #..."
+            placeholder={t('cashier.searchQueuePlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
@@ -105,7 +110,7 @@ export const CashierBillQueue = ({
                   border: isSelected ? '1px solid #0f766e' : '1px solid #e2e8f0'
                 }}
               >
-                {area}
+                {area === 'All' ? t('common.all') : translateAreaOrFloor(area)}
               </button>
             );
           })}
@@ -133,8 +138,8 @@ export const CashierBillQueue = ({
             }}
           >
             <div style={{ fontSize: '28px', marginBottom: '8px' }}>🧾</div>
-            <div style={{ fontWeight: 700, color: '#475569' }}>No Pending Bills</div>
-            <div>No tables match the current filter or queue is empty.</div>
+            <div style={{ fontWeight: 700, color: '#475569' }}>{t('cashier.noPendingBillsTitle')}</div>
+            <div>{t('cashier.noPendingBillsDesc')}</div>
           </div>
         ) : (
           filteredTables.map((tbl) => {
@@ -165,7 +170,7 @@ export const CashierBillQueue = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span style={{ fontWeight: 800, fontSize: '13px', color: '#0f172a' }}>
-                      {tbl.name}
+                      {translateAreaOrFloor(tbl.name)}
                     </span>
                     <span
                       style={{
@@ -177,7 +182,7 @@ export const CashierBillQueue = ({
                         color: '#0369a1'
                       }}
                     >
-                      {tbl.area || 'Main Hall'}
+                      {translateAreaOrFloor(tbl.area || 'Main Hall')}
                     </span>
                   </div>
 
@@ -205,7 +210,7 @@ export const CashierBillQueue = ({
                           display: 'inline-block'
                         }}
                       />
-                      REQUESTED
+                      {t('cashier.requestedBadge')}
                     </span>
                   )}
                 </div>
@@ -221,8 +226,13 @@ export const CashierBillQueue = ({
                     color: '#64748b'
                   }}
                 >
-                  <span>{tbl.orderId || 'Dine-In Session'}</span>
-                  <span>{items.length} item{items.length > 1 ? 's' : ''}</span>
+                  <span>{tbl.orderId || t('cashier.dineInSession')}</span>
+                  <span>
+                    {t('cashier.itemCountLine', {
+                      count: items.length,
+                      unit: items.length > 1 ? t('cashier.itemPluralLower') : t('cashier.itemSingularLower'),
+                    })}
+                  </span>
                 </div>
 
                 {/* Bottom row: Subtotal & cooking/served badge */}
@@ -243,7 +253,7 @@ export const CashierBillQueue = ({
                       color: hasCooking ? '#b91c1c' : '#0f766e'
                     }}
                   >
-                    {subtotal.toLocaleString()} VND
+                    {formatCurrency(subtotal)}
                   </span>
 
                   <span
@@ -256,7 +266,7 @@ export const CashierBillQueue = ({
                       color: hasCooking ? '#991b1b' : '#166534'
                     }}
                   >
-                    {hasCooking ? '⏳ COOKING' : '✓ ALL SERVED'}
+                    {hasCooking ? `⏳ ${t('cashier.cookingBadge')}` : `✓ ${t('cashier.allServedBadge')}`}
                   </span>
                 </div>
               </div>

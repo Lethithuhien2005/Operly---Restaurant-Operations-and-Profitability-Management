@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierInvoicePanel
@@ -13,6 +14,16 @@ export const CashierInvoicePanel = ({
   onRequestVoidDish,
   onRequestDiscountOverride
 }) => {
+  const {
+    t,
+    formatCurrency,
+    translateAreaOrFloor,
+    translateStatus,
+    translateBackendText,
+    translateDishName,
+    translateModifier,
+  } = useLanguage();
+
   if (!selectedTable) {
     return (
       <div
@@ -28,10 +39,10 @@ export const CashierInvoicePanel = ({
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '36px', marginBottom: '12px' }}>📋</div>
           <div style={{ fontSize: '15px', fontWeight: 700, color: '#475569' }}>
-            No Table Selected
+            {t('cashier.noTableSelectedTitle')}
           </div>
           <div style={{ fontSize: '12px', marginTop: '4px' }}>
-            Please select a table from the Billing Queue on the left.
+            {t('cashier.noTableSelectedDesc')}
           </div>
         </div>
       </div>
@@ -62,7 +73,7 @@ export const CashierInvoicePanel = ({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a' }}>
-              {selectedTable.name}
+              {translateAreaOrFloor(selectedTable.name)}
             </span>
             <span
               style={{
@@ -74,7 +85,7 @@ export const CashierInvoicePanel = ({
                 fontWeight: 700
               }}
             >
-              {selectedTable.area || 'Main Hall'}
+              {translateAreaOrFloor(selectedTable.area || 'Main Hall')}
             </span>
             <span
               style={{
@@ -86,13 +97,14 @@ export const CashierInvoicePanel = ({
                 fontWeight: 600
               }}
             >
-              Order #{selectedTable.orderId || 'ORD-1045'}
+              {t('cashier.orderPrefix', { id: selectedTable.orderId || 'ORD-1045' })}
             </span>
           </div>
 
           <div style={{ fontSize: '12px', color: '#64748b', marginTop: '3px' }}>
-            Table Seats: {selectedTable.seats || 4} • Status: <strong>{selectedTable.status}</strong>
-            {selectedTable.note && ` • ${selectedTable.note}`}
+            {t('cashier.tableSeatsStatus', { seats: selectedTable.seats || selectedTable.capacity || 4 })}{' '}
+            <strong>{translateStatus(selectedTable.status, 'tableStatus')}</strong>
+            {selectedTable.note && ` • ${translateBackendText(selectedTable.note)}`}
           </div>
         </div>
 
@@ -120,9 +132,9 @@ export const CashierInvoicePanel = ({
               alignItems: 'center',
               gap: '4px'
             }}
-            title="Request Manager Discount Override beyond 40% cap"
+            title={t('cashier.requestDiscountOverrideTitle')}
           >
-            🏷️ Request Discount Override
+            🏷️ {t('cashier.requestDiscountOverrideBtn')}
           </button>
         </div>
       </div>
@@ -141,10 +153,7 @@ export const CashierInvoicePanel = ({
         >
           <span style={{ fontSize: '18px' }}>⚠️</span>
           <div style={{ fontSize: '12px', color: '#991b1b', lineHeight: 1.4 }}>
-            <strong>SETTLEMENT BLOCKED (PRD Rule 6):</strong> There are{' '}
-            <strong>{cookingItems.length} dish(es)</strong> currently in preparation (Cooking/Pending).
-            Settlement is disabled until all items are served by kitchen/waiter or authorized for Void by
-            Manager.
+            {t('cashier.settlementBlockedBanner', { count: cookingItems.length })}
           </div>
         </div>
       )}
@@ -163,18 +172,18 @@ export const CashierInvoicePanel = ({
           letterSpacing: '0.04em'
         }}
       >
-        <span>ITEM & MODIFIER</span>
-        <span style={{ textAlign: 'center' }}>QTY</span>
-        <span style={{ textAlign: 'right' }}>UNIT PRICE</span>
-        <span style={{ textAlign: 'right' }}>TOTAL</span>
-        <span style={{ textAlign: 'center' }}>ACTION</span>
+        <span>{t('cashier.colItemModifier')}</span>
+        <span style={{ textAlign: 'center' }}>{t('cashier.colQty')}</span>
+        <span style={{ textAlign: 'right' }}>{t('cashier.colUnitPrice')}</span>
+        <span style={{ textAlign: 'right' }}>{t('cashier.colTotal')}</span>
+        <span style={{ textAlign: 'center' }}>{t('cashier.colAction')}</span>
       </div>
 
       {/* Line Items List */}
       <div style={{ flex: 1, overflowY: 'auto' }}>
         {invoiceItems.length === 0 ? (
           <div style={{ padding: '30px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
-            No line items recorded for this order session.
+            {t('cashier.noLineItemsRecorded')}
           </div>
         ) : (
           invoiceItems.map((item, idx) => {
@@ -197,7 +206,7 @@ export const CashierInvoicePanel = ({
               >
                 {/* Dish Info */}
                 <div>
-                  <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.name}</div>
+                  <div style={{ fontWeight: 700, color: '#0f172a' }}>{translateDishName(item.name)}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
                     {item.modifier && item.modifier !== 'Default' && (
                       <span
@@ -209,7 +218,7 @@ export const CashierInvoicePanel = ({
                           borderRadius: '3px'
                         }}
                       >
-                        {item.modifier}
+                        {translateModifier(item.modifier)}
                       </span>
                     )}
 
@@ -236,7 +245,7 @@ export const CashierInvoicePanel = ({
                           : '#475569'
                       }}
                     >
-                      {item.status || 'Served'}
+                      {translateStatus(item.status || 'Served', 'orderItemStatus')}
                     </span>
                   </div>
                 </div>
@@ -248,12 +257,12 @@ export const CashierInvoicePanel = ({
 
                 {/* Unit Price */}
                 <div style={{ textAlign: 'right', color: '#64748b' }}>
-                  {item.price.toLocaleString()}
+                  {formatCurrency(item.price)}
                 </div>
 
                 {/* Line Total */}
                 <div style={{ textAlign: 'right', fontWeight: 800, color: '#0f172a' }}>
-                  {(item.price * item.quantity).toLocaleString()} VND
+                  {formatCurrency(item.price * item.quantity)}
                 </div>
 
                 {/* Void Action */}
@@ -277,9 +286,9 @@ export const CashierInvoicePanel = ({
                       border: '1px solid #fca5a5',
                       cursor: 'pointer'
                     }}
-                    title="Send Void Dish escalation to Manager"
+                    title={t('cashier.voidBtnTitle')}
                   >
-                    Void
+                    {t('cashier.voidBtn')}
                   </button>
                 </div>
               </div>
@@ -300,13 +309,13 @@ export const CashierInvoicePanel = ({
         }}
       >
         <div style={{ fontSize: '12px', color: '#64748b' }}>
-          Total Line Items: <strong>{invoiceItems.length}</strong>
+          {t('cashier.totalLineItems')} <strong>{invoiceItems.length}</strong>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontSize: '13px', color: '#475569', fontWeight: 600 }}>Invoice Subtotal:</span>
+          <span style={{ fontSize: '13px', color: '#475569', fontWeight: 600 }}>{t('cashier.invoiceSubtotalLabel')}</span>
           <span style={{ fontSize: '17px', fontWeight: 900, color: '#0f172a' }}>
-            {subtotal.toLocaleString()} VND
+            {formatCurrency(subtotal)}
           </span>
         </div>
       </div>

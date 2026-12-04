@@ -1,5 +1,6 @@
 import React from 'react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import {
   ManagerDashboardView,
   ManagerMenuPricingView,
@@ -11,29 +12,30 @@ import {
 } from '../components/manager/ManagerOperationsViews';
 import { ManagerAIIntelligenceViews } from '../components/manager/ManagerAIIntelligenceViews';
 
-const OPS_TABS = [
-  { id: 'dashboard', label: 'Dashboard & Reports', icon: '📊' },
-  { id: 'menu', label: 'Menu & Pricing', icon: '🍽️' },
-  { id: 'inventory', label: 'Inventory & BOM', icon: '📦' },
-  { id: 'staff', label: 'Staff & Shifts', icon: '👥' },
-  { id: 'promotions', label: 'Promotions', icon: '🏷️' },
-  { id: 'reservations', label: 'Reservations', icon: '📅' },
-  { id: 'orders', label: 'Orders', icon: '🧾' },
-];
-
-const AI_TABS = [
-  { id: 'fi-dashboard', label: 'Financial Intelligence Hub', icon: '🧠' },
-  { id: 'fi-revenue-analytics', label: '01. Revenue Analytics', icon: '📈' },
-  { id: 'fi-revenue-forecasting', label: '02. Revenue Forecasting', icon: '🔮' },
-  { id: 'fi-menu-demand', label: '03. Demand Forecasting', icon: '🍲' },
-  { id: 'fi-menu-profitability', label: '04. Profitability Analysis', icon: '💰' },
-  { id: 'fi-inventory-opt', label: '05. Inventory Intelligence', icon: '🥕' },
-  { id: 'fi-anomalies', label: '06. Anomaly Detection', icon: '⚠️' },
-  { id: 'fi-recommendations', label: 'Recommendation Engine', icon: '💡' },
-];
-
 export const ManagerPortalScreen = () => {
   const { currentUser, managerTab = 'dashboard', setManagerTab } = useMockStore();
+  const { t } = useLanguage();
+
+  const OPS_TABS = [
+    { id: 'dashboard', label: t('managerPortal.navDashboard'), icon: '📊' },
+    { id: 'menu', label: t('managerPortal.navMenu'), icon: '🍽️' },
+    { id: 'inventory', label: t('managerPortal.navInventory'), icon: '📦' },
+    { id: 'staff', label: t('managerPortal.navStaff'), icon: '👥' },
+    { id: 'promotions', label: t('managerPortal.navPromotions'), icon: '🏷️' },
+    { id: 'reservations', label: t('managerPortal.navReservations'), icon: '📅' },
+    { id: 'orders', label: t('managerPortal.navOrders'), icon: '🧾' },
+  ];
+
+  const AI_TABS = [
+    { id: 'fi-dashboard', label: t('managerPortal.navFiHub'), icon: '🧠' },
+    { id: 'fi-revenue-analytics', label: t('managerPortal.navFiRevAnalytics'), icon: '📈' },
+    { id: 'fi-revenue-forecasting', label: t('managerPortal.navFiRevForecast'), icon: '🔮' },
+    { id: 'fi-menu-demand', label: t('managerPortal.navFiMenuDemand'), icon: '🍲' },
+    { id: 'fi-menu-profitability', label: t('managerPortal.navFiProfitability'), icon: '💰' },
+    { id: 'fi-inventory-opt', label: t('managerPortal.navFiInventoryOpt'), icon: '🥕' },
+    { id: 'fi-anomalies', label: t('managerPortal.navFiAnomalies'), icon: '⚠️' },
+    { id: 'fi-recommendations', label: t('managerPortal.navFiRecommendations'), icon: '💡' },
+  ];
 
   const isAITab = managerTab.startsWith('fi-');
 
@@ -53,14 +55,16 @@ export const ManagerPortalScreen = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 18, fontWeight: 900, color: '#ead196' }}>
-            OPERLY MANAGER PORTAL
+            {t('managerPortal.title')}
           </span>
           <span style={{ fontSize: 12, opacity: 0.9 }}>
-            Operations & AI Financial Intelligence
+            {t('managerPortal.headerSub')}
           </span>
         </div>
         <div style={{ fontSize: 12, color: '#ead196', fontWeight: 700 }}>
-          Manager: {currentUser?.fullName || 'Restaurant Manager'}
+          {t('managerPortal.managerPrefix', {
+            name: currentUser?.fullName || t('managerPortal.defaultManagerName'),
+          })}
         </div>
       </header>
 
@@ -81,15 +85,15 @@ export const ManagerPortalScreen = () => {
         >
           <div>
             <div style={{ fontSize: 10, fontWeight: 800, color: '#ead196', padding: '0 8px 6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Restaurant Operations
+              {t('managerPortal.sectionOps')}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {OPS_TABS.map((t) => {
-                const active = managerTab === t.id;
+              {OPS_TABS.map((tab) => {
+                const active = managerTab === tab.id;
                 return (
                   <button
-                    key={t.id}
-                    onClick={() => setManagerTab(t.id)}
+                    key={tab.id}
+                    onClick={() => setManagerTab(tab.id)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -103,8 +107,8 @@ export const ManagerPortalScreen = () => {
                       textAlign: 'left',
                     }}
                   >
-                    <span>{t.icon}</span>
-                    <span>{t.label}</span>
+                    <span>{tab.icon}</span>
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}
@@ -113,15 +117,15 @@ export const ManagerPortalScreen = () => {
 
           <div>
             <div style={{ fontSize: 10, fontWeight: 800, color: '#ead196', padding: '0 8px 6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              AI & Financial Intelligence
+              {t('managerPortal.sectionAi')}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {AI_TABS.map((t) => {
-                const active = managerTab === t.id;
+              {AI_TABS.map((tab) => {
+                const active = managerTab === tab.id;
                 return (
                   <button
-                    key={t.id}
-                    onClick={() => setManagerTab(t.id)}
+                    key={tab.id}
+                    onClick={() => setManagerTab(tab.id)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -135,8 +139,8 @@ export const ManagerPortalScreen = () => {
                       textAlign: 'left',
                     }}
                   >
-                    <span>{t.icon}</span>
-                    <span>{t.label}</span>
+                    <span>{tab.icon}</span>
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}

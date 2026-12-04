@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Mail, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
   onClose,
   initialEmail = ''
 }) => {
+  const { t } = useLanguage();
   const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -33,13 +35,13 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
     const trimmed = email.trim();
 
     if (!trimmed) {
-      setError('Please enter your email address.');
+      setError(t('auth.enterEmailError'));
       return;
     }
 
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(trimmed)) {
-      setError('Please provide a valid email format (e.g. name@example.com).');
+      setError(t('auth.emailInvalid'));
       return;
     }
 
@@ -62,9 +64,9 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
               <Mail size={20} />
             </div>
             <div>
-              <h2 id="forgot-password-title" className="auth-modal-title">Reset your password</h2>
+              <h2 id="forgot-password-title" className="auth-modal-title">{t('auth.resetPasswordTitle')}</h2>
               <p className="auth-modal-subtitle">
-                Enter your registered email and we will send password reset instructions.
+                {t('auth.resetPasswordSubtitle')}
               </p>
             </div>
           </div>
@@ -72,7 +74,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             type="button"
             onClick={onClose}
             className="auth-modal-close-btn"
-            aria-label="Close dialog"
+            aria-label={t('auth.closeDialog')}
           >
             <X size={18} />
           </button>
@@ -84,13 +86,13 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
               <div className="auth-success-badge">
                 <CheckCircle2 size={36} color="#0f766e" />
               </div>
-              <h3 className="auth-success-title">Instructions Dispatched</h3>
+              <h3 className="auth-success-title">{t('auth.instructionsDispatched')}</h3>
               <p className="auth-success-desc">
-                If an Operly account exists for <strong>{email}</strong>, you will receive an email containing a link to reset your credentials shortly.
+                {t('auth.resetEmailSentDesc', { email })}
               </p>
               <div className="auth-modal-note">
-                <span className="auth-note-tag">Note</span>
-                <span>In this prototype phase, no actual email was transmitted. In production, this will trigger the auth recovery webhook.</span>
+                <span className="auth-note-tag">{t('auth.prototypeNoteTag')}</span>
+                <span>{t('auth.resetPrototypeNote')}</span>
               </div>
               <button
                 type="button"
@@ -98,7 +100,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                 className="auth-btn-primary"
                 style={{ width: '100%', marginTop: '16px' }}
               >
-                Back to Sign In
+                {t('auth.backToSignIn')}
               </button>
             </div>
           ) : (
@@ -112,7 +114,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
 
               <div className="auth-field-group">
                 <label htmlFor="reset-email" className="auth-label">
-                  Work / Personal Email
+                  {t('auth.workPersonalEmail')}
                   <span className="auth-required-star">*</span>
                 </label>
                 <div className={`auth-input-wrapper ${error ? 'has-error' : ''}`}>
@@ -127,7 +129,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                       setEmail(e.target.value);
                       if (error) setError(null);
                     }}
-                    placeholder="manager@restaurant.com"
+                    placeholder={t('auth.resetEmailPlaceholder')}
                     className="auth-input-element"
                     autoFocus
                   />
@@ -142,7 +144,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                   disabled={isSubmitting}
                 >
                   <ArrowLeft size={16} />
-                  <span>Cancel</span>
+                  <span>{t('common.cancel')}</span>
                 </button>
 
                 <button
@@ -150,7 +152,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                   className="auth-btn-primary"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Verifying...' : 'Send Reset Link'}
+                  {isSubmitting ? t('auth.verifying') : t('auth.sendResetLink')}
                 </button>
               </div>
             </form>

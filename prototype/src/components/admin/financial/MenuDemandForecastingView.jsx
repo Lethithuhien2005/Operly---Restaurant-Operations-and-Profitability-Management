@@ -1,7 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { MOCK_MENU_DEMAND_FORECAST } from '../../../mock/adminFinancialData';
+import { useLanguage } from '../../../context/LanguageContext';
 
 export const MenuDemandForecastingView = () => {
+  const {
+    t,
+    formatNumber,
+    translateCategory,
+    translateDishName,
+    translateStatus,
+    translateBackendText,
+  } = useLanguage();
   const [forecastHorizon, setForecastHorizon] = useState('7days'); // '7days' | '30days'
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [demandLevelFilter, setDemandLevelFilter] = useState('All'); // 'All' | 'High Demand' | 'Moderate Demand' | 'Low Demand'
@@ -40,14 +49,14 @@ export const MenuDemandForecastingView = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-              MENU ITEM DEMAND FORECASTING
+              {t('fi.menuDemandTitle')}
             </h2>
             <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px' }}>
-              Dish-Level Volume AI
+              {t('fi.dishLevelAiBadge')}
             </span>
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            Predicting dish sales volume, kitchen prep allocations, and peak traffic days.
+            {t('fi.menuDemandSub')}
           </p>
         </div>
 
@@ -65,7 +74,7 @@ export const MenuDemandForecastingView = () => {
                 color: forecastHorizon === '7days' ? '#ffffff' : '#475569'
               }}
             >
-              Next 7 Days (Weekly Prep)
+              {t('fi.next7DaysPrepBtn')}
             </button>
             <button
               onClick={() => setForecastHorizon('30days')}
@@ -78,7 +87,7 @@ export const MenuDemandForecastingView = () => {
                 color: forecastHorizon === '30days' ? '#ffffff' : '#475569'
               }}
             >
-              Next 30 Days (Monthly Horizon)
+              {t('fi.next30DaysHorizonBtn')}
             </button>
           </div>
         </div>
@@ -88,61 +97,63 @@ export const MenuDemandForecastingView = () => {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Total Predicted Servings
+            {t('fi.totalPredServingsCard')}
           </div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>
-            {totalPredictedVolume.toLocaleString()} portions
+            {t('fi.portionsCount', { count: formatNumber(totalPredictedVolume) })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#dcfce7', color: '#166534', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              +14.2% Demand Surge
+              {t('fi.demandSurgeBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>vs. previous {forecastHorizon === '7days' ? '7 days' : '30 days'}</span>
+            <span style={{ color: '#64748b' }}>
+              {t('fi.vsPreviousDays', { days: forecastHorizon === '7days' ? t('fi.days7Word') : t('fi.days30Word') })}
+            </span>
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            High-Demand Menu Items
+            {t('fi.highDemandCard')}
           </div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f766e', marginTop: '6px' }}>
-            {MOCK_MENU_DEMAND_FORECAST.filter((d) => d.demandLevel === 'High Demand').length} Dishes
+            {t('fi.dishesCountValue', { count: MOCK_MENU_DEMAND_FORECAST.filter((d) => d.demandLevel === 'High Demand').length })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Kitchen Priority
+              {t('fi.kitchenPriorityBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>Requires advance ingredient staging</span>
+            <span style={{ color: '#64748b' }}>{t('fi.advanceStagingSub')}</span>
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Low-Demand / Spoilage Risks
+            {t('fi.lowDemandCard')}
           </div>
           <div style={{ fontSize: '24px', fontWeight: 800, color: '#dc2626', marginTop: '6px' }}>
-            {MOCK_MENU_DEMAND_FORECAST.filter((d) => d.demandLevel === 'Low Demand').length} Dish
+            {t('fi.singleDishCount', { count: MOCK_MENU_DEMAND_FORECAST.filter((d) => d.demandLevel === 'Low Demand').length })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Negative Velocity (-10%)
+              {t('fi.negativeVelocityBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>Oysters Rockefeller</span>
+            <span style={{ color: '#64748b' }}>{translateDishName('Fresh Oysters Rockefeller')}</span>
           </div>
         </div>
 
         <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '16px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
           <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-            Heaviest Production Peak
+            {t('fi.heaviestPeakCard')}
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0284c7', marginTop: '6px' }}>
-            Saturday Dinner
+            {t('fi.saturdayDinnerValue')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              BOH Staffing Focus
+              {t('fi.bohStaffingBadge')}
             </span>
-            <span style={{ color: '#64748b' }}>Hotpot & Grill peak load</span>
+            <span style={{ color: '#64748b' }}>{t('fi.hotpotGrillPeakSub')}</span>
           </div>
         </div>
       </div>
@@ -152,25 +163,27 @@ export const MenuDemandForecastingView = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-              PREDICTED DEMAND VOLUME BY MENU ITEM ({forecastHorizon === '7days' ? 'NEXT 7 DAYS' : 'NEXT 30 DAYS'})
+              {t('fi.predVolumeByItemTitle', {
+                horizon: forecastHorizon === '7days' ? t('fi.next7DaysUpper') : t('fi.next30DaysUpper'),
+              })}
             </h3>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Visualizing portion sales forecast and prep pressure per kitchen item
+              {t('fi.predVolumeByItemSub')}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11px', fontWeight: 600 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#0f766e' }} />
-              <span>High Demand</span>
+              <span>{t('fi.legendHighDemand')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#0284c7' }} />
-              <span>Moderate</span>
+              <span>{t('fi.legendModerate')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '12px', height: '12px', borderRadius: '3px', backgroundColor: '#dc2626' }} />
-              <span>Low Demand</span>
+              <span>{t('fi.legendLowDemand')}</span>
             </div>
           </div>
         </div>
@@ -183,6 +196,7 @@ export const MenuDemandForecastingView = () => {
               const isHigh = d.demandLevel === 'High Demand';
               const isLow = d.demandLevel === 'Low Demand';
               const barColor = isHigh ? '#0f766e' : isLow ? '#dc2626' : '#0284c7';
+              const localizedName = translateDishName(d.name);
 
               return (
                 <div
@@ -211,7 +225,7 @@ export const MenuDemandForecastingView = () => {
                       borderRadius: '6px 6px 0 0',
                       transition: 'height 0.3s ease'
                     }}
-                    title={`${d.name}: ${val} portions`}
+                    title={`${localizedName}: ${t('fi.portionsCount', { count: val })}`}
                   />
                   <div
                     style={{
@@ -224,9 +238,9 @@ export const MenuDemandForecastingView = () => {
                       overflow: 'hidden',
                       textOverflow: 'ellipsis'
                     }}
-                    title={d.name}
+                    title={localizedName}
                   >
-                    {d.name}
+                    {localizedName}
                   </div>
                   <div style={{ fontSize: '9px', color: '#64748b' }}>
                     {d.trend}
@@ -243,40 +257,40 @@ export const MenuDemandForecastingView = () => {
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
-              ITEM-BY-ITEM PREDICTIVE DEMAND & PREPARATION INSTRUCTIONS
+              {t('fi.itemByItemPrepTitle')}
             </h3>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Granular predictions with kitchen batching and staging recommendations
+              {t('fi.itemByItemPrepSub')}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             {/* Category Filter */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Category:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>{t('menuProfitability.categoryFilter')}</span>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
               >
                 {categories.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>{translateCategory(c)}</option>
                 ))}
               </select>
             </div>
 
             {/* Demand Level Filter */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Level:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>{t('fi.levelFilterColon')}</span>
               <select
                 value={demandLevelFilter}
                 onChange={(e) => setDemandLevelFilter(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
               >
-                <option value="All">All Demand Levels</option>
-                <option value="High Demand">High Demand Only</option>
-                <option value="Moderate Demand">Moderate Demand Only</option>
-                <option value="Low Demand">Low Demand Only</option>
+                <option value="All">{t('fi.allDemandLevels')}</option>
+                <option value="High Demand">{t('fi.highDemandOnly')}</option>
+                <option value="Moderate Demand">{t('fi.moderateDemandOnly')}</option>
+                <option value="Low Demand">{t('fi.lowDemandOnly')}</option>
               </select>
             </div>
           </div>
@@ -286,15 +300,15 @@ export const MenuDemandForecastingView = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left' }}>
             <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 700 }}>
               <tr>
-                <th style={{ padding: '12px 16px' }}>Menu Item</th>
-                <th style={{ padding: '12px 16px' }}>Category</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>Recent Sold</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>7-Day Forecast</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>30-Day Forecast</th>
-                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Demand Level</th>
-                <th style={{ padding: '12px 16px', textAlign: 'center' }}>Growth Velocity</th>
-                <th style={{ padding: '12px 16px' }}>Peak Service Day</th>
-                <th style={{ padding: '12px 16px' }}>Prep Recommendation</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colMenuItem')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('revenue.breakdown.category')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('fi.colRecentSold')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('fi.col7DayForecast')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right' }}>{t('fi.col30DayForecast')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>{t('fi.colDemandLevel')}</th>
+                <th style={{ padding: '12px 16px', textAlign: 'center' }}>{t('fi.colGrowthVelocity')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colPeakDay')}</th>
+                <th style={{ padding: '12px 16px' }}>{t('fi.colPrepRec')}</th>
               </tr>
             </thead>
             <tbody>
@@ -305,9 +319,9 @@ export const MenuDemandForecastingView = () => {
                 return (
                   <tr key={dish.dishId} style={{ borderBottom: '1px solid #f1f5f9' }}>
                     <td style={{ padding: '12px 16px', fontWeight: 700, color: '#0f172a' }}>
-                      {dish.name}
+                      {translateDishName(dish.name)}
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#64748b' }}>{dish.category}</td>
+                    <td style={{ padding: '12px 16px', color: '#64748b' }}>{translateCategory(dish.category)}</td>
                     <td style={{ padding: '12px 16px', textAlign: 'right', color: '#64748b' }}>
                       {dish.currentWeekSold}
                     </td>
@@ -328,17 +342,17 @@ export const MenuDemandForecastingView = () => {
                           fontWeight: 700
                         }}
                       >
-                        {dish.demandLevel}
+                        {translateStatus(dish.demandLevel, 'demandLevel')}
                       </span>
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'center', fontWeight: 700, color: dish.trendDirection === 'up' ? '#166534' : '#dc2626' }}>
                       {dish.trend}
                     </td>
                     <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>
-                      ★ {dish.peakDay}
+                      ★ {translateBackendText(dish.peakDay)}
                     </td>
                     <td style={{ padding: '12px 16px', color: '#475569', fontSize: '11px' }}>
-                      {dish.prepRecommendation}
+                      {translateBackendText(dish.prepRecommendation)}
                     </td>
                   </tr>
                 );

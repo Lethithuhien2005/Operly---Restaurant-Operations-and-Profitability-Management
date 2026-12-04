@@ -7,8 +7,19 @@ import {
   MOCK_RECOMMENDATION_ENGINE_DATA,
   MOCK_INVENTORY_OPTIMIZATION_DATA
 } from '../../../mock/adminFinancialData';
+import { useLanguage } from '../../../context/LanguageContext';
 
 export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
+  const {
+    t,
+    language,
+    formatCurrency,
+    formatNumber,
+    translateDishName,
+    translateStatus,
+    translateEnum,
+    translateBackendText,
+  } = useLanguage();
   const summary = MOCK_FINANCIAL_SUMMARY;
   const recentTrends = MOCK_REVENUE_TRENDS.daily;
   const maxRevenue = Math.max(...recentTrends.map((d) => d.revenue), 1);
@@ -23,10 +34,6 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
   const criticalInventoryCount = MOCK_INVENTORY_OPTIMIZATION_DATA.filter(
     (i) => i.riskLevel === 'High' || i.stockStatus === 'Critical Low'
   ).length;
-
-  const formatCurrency = (val) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -50,10 +57,10 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <span style={{ fontSize: '24px' }}>💼</span>
             <div>
               <h1 style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                FINANCIAL INTELLIGENCE EXECUTIVE SUITE
+                {t('fi.execSuiteTitle')}
               </h1>
               <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-                Period: <strong>{summary.currentPeriod}</strong> • Restaurant Operations & Profitability Command Center
+                {t('fi.execSuiteSub', { period: translateBackendText(summary.currentPeriod) })}
               </div>
             </div>
           </div>
@@ -62,11 +69,11 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
         {/* Quick Horizon Badges */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <div style={{ backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', padding: '6px 12px', borderRadius: '8px', fontSize: '12px' }}>
-            <span style={{ color: '#065f46', fontWeight: 600 }}>Gross Margin:</span>{' '}
+            <span style={{ color: '#065f46', fontWeight: 600 }}>{t('fi.grossMarginLabel')}</span>{' '}
             <strong style={{ color: '#047857' }}>{summary.grossProfitMargin}%</strong>
           </div>
           <div style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', padding: '6px 12px', borderRadius: '8px', fontSize: '12px' }}>
-            <span style={{ color: '#1e40af', fontWeight: 600 }}>Forecasted M+1:</span>{' '}
+            <span style={{ color: '#1e40af', fontWeight: 600 }}>{t('fi.forecastedM1Label')}</span>{' '}
             <strong style={{ color: '#1d4ed8' }}>{formatCurrency(summary.forecastedRevenue)}</strong>
           </div>
         </div>
@@ -88,7 +95,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Total Revenue</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{t('fi.totalRevenueCard')}</span>
             <span style={{ fontSize: '14px' }}>📈</span>
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', marginTop: '8px' }}>
@@ -98,7 +105,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <span style={{ backgroundColor: '#dcfce7', color: '#166534', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
               +{summary.revenueGrowthPct}%
             </span>
-            <span style={{ color: '#64748b' }}>vs. last month</span>
+            <span style={{ color: '#64748b' }}>{t('fi.vsLastMonth')}</span>
           </div>
         </div>
 
@@ -115,7 +122,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Forecasted Revenue</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{t('fi.forecastedRevCard')}</span>
             <span style={{ fontSize: '14px' }}>🔮</span>
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0284c7', marginTop: '8px' }}>
@@ -125,7 +132,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
               +{summary.forecastedGrowthPct}%
             </span>
-            <span style={{ color: '#64748b' }}>expected expansion</span>
+            <span style={{ color: '#64748b' }}>{t('fi.expectedExpansion')}</span>
           </div>
         </div>
 
@@ -142,7 +149,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Food Cost (COGS)</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{t('fi.foodCostCard')}</span>
             <span style={{ fontSize: '14px' }}>🥩</span>
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#dc2626', marginTop: '8px' }}>
@@ -152,7 +159,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <span style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
               {summary.cogsPercentage}%
             </span>
-            <span style={{ color: '#64748b' }}>of gross revenue</span>
+            <span style={{ color: '#64748b' }}>{t('fi.ofGrossRevenue')}</span>
           </div>
         </div>
 
@@ -169,7 +176,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Gross Profit</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{t('fi.grossProfitCard')}</span>
             <span style={{ fontSize: '14px' }}>💰</span>
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#0f766e', marginTop: '8px' }}>
@@ -177,9 +184,9 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#ccfbf1', color: '#0f766e', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Margin: {summary.grossProfitMargin}%
+              {t('fi.marginPctInline', { pct: summary.grossProfitMargin })}
             </span>
-            <span style={{ color: '#64748b' }}>healthy baseline</span>
+            <span style={{ color: '#64748b' }}>{t('fi.healthyBaseline')}</span>
           </div>
         </div>
 
@@ -196,17 +203,17 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '11px', fontWeight: 700, color: '#9a3412', textTransform: 'uppercase' }}>Inventory Risks</span>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#9a3412', textTransform: 'uppercase' }}>{t('fi.inventoryRisksCard')}</span>
             <span style={{ fontSize: '14px' }}>⚠️</span>
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#c2410c', marginTop: '8px' }}>
-            {criticalInventoryCount} Critical SKUs
+            {t('fi.criticalSkusCount', { count: criticalInventoryCount })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11px' }}>
             <span style={{ backgroundColor: '#ffedd5', color: '#9a3412', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-              Action Required
+              {t('fi.actionRequiredTag')}
             </span>
-            <span style={{ color: '#64748b' }}>below safety stock</span>
+            <span style={{ color: '#64748b' }}>{t('fi.belowSafetyStock')}</span>
           </div>
         </div>
       </div>
@@ -217,28 +224,28 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-                RECENT 7-DAY REVENUE, PROFIT & COGS PERFORMANCE
+                {t('fi.recent7DayChartTitle')}
               </h3>
               <button
                 onClick={() => onNavigate('fi-revenue-analytics')}
                 style={{ fontSize: '11px', color: '#0284c7', fontWeight: 700, textDecoration: 'underline' }}
               >
-                Deep-Dive Analytics →
+                {t('fi.deepDiveAnalyticsLink')}
               </button>
             </div>
             <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Daily tracking of restaurant sales revenue vs realized gross contribution
+              {t('fi.recent7DayChartSub')}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '11px', fontWeight: 600 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '10px', height: '10px', borderRadius: '2px', backgroundColor: '#0284c7' }} />
-              <span>Gross Sales</span>
+              <span>{t('fi.legendGrossSales')}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <div style={{ width: '10px', height: '10px', borderRadius: '2px', backgroundColor: '#0f766e' }} />
-              <span>Gross Profit</span>
+              <span>{t('fi.legendGrossProfit')}</span>
             </div>
           </div>
         </div>
@@ -253,14 +260,16 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               return (
                 <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '4px' }}>
                   <div style={{ fontSize: '10px', fontWeight: 800, color: '#0f172a' }}>
-                    {(d.revenue / 1000000).toFixed(1)}M
+                    {language === 'vi'
+                      ? `${formatNumber((d.revenue / 1000000).toFixed(1))}tr`
+                      : `${(d.revenue / 1000000).toFixed(1)}M`}
                   </div>
                   <div style={{ width: '100%', maxWidth: '38px', display: 'flex', gap: '2px', height: '130px', alignItems: 'flex-end' }}>
                     <div style={{ flex: 1, height: `${revPct}%`, backgroundColor: '#0284c7', borderRadius: '3px 3px 0 0' }} />
                     <div style={{ flex: 1, height: `${profitPct}%`, backgroundColor: '#0f766e', borderRadius: '3px 3px 0 0' }} />
                   </div>
                   <div style={{ fontSize: '11px', fontWeight: 600, color: '#475569', marginTop: '4px' }}>
-                    {d.label}
+                    {translateBackendText(d.label)}
                   </div>
                 </div>
               );
@@ -277,14 +286,14 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '16px' }}>🔥</span>
               <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                HIGH-DEMAND DISHES (TOP VOLUME)
+                {t('fi.highDemandDishesTitle')}
               </h3>
             </div>
             <button
               onClick={() => onNavigate('fi-menu-demand')}
               style={{ fontSize: '11px', color: '#0f766e', fontWeight: 700 }}
             >
-              Demand Forecast →
+              {t('fi.demandForecastLink')}
             </button>
           </div>
 
@@ -303,9 +312,9 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{dish.name}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{translateDishName(dish.name)}</div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    {dish.unitsSold} units sold • Margin: {dish.marginPct}%
+                    {t('fi.unitsSoldMarginLine', { units: dish.unitsSold, pct: dish.marginPct })}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
@@ -313,7 +322,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
                     {formatCurrency(dish.totalRevenue)}
                   </div>
                   <span style={{ fontSize: '10px', backgroundColor: '#ccfbf1', color: '#0f766e', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                    {dish.performanceCategory}
+                    {translateStatus(dish.performanceCategory, 'matrixClass')}
                   </span>
                 </div>
               </div>
@@ -327,14 +336,14 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '16px' }}>📉</span>
               <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                MARGIN COMPRESSION & LOW-PROFIT DISHES
+                {t('fi.lowProfitDishesTitle')}
               </h3>
             </div>
             <button
               onClick={() => onNavigate('fi-menu-profitability')}
               style={{ fontSize: '11px', color: '#dc2626', fontWeight: 700 }}
             >
-              Profitability Matrix →
+              {t('fi.profitabilityMatrixLink')}
             </button>
           </div>
 
@@ -353,17 +362,17 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{dish.name}</div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>{translateDishName(dish.name)}</div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    Unit Cost: {formatCurrency(dish.unitCost)} (High Food Cost)
+                    {t('fi.unitCostHighFoodCost', { cost: formatCurrency(dish.unitCost) })}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '12px', fontWeight: 800, color: '#dc2626' }}>
-                    {dish.marginPct}% Margin
+                    {t('fi.marginPctBadge', { pct: dish.marginPct })}
                   </div>
                   <span style={{ fontSize: '10px', backgroundColor: '#fee2e2', color: '#991b1b', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                    {dish.performanceCategory}
+                    {translateStatus(dish.performanceCategory, 'matrixClass')}
                   </span>
                 </div>
               </div>
@@ -380,14 +389,14 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '16px' }}>🚨</span>
               <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                RECENT ANOMALY & SHRINKAGE ALERTS
+                {t('fi.recentAnomalyAlertsTitle')}
               </h3>
             </div>
             <button
               onClick={() => onNavigate('fi-anomalies')}
               style={{ fontSize: '11px', color: '#dc2626', fontWeight: 700 }}
             >
-              All Anomalies ({MOCK_LOSS_AND_ANOMALIES.length}) →
+              {t('fi.allAnomaliesLink', { count: MOCK_LOSS_AND_ANOMALIES.length })}
             </button>
           </div>
 
@@ -416,17 +425,17 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
                       fontWeight: 800
                     }}
                   >
-                    {anom.severity}
+                    {translateStatus(anom.severity, 'anomalySeverity')}
                   </span>
                   <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
                     {anom.timestamp}
                   </span>
                 </div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>
-                  {anom.title}
+                  {translateBackendText(anom.title)}
                 </div>
                 <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
-                  {anom.affectedPeriodOrItem} • Variance: <strong>{anom.variancePct}%</strong>
+                  {t('fi.variancePctLine', { item: translateBackendText(anom.affectedPeriodOrItem) })} <strong>{anom.variancePct}%</strong>
                 </div>
               </div>
             ))}
@@ -439,14 +448,14 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '16px' }}>💡</span>
               <h3 style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                PRIORITY BUSINESS RECOMMENDATIONS
+                {t('fi.priorityRecsTitle')}
               </h3>
             </div>
             <button
               onClick={() => onNavigate('fi-recommendations')}
               style={{ fontSize: '11px', color: '#0f766e', fontWeight: 700 }}
             >
-              Action Center ({MOCK_RECOMMENDATION_ENGINE_DATA.length}) →
+              {t('fi.actionCenterLink', { count: MOCK_RECOMMENDATION_ENGINE_DATA.length })}
             </button>
           </div>
 
@@ -465,17 +474,17 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ backgroundColor: '#dcfce7', color: '#15803d', padding: '1px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 800 }}>
-                    {rec.priority} PRIORITY
+                    {t('fi.prioritySuffixBadge', { priority: translateStatus(rec.priority, 'recommendationPriority').toUpperCase() })}
                   </span>
                   <span style={{ fontSize: '11px', fontWeight: 700, color: '#166534' }}>
-                    {rec.category}
+                    {translateEnum('recommendationType', rec.category)}
                   </span>
                 </div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>
-                  {rec.title}
+                  {translateBackendText(rec.title)}
                 </div>
                 <div style={{ fontSize: '11px', color: '#15803d', marginTop: '2px' }}>
-                  Impact: {rec.expectedImpact}
+                  {t('fi.impactLine', { impact: translateBackendText(rec.expectedImpact) })}
                 </div>
               </div>
             ))}
@@ -486,7 +495,7 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
       {/* Quick Navigation Cards Hub */}
       <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '20px', border: '1px solid #e2e8f0' }}>
         <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginBottom: '14px' }}>
-          FINANCIAL INTELLIGENCE MODULES SHORTCUT HUB
+          {t('fi.shortcutHubTitle')}
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
           <button
@@ -502,8 +511,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0284c7' }}>📊 Revenue Analytics</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Daily, weekly, monthly sales & item breakdown</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0284c7' }}>📊 {t('fi.hubRevAnalytics')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubRevAnalyticsDesc')}</div>
           </button>
 
           <button
@@ -519,8 +528,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f766e' }}>🔮 Revenue Forecasting</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Predictive models with 95% confidence bands</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f766e' }}>🔮 {t('fi.hubRevForecasting')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubRevForecastingDesc')}</div>
           </button>
 
           <button
@@ -536,8 +545,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0284c7' }}>🍽️ Menu Demand Forecast</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Predicted sales quantities & peak prep days</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0284c7' }}>🍽️ {t('fi.hubMenuDemand')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubMenuDemandDesc')}</div>
           </button>
 
           <button
@@ -553,8 +562,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f766e' }}>💰 Menu Profitability</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>COGS, gross profit margins & Star/Dog matrix</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f766e' }}>💰 {t('fi.hubMenuProfit')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubMenuProfitDesc')}</div>
           </button>
 
           <button
@@ -570,8 +579,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#d97706' }}>🥕 Ingredient Demand</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>BOM decomposition & raw stock shortage gaps</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#d97706' }}>🥕 {t('fi.hubIngDemand')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubIngDemandDesc')}</div>
           </button>
 
           <button
@@ -587,8 +596,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#c2410c' }}>📦 Inventory Optimization</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>ROP calculations, safety stock & draft POs</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#c2410c' }}>📦 {t('fi.hubInvOpt')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubInvOptDesc')}</div>
           </button>
 
           <button
@@ -604,8 +613,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#dc2626' }}>⚠️ Loss & Anomaly Detection</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Discrepancy alerts & root-cause investigations</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#dc2626' }}>⚠️ {t('fi.hubAnomaly')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubAnomalyDesc')}</div>
           </button>
 
           <button
@@ -621,8 +630,8 @@ export const FinancialIntelligenceDashboard = ({ onNavigate }) => {
               gap: '4px'
             }}
           >
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#7c3aed' }}>💡 Recommendation Engine</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Actionable strategies with quantified impacts</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#7c3aed' }}>💡 {t('fi.hubRecEngine')}</div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>{t('fi.hubRecEngineDesc')}</div>
           </button>
         </div>
       </div>

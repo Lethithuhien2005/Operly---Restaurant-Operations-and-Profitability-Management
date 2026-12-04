@@ -30,14 +30,22 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
   ) {
-    this.accessSecret =
-      this.configService.get<string>('JWT_ACCESS_SECRET') || 'operly_jwt_access_secret_key_secure_2026_dev';
+    this.accessSecret = this.getRequiredSecret('JWT_ACCESS_SECRET');
     this.accessExpiresIn =
       this.configService.get<string>('JWT_ACCESS_EXPIRES_IN') || '15m';
-    this.refreshSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') || 'operly_jwt_refresh_secret_key_secure_2026_dev';
+    this.refreshSecret = this.getRequiredSecret('JWT_REFRESH_SECRET');
     this.refreshExpiresIn =
       this.configService.get<string>('JWT_REFRESH_EXPIRES_IN') || '7d';
+  }
+
+  private getRequiredSecret(key: 'JWT_ACCESS_SECRET' | 'JWT_REFRESH_SECRET'): string {
+    const value = this.configService.get<string>(key)?.trim();
+    if (!value) {
+      throw new Error(
+        `Missing required JWT configuration: ${key} must be a non-empty string.`,
+      );
+    }
+    return value;
   }
 
   private hashToken(token: string): string {

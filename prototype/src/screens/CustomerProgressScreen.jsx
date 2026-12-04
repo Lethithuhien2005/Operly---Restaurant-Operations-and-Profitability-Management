@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, CheckCircle2, Flame, Bell, Utensils, AlertCircle } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
+import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
 
 export const CustomerProgressScreen = () => {
   const { kdsTickets, setCustomerScreen, addServiceCall, requestBill, tables, cartItems } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    translateDishName,
+    translateStation,
+    translateModifier,
+    translateStatus,
+  } = useLanguage();
 
   const [waiterCallCooldown, setWaiterCallCooldown] = useState(0);
   const [billCallCooldown, setBillCallCooldown] = useState(0);
@@ -31,7 +40,7 @@ export const CustomerProgressScreen = () => {
 
   const handleCallWaiter = () => {
     if (waiterCallCooldown > 0) return;
-    addServiceCall('T05', 'Diner assistance requested at Table 05');
+    addServiceCall('T05', 'store.serviceCallTable05');
     setWaiterCallCooldown(30);
   };
 
@@ -81,10 +90,10 @@ export const CustomerProgressScreen = () => {
       >
         <div>
           <div style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-            Table 05 | Order #{latestTicket?.orderId || 'ORD-1048'}
+            {t('customer.tableOrderRef', { orderId: latestTicket?.orderId || 'ORD-1048' })}
           </div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-            Placed at {latestTicket?.placedAt || '19:30'} • Real-time kitchen tracking
+            {t('customer.placedAtTracking', { time: latestTicket?.placedAt || '19:30' })}
           </div>
         </div>
 
@@ -104,7 +113,7 @@ export const CustomerProgressScreen = () => {
           }}
         >
           <Utensils size={12} />
-          <span>+ Add Dishes</span>
+          <span>{t('customer.addDishesBtn')}</span>
         </button>
       </div>
 
@@ -122,10 +131,10 @@ export const CustomerProgressScreen = () => {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>
-              MEAL PREPARATION STAGES:
+              {t('customer.mealPrepStages')}
             </span>
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 6px', borderRadius: '4px' }}>
-              {currentStage === 'Served' ? 'All Dishes Served' : 'Kitchen Active'}
+              {currentStage === 'Served' ? t('customer.allDishesServedBadge') : t('customer.kitchenActiveBadge')}
             </span>
           </div>
 
@@ -149,7 +158,7 @@ export const CustomerProgressScreen = () => {
               >
                 ✓
               </div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>Ordered</div>
+              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>{t('customer.stageOrdered')}</div>
               <div style={{ fontSize: '10px', color: '#64748b' }}>{latestTicket?.placedAt || '19:30'}</div>
             </div>
 
@@ -175,8 +184,8 @@ export const CustomerProgressScreen = () => {
               >
                 <Flame size={18} />
               </div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>Cooking</div>
-              <div style={{ fontSize: '10px', color: '#64748b' }}>Station Line</div>
+              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>{t('customer.stageCooking')}</div>
+              <div style={{ fontSize: '10px', color: '#64748b' }}>{t('customer.stageStationLine')}</div>
             </div>
 
             <div style={{ flex: 1, height: '3px', backgroundColor: currentStage === 'Served' ? '#16a34a' : '#cbd5e1' }} />
@@ -202,10 +211,10 @@ export const CustomerProgressScreen = () => {
                 {currentStage === 'Served' ? '✓' : '🍽️'}
               </div>
               <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>
-                {currentStage === 'Served' ? 'Served' : 'Ready'}
+                {currentStage === 'Served' ? t('customer.stageServed') : t('customer.stageReady')}
               </div>
               <div style={{ fontSize: '10px', color: '#64748b' }}>
-                {currentStage === 'Served' ? 'Enjoy Dining' : 'At Kitchen Pass'}
+                {currentStage === 'Served' ? t('customer.stageEnjoyDining') : t('customer.stageAtPass')}
               </div>
             </div>
           </div>
@@ -214,7 +223,7 @@ export const CustomerProgressScreen = () => {
         {/* Current Dish Statuses List matching SCR-CUST-04 */}
         <div>
           <div style={{ fontSize: '12px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '8px' }}>
-            ORDERED ITEMS STATUS ({items.length}):
+            {t('customer.orderedItemsStatusTitle', { count: items.length })}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -253,10 +262,13 @@ export const CustomerProgressScreen = () => {
                 >
                   <div>
                     <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>
-                      {item.quantity}x {item.name}
+                      {item.quantity}x {translateDishName(item.name)}
                     </div>
                     <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                      {item.station} {item.modifier && item.modifier !== 'Default' ? `• ${item.modifier}` : ''}
+                      {item.station ? translateStation(item.station) : ''}{' '}
+                      {item.modifier && item.modifier !== 'Default'
+                        ? `• ${translateModifier(item.modifier)}`
+                        : ''}
                     </div>
                   </div>
 
@@ -274,7 +286,7 @@ export const CustomerProgressScreen = () => {
                       whiteSpace: 'nowrap'
                     }}
                   >
-                    {item.status}
+                    {translateStatus(item.status, 'orderItemStatus')}
                   </span>
                 </div>
               );
@@ -296,15 +308,15 @@ export const CustomerProgressScreen = () => {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
-              Active Bill Total for Table 05:
+              {t('customer.activeBillForTable')}
             </span>
             <span style={{ fontSize: '16px', fontWeight: 900, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-              {(table05?.billAmount || 0).toLocaleString()} VND
+              {formatCurrency(table05?.billAmount || 0)}
             </span>
           </div>
 
           <div style={{ fontSize: '12px', color: '#64748b', borderTop: '1px dashed #e2e8f0', paddingTop: '8px' }}>
-            Need assistance or ready to check out?
+            {t('customer.needAssistancePrompt')}
           </div>
 
           <div style={{ display: 'flex', gap: '8px' }}>
@@ -328,7 +340,11 @@ export const CustomerProgressScreen = () => {
               }}
             >
               <Bell size={14} />
-              <span>{waiterCallCooldown > 0 ? `Called (${waiterCallCooldown}s)` : 'Call Waiter'}</span>
+              <span>
+                {waiterCallCooldown > 0
+                  ? t('customer.calledCooldown', { sec: waiterCallCooldown })
+                  : t('customer.btnCallWaiter')}
+              </span>
             </button>
 
             <button
@@ -351,7 +367,11 @@ export const CustomerProgressScreen = () => {
               }}
             >
               <span>🧾</span>
-              <span>{billCallCooldown > 0 ? `Requested (${billCallCooldown}s)` : 'Pre-print Bill'}</span>
+              <span>
+                {billCallCooldown > 0
+                  ? t('customer.requestedCooldown', { sec: billCallCooldown })
+                  : t('customer.prePrintBillBtn')}
+              </span>
             </button>
           </div>
         </div>

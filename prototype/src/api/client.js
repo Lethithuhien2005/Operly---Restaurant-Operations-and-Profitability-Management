@@ -63,11 +63,21 @@ export async function apiRequest(path, options = {}) {
     }
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: reqHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: reqHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (networkErr) {
+    const rawMsg = networkErr instanceof Error ? networkErr.message : 'Network error';
+    const err = new Error(`Unable to connect to Operly API server (${rawMsg})`);
+    err.status = 0;
+    err.originalMessage = rawMsg;
+    err.cause = networkErr;
+    throw err;
+  }
 
   if (res.status === 401 && auth && retry && tokenStorage.getRefresh()) {
     const newAccess = await tryRefreshToken();
@@ -80,12 +90,20 @@ export async function apiRequest(path, options = {}) {
   const data = contentType.includes('application/json') ? await res.json() : await res.text();
 
   if (!res.ok) {
+    const rawMsg = data && typeof data === 'object' ? data.message : undefined;
+    const messages = Array.isArray(rawMsg)
+      ? rawMsg.map(String)
+      : typeof rawMsg === 'string' && rawMsg.trim()
+      ? [rawMsg]
+      : undefined;
     const message =
-      (data && typeof data === 'object' && (Array.isArray(data.message) ? data.message.join(', ') : data.message)) ||
+      (messages ? messages.join('; ') : undefined) ||
       `Request failed with status ${res.status}`;
     const err = new Error(message);
     err.status = res.status;
     err.data = data;
+    err.messages = messages;
+    err.originalMessage = message;
     throw err;
   }
 
@@ -282,3 +300,26 @@ export const adminApi = {
   getConfig: () => apiRequest('/api/v1/admin/config'),
   updateConfig: (payload) => apiRequest('/api/v1/admin/config', { method: 'PATCH', body: payload }),
 };
+
+// Adapter for TypeScript analytics API modules.
+// Reuses the existing apiRequest authentication and refresh-token flow.
+export async function apiFetch(endpoint, options = {}) {
+  const headers = Object.fromEntries(
+    new Headers(options.headers || {}).entries()
+  );
+
+  let body;
+
+  if (options.body !== undefined && options.body !== null) {
+    body =
+      typeof options.body === 'string'
+        ? JSON.parse(options.body)
+        : options.body;
+  }
+
+  return apiRequest(endpoint, {
+    method: options.method || 'GET',
+    headers,
+    ...(body !== undefined ? { body } : {}),
+  });
+}

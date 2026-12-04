@@ -7,6 +7,7 @@ import { PasswordStrengthMeter, evaluatePassword } from '../components/auth/Pass
 import { TermsModal } from '../components/auth/TermsModal';
 import { useMockStore } from '../store/mockStore';
 import { MockStoreHook } from '../types/store';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface SignUpFormState {
   fullName: string;
@@ -17,6 +18,8 @@ export interface SignUpFormState {
   agreeToTerms: boolean;
 }
 
+type ErrorSpec = string | { apiError: any };
+
 export interface SignUpFormErrors {
   fullName?: string;
   email?: string;
@@ -24,13 +27,14 @@ export interface SignUpFormErrors {
   password?: string;
   confirmPassword?: string;
   agreeToTerms?: string;
-  form?: string;
+  form?: ErrorSpec;
 }
 
 export const SignUpScreen: React.FC = () => {
   const { navigate, registerUser } = useMockStore() as MockStoreHook & {
     registerUser: (payload: any) => Promise<any>;
   };
+  const { t, translateApiError } = useLanguage();
 
   const [formValues, setFormValues] = useState<SignUpFormState>({
     fullName: '',
@@ -46,56 +50,56 @@ export const SignUpScreen: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
-  const [submissionFeedback, setSubmissionFeedback] = useState<string | null>(null);
+  const [submissionUserName, setSubmissionUserName] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validateField = (name: keyof SignUpFormState, value: string | boolean): string | undefined => {
     switch (name) {
       case 'fullName': {
         const str = (value as string).trim();
-        if (!str) return 'Full name is required.';
-        if (str.length < 2) return 'Full name must be at least 2 characters.';
+        if (!str) return 'auth.fullNameRequired';
+        if (str.length < 2) return 'auth.fullNameMin2';
         return undefined;
       }
 
       case 'email': {
         const str = (value as string).trim();
-        if (!str) return 'Email address is required.';
+        if (!str) return 'auth.emailRequired';
         const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         if (!emailRegex.test(str)) {
-          return 'Please enter a valid email format (e.g. name@example.com).';
+          return 'auth.emailInvalid';
         }
         return undefined;
       }
 
       case 'phoneNumber': {
         const str = (value as string).trim();
-        if (!str) return 'Phone number is required.';
+        if (!str) return 'auth.phoneRequired';
         // Match standard Vietnamese & international phone patterns (9 to 15 digits)
         const digitsOnly = str.replace(/[\s\-.()]/g, '');
         const phoneRegex = /^\+?[0-9]{9,15}$/;
         if (!phoneRegex.test(digitsOnly)) {
-          return 'Please enter a valid phone number (at least 9-11 digits).';
+          return 'auth.phoneInvalid';
         }
         return undefined;
       }
 
       case 'password': {
         const str = value as string;
-        if (!str) return 'Password is required.';
-        if (str.length < 8) return 'Password must be at least 8 characters long.';
-        const { score } = evaluatePassword(str);
+        if (!str) return 'auth.passwordRequired';
+        if (str.length < 8) return 'auth.passwordMin8';
+        const { score } = evaluatePassword(str, t);
         if (score < 2) {
-          return 'Password is too weak. Please include letters, numbers, and symbols.';
+          return 'auth.passwordTooWeak';
         }
         return undefined;
       }
 
       case 'confirmPassword': {
         const str = value as string;
-        if (!str) return 'Please confirm your password.';
+        if (!str) return 'auth.confirmPasswordRequired';
         if (str !== formValues.password) {
-          return 'Passwords do not match.';
+          return 'auth.passwordsDoNotMatch';
         }
         return undefined;
       }
@@ -103,7 +107,7 @@ export const SignUpScreen: React.FC = () => {
       case 'agreeToTerms': {
         const checked = Boolean(value);
         if (!checked) {
-          return 'You must accept the Terms and Conditions to proceed.';
+          return 'auth.mustAcceptTerms';
         }
         return undefined;
       }
@@ -137,6 +141,12 @@ export const SignUpScreen: React.FC = () => {
     return newErrors;
   };
 
+  const resolveFormError = (errSpec?: ErrorSpec): string | undefined => {
+    if (!errSpec) return undefined;
+    if (typeof errSpec === 'string') return t(errSpec);
+    return translateApiError(errSpec.apiError);
+  };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     const resolvedValue = type === 'checkbox' ? checked : value;
@@ -146,8 +156,8 @@ export const SignUpScreen: React.FC = () => {
       return updated;
     });
 
-    if (submissionFeedback) {
-      setSubmissionFeedback(null);
+    if (submissionUserName) {
+      setSubmissionUserName(null);
     }
 
     if (touched[name]) {
@@ -163,7 +173,7 @@ export const SignUpScreen: React.FC = () => {
       if (formValues.confirmPassword && formValues.confirmPassword !== value) {
         setErrors((prev) => ({
           ...prev,
-          confirmPassword: 'Passwords do not match.'
+          confirmPassword: 'auth.passwordsDoNotMatch'
         }));
       } else if (formValues.confirmPassword && formValues.confirmPassword === value) {
         setErrors((prev) => ({
@@ -206,9 +216,9 @@ export const SignUpScreen: React.FC = () => {
     if (Object.keys(formErrors).length > 0) {
       setErrors({
         ...formErrors,
-        form: 'Please review and resolve the highlighted errors below.'
+        form: 'auth.reviewHighlightedErrors'
       });
-      setSubmissionFeedback(null);
+      setSubmissionUserName(null);
       return;
     }
 
@@ -223,32 +233,37 @@ export const SignUpScreen: React.FC = () => {
         password: formValues.password,
         confirmPassword: formValues.confirmPassword,
       });
-      setSubmissionFeedback(`Welcome ${data.user.fullName}! Account created and signed in.`);
+      setSubmissionUserName(data.user.fullName);
     } catch (err: any) {
       setErrors({
-        form: err?.message || 'Unable to register account. Please check your details.'
+        form: { apiError: err }
       });
-      setSubmissionFeedback(null);
+      setSubmissionUserName(null);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const resolvedFormError = resolveFormError(errors.form);
+  const submissionFeedback = submissionUserName
+    ? t('auth.welcomeAccountCreated', { name: submissionUserName })
+    : null;
+
   return (
     <AuthLayout
-      title="Create your Operly Account"
-      subtitle="Register for restaurant operations, dining rewards, or management access"
-      badgeText="Staff & Customer Registration"
+      title={t('auth.createAccountTitle')}
+      subtitle={t('auth.createAccountSubtitle')}
+      badgeText={t('auth.staffCustomerRegBadge')}
       onNavigateHome={() => navigate('prototype')}
     >
       <form onSubmit={handleSubmit} noValidate className="auth-form">
         {/* Error Banner */}
-        {errors.form && (
+        {resolvedFormError && (
           <div className="auth-alert-banner is-error" role="alert">
             <AlertCircle size={18} className="auth-alert-icon" />
             <div>
-              <strong>Form validation incomplete</strong>
-              <div style={{ fontSize: '12px', marginTop: '2px' }}>{errors.form}</div>
+              <strong>{t('auth.formValidationIncomplete')}</strong>
+              <div style={{ fontSize: '12px', marginTop: '2px' }}>{resolvedFormError}</div>
             </div>
           </div>
         )}
@@ -258,7 +273,7 @@ export const SignUpScreen: React.FC = () => {
           <div className="auth-alert-banner is-success" role="status">
             <CheckCircle2 size={18} className="auth-alert-icon" />
             <div>
-              <strong>Account Data Validated</strong>
+              <strong>{t('auth.accountDataValidated')}</strong>
               <div style={{ fontSize: '12px', marginTop: '2px' }}>{submissionFeedback}</div>
             </div>
           </div>
@@ -268,16 +283,16 @@ export const SignUpScreen: React.FC = () => {
         <AuthInput
           id="signup-fullname"
           name="fullName"
-          label="Full Name"
+          label={t('auth.fullNameLabel')}
           type="text"
           value={formValues.fullName}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="e.g. Alex Nguyen"
+          placeholder={t('auth.fullNamePlaceholder')}
           required
           autoComplete="name"
           icon={<User size={16} />}
-          error={touched.fullName ? errors.fullName : undefined}
+          error={touched.fullName && errors.fullName ? t(errors.fullName) : undefined}
           disabled={isSubmitting}
         />
 
@@ -285,16 +300,16 @@ export const SignUpScreen: React.FC = () => {
         <AuthInput
           id="signup-email"
           name="email"
-          label="Email Address"
+          label={t('auth.emailLabel')}
           type="email"
           value={formValues.email}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="name@restaurant.com"
+          placeholder={t('auth.emailOrPhonePlaceholder')}
           required
           autoComplete="email"
           icon={<Mail size={16} />}
-          error={touched.email ? errors.email : undefined}
+          error={touched.email && errors.email ? t(errors.email) : undefined}
           disabled={isSubmitting}
         />
 
@@ -302,17 +317,17 @@ export const SignUpScreen: React.FC = () => {
         <AuthInput
           id="signup-phone"
           name="phoneNumber"
-          label="Phone Number"
+          label={t('auth.phoneLabel')}
           type="tel"
           value={formValues.phoneNumber}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="0912 345 678 or +84912345678"
+          placeholder={t('auth.phonePlaceholder')}
           required
           autoComplete="tel"
           icon={<Phone size={16} />}
-          helperText="Used for table reservations and SMS OTP notifications"
-          error={touched.phoneNumber ? errors.phoneNumber : undefined}
+          helperText={t('auth.phoneHelper')}
+          error={touched.phoneNumber && errors.phoneNumber ? t(errors.phoneNumber) : undefined}
           disabled={isSubmitting}
         />
 
@@ -320,19 +335,19 @@ export const SignUpScreen: React.FC = () => {
         <AuthInput
           id="signup-password"
           name="password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           value={formValues.password}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="Create a strong password"
+          placeholder={t('auth.createStrongPasswordPlaceholder')}
           required
           autoComplete="new-password"
           icon={<Lock size={16} />}
           showPasswordToggle
           isPasswordVisible={showPassword}
           onTogglePasswordVisibility={() => setShowPassword((prev) => !prev)}
-          error={touched.password ? errors.password : undefined}
+          error={touched.password && errors.password ? t(errors.password) : undefined}
           disabled={isSubmitting}
         />
 
@@ -343,19 +358,19 @@ export const SignUpScreen: React.FC = () => {
         <AuthInput
           id="signup-confirm-password"
           name="confirmPassword"
-          label="Confirm Password"
+          label={t('auth.confirmPasswordLabel')}
           type="password"
           value={formValues.confirmPassword}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
-          placeholder="Re-enter your password"
+          placeholder={t('auth.confirmPasswordPlaceholder')}
           required
           autoComplete="new-password"
           icon={<Lock size={16} />}
           showPasswordToggle
           isPasswordVisible={showConfirmPassword}
           onTogglePasswordVisibility={() => setShowConfirmPassword((prev) => !prev)}
-          error={touched.confirmPassword ? errors.confirmPassword : undefined}
+          error={touched.confirmPassword && errors.confirmPassword ? t(errors.confirmPassword) : undefined}
           disabled={isSubmitting}
         />
 
@@ -369,18 +384,18 @@ export const SignUpScreen: React.FC = () => {
           disabled={isSubmitting}
           label={
             <span>
-              I agree to the{' '}
+              {t('auth.agreePrefix')}{' '}
               <button
                 type="button"
                 onClick={() => setIsTermsModalOpen(true)}
                 className="auth-inline-link"
               >
-                Terms and Conditions
+                {t('auth.termsAndConditions')}
               </button>{' '}
-              and Privacy Policy.
+              {t('auth.andPrivacyPolicy')}
             </span>
           }
-          error={touched.agreeToTerms ? errors.agreeToTerms : undefined}
+          error={touched.agreeToTerms && errors.agreeToTerms ? t(errors.agreeToTerms) : undefined}
         />
 
         {/* Submit Button */}
@@ -390,18 +405,18 @@ export const SignUpScreen: React.FC = () => {
           disabled={isSubmitting}
         >
           <UserPlus size={18} />
-          <span>{isSubmitting ? 'Creating Account...' : 'Create Account'}</span>
+          <span>{isSubmitting ? t('auth.creatingAccount') : t('auth.createAccountBtn')}</span>
         </button>
 
         {/* Switch to Login */}
         <div className="auth-switch-prompt">
-          <span>Already have an Operly account?</span>{' '}
+          <span>{t('auth.alreadyHaveAccount')}</span>{' '}
           <button
             type="button"
             onClick={() => navigate('login')}
             className="auth-switch-link"
           >
-            Sign In
+            {t('auth.signIn')}
           </button>
         </div>
       </form>

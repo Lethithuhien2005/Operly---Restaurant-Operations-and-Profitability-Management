@@ -12,7 +12,13 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     configService: ConfigService,
     private readonly usersService: UsersService,
   ) {
-    const secret = configService.get<string>('JWT_ACCESS_SECRET') || 'default_jwt_access_secret';
+    const secret = configService.get<string>('JWT_ACCESS_SECRET')?.trim();
+    if (!secret) {
+      throw new Error(
+        'Missing required JWT configuration: JWT_ACCESS_SECRET must be a non-empty string.',
+      );
+    }
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,

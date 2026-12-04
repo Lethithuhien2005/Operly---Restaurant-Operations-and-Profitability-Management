@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useMockStore } from '../../store/mockStore';
+import { useLanguage } from '../../context/LanguageContext';
 import { ManagerEmptyState } from './ManagerEmptyState';
 
 export const ManagerApprovalsQueue = () => {
@@ -10,6 +11,14 @@ export const ManagerApprovalsQueue = () => {
     openApprovalDrawer,
     addSimulatedUrgentApproval
   } = useMockStore();
+  const {
+    t,
+    formatCurrency,
+    translateEnum,
+    translateRole,
+    translateAreaOrFloor,
+    translateBackendText
+  } = useLanguage();
 
   const [activeFilterTab, setActiveFilterTab] = useState('pending'); // 'pending' | 'processed' | 'all'
   const [selectedCategory, setSelectedCategory] = useState('ALL'); // 'ALL' | 'Billing' | 'Inventory' | 'Policy' | 'Staffing'
@@ -34,25 +43,25 @@ export const ManagerApprovalsQueue = () => {
       case 'Critical':
         return (
           <span style={{ backgroundColor: '#fee2e2', color: '#991b1b', border: '1px solid #fca5a5', padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <span className="pulse-indicator" /> CRITICAL
+            <span className="pulse-indicator" /> {t('managerPortal.urgencyCritical')}
           </span>
         );
       case 'High':
         return (
           <span style={{ backgroundColor: '#ffedd5', color: '#9a3412', border: '1px solid #fed7aa', padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 800 }}>
-            HIGH PRIORITY
+            {t('managerPortal.urgencyHighPriority')}
           </span>
         );
       case 'Medium':
         return (
           <span style={{ backgroundColor: '#fef9c3', color: '#854d0e', border: '1px solid #fef08a', padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 700 }}>
-            MEDIUM
+            {t('managerPortal.urgencyMedium')}
           </span>
         );
       default:
         return (
           <span style={{ backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 700 }}>
-            STANDARD
+            {t('managerPortal.urgencyStandard')}
           </span>
         );
     }
@@ -65,7 +74,7 @@ export const ManagerApprovalsQueue = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
-              URGENT APPROVALS & DECISION QUEUE
+              {t('managerPortal.approvalsQueueTitle')}
             </h3>
             {pendingItems.length > 0 && (
               <span
@@ -78,12 +87,12 @@ export const ManagerApprovalsQueue = () => {
                   borderRadius: '12px'
                 }}
               >
-                {pendingItems.length} ACTION REQUIRED
+                {t('managerPortal.actionRequiredBadge', { count: pendingItems.length })}
               </span>
             )}
           </div>
           <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-            Manage void requests, discount overrides, emergency requisitions, and shift swaps
+            {t('managerPortal.approvalsQueueSub')}
           </p>
         </div>
 
@@ -103,9 +112,9 @@ export const ManagerApprovalsQueue = () => {
             gap: '6px',
             cursor: 'pointer'
           }}
-          title="Simulate an incoming urgent request from POS or Kitchen to evaluate approval workflows"
+          title={t('managerPortal.simIncomingTitle')}
         >
-          <span>⚡ Simulate Incoming Request</span>
+          <span>⚡ {t('managerPortal.simIncomingBtn')}</span>
         </button>
       </div>
 
@@ -129,7 +138,7 @@ export const ManagerApprovalsQueue = () => {
               borderColor: activeFilterTab === 'pending' ? '#0f766e' : '#cbd5e1'
             }}
           >
-            <span>⏳ Pending Approvals</span>
+            <span>⏳ {t('managerPortal.tabPendingApprovals')}</span>
             <span
               style={{
                 backgroundColor: activeFilterTab === 'pending' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
@@ -160,7 +169,7 @@ export const ManagerApprovalsQueue = () => {
               borderColor: activeFilterTab === 'processed' ? '#0f766e' : '#cbd5e1'
             }}
           >
-            <span>🕒 Recently Processed</span>
+            <span>🕒 {t('managerPortal.tabRecentlyProcessed')}</span>
             <span
               style={{
                 backgroundColor: activeFilterTab === 'processed' ? 'rgba(255,255,255,0.25)' : '#e2e8f0',
@@ -188,7 +197,7 @@ export const ManagerApprovalsQueue = () => {
               borderColor: activeFilterTab === 'all' ? '#0f766e' : '#cbd5e1'
             }}
           >
-            All Requests ({managerApprovals.length})
+            {t('managerPortal.tabAllRequests', { count: managerApprovals.length })}
           </button>
         </div>
 
@@ -209,7 +218,7 @@ export const ManagerApprovalsQueue = () => {
                 borderColor: selectedCategory === cat ? '#0284c7' : '#e2e8f0'
               }}
             >
-              {cat === 'ALL' ? 'All Categories' : cat}
+              {cat === 'ALL' ? t('managerPortal.allCategoriesBtn') : translateEnum('approvalCategory', cat)}
             </button>
           ))}
         </div>
@@ -221,15 +230,15 @@ export const ManagerApprovalsQueue = () => {
           icon={activeFilterTab === 'pending' ? '🎉' : '📂'}
           title={
             activeFilterTab === 'pending'
-              ? 'All Clear! No Pending Approvals'
-              : 'No Requests Found'
+              ? t('managerPortal.emptyApprovalsPendingTitle')
+              : t('managerPortal.emptyApprovalsNoneTitle')
           }
           description={
             activeFilterTab === 'pending'
-              ? 'All staff requisitions, void requests, and policy exceptions have been resolved for this shift.'
-              : 'Try selecting a different category filter or click "Simulate Incoming Request" to test.'
+              ? t('managerPortal.emptyApprovalsPendingDesc')
+              : t('managerPortal.emptyApprovalsNoneDesc')
           }
-          actionLabel={activeFilterTab === 'pending' ? 'Simulate Sample Request' : undefined}
+          actionLabel={activeFilterTab === 'pending' ? t('managerPortal.simulateSampleBtn') : undefined}
           onAction={activeFilterTab === 'pending' ? addSimulatedUrgentApproval : undefined}
         />
       ) : (
@@ -237,7 +246,6 @@ export const ManagerApprovalsQueue = () => {
           {displayItems.map((item) => {
             const isPending = item.status === 'Pending';
             const isApproved = item.status === 'Approved';
-            const isRejected = item.status === 'Rejected';
 
             return (
               <div
@@ -262,13 +270,13 @@ export const ManagerApprovalsQueue = () => {
                       {item.id}
                     </span>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#0284c7', backgroundColor: '#e0f2fe', padding: '2px 8px', borderRadius: '4px' }}>
-                      {item.type}
+                      {translateEnum('approvalType', item.type)}
                     </span>
                     {renderUrgencyTag(item.urgency)}
                   </div>
 
                   <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>👤 <strong>{item.requester}</strong> ({item.requesterRole})</span>
+                    <span>👤 <strong>{item.requester}</strong> ({translateRole(item.requesterRole)})</span>
                     <span>•</span>
                     <span>🕒 {item.timestamp}</span>
                   </div>
@@ -278,24 +286,24 @@ export const ManagerApprovalsQueue = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
                   <div style={{ flex: 1, minWidth: '260px' }}>
                     <h4 style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginBottom: '4px' }}>
-                      {item.title}
+                      {translateBackendText(item.title)}
                     </h4>
                     <p style={{ fontSize: '12px', color: '#475569', lineHeight: 1.4 }}>
-                      <strong>Reason:</strong> {item.reason}
+                      <strong>{t('managerPortal.reasonPrefix')}</strong> {translateBackendText(item.reason)}
                     </p>
                     <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                      {item.table && <span>Location: <strong>{item.table}</strong> • </span>}
-                      {item.supplier && <span>Supplier: <strong>{item.supplier}</strong> • </span>}
-                      {item.targetShift && <span>Target Shift: <strong>{item.targetShift}</strong> • </span>}
-                      <span>{item.details}</span>
+                      {item.table && <span>{t('managerPortal.locationPrefix')} <strong>{translateAreaOrFloor(item.table)}</strong> • </span>}
+                      {item.supplier && <span>{t('managerPortal.supplierPrefix')} <strong>{item.supplier}</strong> • </span>}
+                      {item.targetShift && <span>{t('managerPortal.targetShiftPrefix')} <strong>{translateEnum('shift', item.targetShift)}</strong> • </span>}
+                      <span>{translateBackendText(item.details)}</span>
                     </div>
                   </div>
 
                   {item.amount !== null && (
                     <div style={{ textAlign: 'right', minWidth: '130px' }}>
-                      <span style={{ fontSize: '10px', color: '#64748b', display: 'block' }}>FINANCIAL IMPACT</span>
+                      <span style={{ fontSize: '10px', color: '#64748b', display: 'block' }}>{t('managerPortal.financialImpactCaps')}</span>
                       <span style={{ fontSize: '16px', fontWeight: 900, color: '#0f766e' }}>
-                        {item.amount.toLocaleString()} VND
+                        {formatCurrency(item.amount)}
                       </span>
                     </div>
                   )}
@@ -306,7 +314,7 @@ export const ManagerApprovalsQueue = () => {
                   {isPending ? (
                     <>
                       <div style={{ fontSize: '11px', color: '#eab308', display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}>
-                        <span>⚡ Requires Duty Manager authorization to proceed</span>
+                        <span>⚡ {t('managerPortal.requiresManagerAuth')}</span>
                       </div>
 
                       {/* Quick Action Buttons (Optimistic UI) */}
@@ -324,7 +332,7 @@ export const ManagerApprovalsQueue = () => {
                             cursor: 'pointer'
                           }}
                         >
-                          🔍 View Details
+                          🔍 {t('managerPortal.viewDetailsBtn')}
                         </button>
 
                         <button
@@ -340,7 +348,7 @@ export const ManagerApprovalsQueue = () => {
                             cursor: 'pointer'
                           }}
                         >
-                          ✕ Reject
+                          ✕ {t('managerPortal.rejectBtn')}
                         </button>
 
                         <button
@@ -357,7 +365,7 @@ export const ManagerApprovalsQueue = () => {
                             boxShadow: '0 2px 4px rgba(15,118,110,0.2)'
                           }}
                         >
-                          ✓ Quick Approve
+                          ✓ {t('managerPortal.quickApproveBtn')}
                         </button>
                       </div>
                     </>
@@ -376,10 +384,14 @@ export const ManagerApprovalsQueue = () => {
                             fontWeight: 800
                           }}
                         >
-                          {isApproved ? '✓ APPROVED' : '✕ REJECTED'}
+                          {isApproved ? `✓ ${t('managerPortal.badgeApprovedUpper')}` : `✕ ${t('managerPortal.badgeRejectedUpper')}`}
                         </span>
                         <span style={{ fontSize: '11px', color: '#64748b' }}>
-                          At {item.processedAt} by {item.processedBy} • Note: "<em>{item.notes}</em>"
+                          {t('managerPortal.processedLine', {
+                            time: item.processedAt,
+                            by: item.processedBy ? translateBackendText(item.processedBy) : t('managerPortal.dutyManagerFallback'),
+                          })}{' '}
+                          "<em>{item.notes ? translateBackendText(item.notes) : t('managerPortal.noSupplementaryNotes')}</em>"
                         </span>
                       </div>
 
@@ -396,7 +408,7 @@ export const ManagerApprovalsQueue = () => {
                           cursor: 'pointer'
                         }}
                       >
-                        Inspect Audit File
+                        {t('managerPortal.inspectAuditBtn')}
                       </button>
                     </>
                   )}

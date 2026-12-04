@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { MOCK_MEMBERS, MOCK_COUPONS } from '../../mock/data';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierSettlementPanel
@@ -18,10 +19,11 @@ export const CashierSettlementPanel = ({
   onProceedPayment,
   onRequestDiscountOverride
 }) => {
+  const { t, formatCurrency, translateEnum, translateBackendText } = useLanguage();
   const [phoneInput, setPhoneInput] = useState('');
   const [couponInput, setCouponInput] = useState('');
-  const [memberError, setMemberError] = useState('');
-  const [couponError, setCouponError] = useState('');
+  const [memberErrorKey, setMemberErrorKey] = useState('');
+  const [couponErrorKey, setCouponErrorKey] = useState('');
 
   // Discount calculations enforcing PRD Rule 7 (max 40% cumulative cap)
   const memberDiscountPct = memberProfile ? memberProfile.tierDiscountPct : 0;
@@ -38,9 +40,9 @@ export const CashierSettlementPanel = ({
 
   const handleVerifyPhone = (phoneToTest) => {
     const target = (phoneToTest || phoneInput).trim();
-    setMemberError('');
+    setMemberErrorKey('');
     if (!target) {
-      setMemberError('Please enter a phone number.');
+      setMemberErrorKey('cashier.enterPhoneErr');
       return;
     }
     const found = MOCK_MEMBERS[target];
@@ -49,15 +51,15 @@ export const CashierSettlementPanel = ({
       setPhoneInput(target);
     } else {
       setMemberProfile(null);
-      setMemberError('Member not found. Check number or register guest.');
+      setMemberErrorKey('cashier.memberNotFoundErr');
     }
   };
 
   const handleApplyCoupon = (codeToTest) => {
     const target = (codeToTest || couponInput).trim().toUpperCase();
-    setCouponError('');
+    setCouponErrorKey('');
     if (!target) {
-      setCouponError('Please enter a coupon code.');
+      setCouponErrorKey('cashier.enterCouponErr');
       return;
     }
     const found = MOCK_COUPONS[target];
@@ -66,7 +68,7 @@ export const CashierSettlementPanel = ({
       setCouponInput(target);
     } else {
       setAppliedCoupon(null);
-      setCouponError('Invalid promo code or expired.');
+      setCouponErrorKey('cashier.invalidCouponErr');
     }
   };
 
@@ -81,7 +83,7 @@ export const CashierSettlementPanel = ({
         }}
       >
         <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em' }}>
-          SETTLEMENT & DISCOUNTS
+          {t('cashier.settlementDiscountsHeader')}
         </span>
       </div>
 
@@ -97,7 +99,7 @@ export const CashierSettlementPanel = ({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '12px', fontWeight: 800, color: '#1e293b' }}>
-              👤 LOYALTY MEMBER (FR-011)
+              👤 {t('cashier.loyaltyMemberTitle')}
             </span>
             {memberProfile && (
               <button
@@ -107,7 +109,7 @@ export const CashierSettlementPanel = ({
                 }}
                 style={{ fontSize: '11px', color: '#ef4444', fontWeight: 700 }}
               >
-                ✕ Remove
+                ✕ {t('cashier.removeBtn')}
               </button>
             )}
           </div>
@@ -117,7 +119,7 @@ export const CashierSettlementPanel = ({
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input
                   type="text"
-                  placeholder="Enter phone (e.g. 0912345678)"
+                  placeholder={t('cashier.enterPhonePlaceholder')}
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleVerifyPhone()}
@@ -141,19 +143,19 @@ export const CashierSettlementPanel = ({
                     fontWeight: 700
                   }}
                 >
-                  Verify
+                  {t('cashier.verifyBtn')}
                 </button>
               </div>
 
-              {memberError && (
+              {memberErrorKey && (
                 <div style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px' }}>
-                  {memberError}
+                  {t(memberErrorKey)}
                 </div>
               )}
 
               {/* Quick sample member pills */}
               <div style={{ display: 'flex', gap: '4px', marginTop: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '10px', color: '#64748b', alignSelf: 'center' }}>Quick:</span>
+                <span style={{ fontSize: '10px', color: '#64748b', alignSelf: 'center' }}>{t('cashier.quickLabel')}</span>
                 {Object.values(MOCK_MEMBERS).map((m) => (
                   <button
                     key={m.phone}
@@ -167,7 +169,7 @@ export const CashierSettlementPanel = ({
                       fontWeight: 600
                     }}
                   >
-                    {m.name.split(' ')[0]} ({m.tier})
+                    {m.name.split(' ')[0]} ({translateEnum('tier', m.tier)})
                   </button>
                 ))}
               </div>
@@ -190,7 +192,7 @@ export const CashierSettlementPanel = ({
                   {memberProfile.name}
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  {memberProfile.phone} • Points: <strong>{memberProfile.pointsBalance}</strong>
+                  {memberProfile.phone} • {t('cashier.pointsLabel')} <strong>{memberProfile.pointsBalance}</strong>
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -204,7 +206,7 @@ export const CashierSettlementPanel = ({
                     fontWeight: 800
                   }}
                 >
-                  {memberProfile.tier} ({memberProfile.tierDiscountPct}%)
+                  {translateEnum('tier', memberProfile.tier)} ({memberProfile.tierDiscountPct}%)
                 </span>
               </div>
             </div>
@@ -222,7 +224,7 @@ export const CashierSettlementPanel = ({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '12px', fontWeight: 800, color: '#1e293b' }}>
-              🏷️ PROMO COUPON (FR-008)
+              🏷️ {t('cashier.promoCouponTitle')}
             </span>
             {appliedCoupon && (
               <button
@@ -232,7 +234,7 @@ export const CashierSettlementPanel = ({
                 }}
                 style={{ fontSize: '11px', color: '#ef4444', fontWeight: 700 }}
               >
-                ✕ Remove
+                ✕ {t('cashier.removeBtn')}
               </button>
             )}
           </div>
@@ -242,7 +244,7 @@ export const CashierSettlementPanel = ({
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input
                   type="text"
-                  placeholder="Code (e.g. HAPPYHOUR)"
+                  placeholder={t('cashier.codePlaceholder')}
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleApplyCoupon()}
@@ -267,19 +269,19 @@ export const CashierSettlementPanel = ({
                     fontWeight: 700
                   }}
                 >
-                  Apply
+                  {t('cashier.applyBtn')}
                 </button>
               </div>
 
-              {couponError && (
+              {couponErrorKey && (
                 <div style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px' }}>
-                  {couponError}
+                  {t(couponErrorKey)}
                 </div>
               )}
 
               {/* Quick sample promo pills */}
               <div style={{ display: 'flex', gap: '4px', marginTop: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '10px', color: '#64748b', alignSelf: 'center' }}>Vouchers:</span>
+                <span style={{ fontSize: '10px', color: '#64748b', alignSelf: 'center' }}>{t('cashier.vouchersLabel')}</span>
                 {Object.keys(MOCK_COUPONS).map((code) => (
                   <button
                     key={code}
@@ -316,7 +318,7 @@ export const CashierSettlementPanel = ({
                   {appliedCoupon.code} (-{appliedCoupon.discountPct}%)
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  {appliedCoupon.description}
+                  {appliedCoupon.description ? translateBackendText(appliedCoupon.description) : ''}
                 </div>
               </div>
             </div>
@@ -336,12 +338,13 @@ export const CashierSettlementPanel = ({
             }}
           >
             <div style={{ fontWeight: 800, marginBottom: '2px' }}>
-              🛡️ PRD Rule 7 Cap Enforced: 40% Maximum
+              🛡️ {t('cashier.capWarningTitle')}
             </div>
             <div>
-              Combined discount is <strong>{rawTotalDiscountPct}%</strong> ({memberProfile?.tier}{' '}
-              {memberDiscountPct}% + {appliedCoupon?.code} {couponDiscountPct}%), capped to{' '}
-              <strong>40%</strong>.
+              {t('cashier.capWarningDesc', {
+                rawPct: rawTotalDiscountPct,
+                summary: `${translateEnum('tier', memberProfile?.tier)} ${memberDiscountPct}% + ${appliedCoupon?.code} ${couponDiscountPct}%`,
+              })}
             </div>
             {onRequestDiscountOverride && (
               <button
@@ -359,7 +362,7 @@ export const CashierSettlementPanel = ({
                   fontSize: '11px'
                 }}
               >
-                Request Manager Override to release &gt;40% discount →
+                {t('cashier.requestManagerOverrideLink')}
               </button>
             )}
           </div>
@@ -378,21 +381,26 @@ export const CashierSettlementPanel = ({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#64748b' }}>
-            <span>Bill Subtotal:</span>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{subtotal.toLocaleString()} VND</span>
+            <span>{t('cashier.billSubtotalColon')}</span>
+            <span style={{ fontWeight: 600, color: '#0f172a' }}>{formatCurrency(subtotal)}</span>
           </div>
 
           {memberProfile && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#0f766e' }}>
-              <span>Loyalty Discount ({memberProfile.tier} - {memberDiscountPct}%):</span>
-              <span>-{Math.round((subtotal * memberDiscountPct) / 100).toLocaleString()} VND</span>
+              <span>
+                {t('cashier.loyaltyDiscountLine', {
+                  tier: translateEnum('tier', memberProfile.tier),
+                  pct: memberDiscountPct,
+                })}
+              </span>
+              <span>-{formatCurrency(Math.round((subtotal * memberDiscountPct) / 100))}</span>
             </div>
           )}
 
           {appliedCoupon && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#0369a1' }}>
-              <span>Promo Voucher ({appliedCoupon.code} - {couponDiscountPct}%):</span>
-              <span>-{Math.round((subtotal * couponDiscountPct) / 100).toLocaleString()} VND</span>
+              <span>{t('cashier.promoVoucherLine', { code: appliedCoupon.code, pct: couponDiscountPct })}</span>
+              <span>-{formatCurrency(Math.round((subtotal * couponDiscountPct) / 100))}</span>
             </div>
           )}
 
@@ -408,8 +416,8 @@ export const CashierSettlementPanel = ({
                 borderTop: '1px dashed #e2e8f0'
               }}
             >
-              <span>Total Savings ({effectiveDiscountPct}%):</span>
-              <span>-{totalDiscountAmount.toLocaleString()} VND</span>
+              <span>{t('cashier.totalSavingsLine', { pct: effectiveDiscountPct })}</span>
+              <span>-{formatCurrency(totalDiscountAmount)}</span>
             </div>
           )}
 
@@ -421,8 +429,8 @@ export const CashierSettlementPanel = ({
               color: '#94a3b8'
             }}
           >
-            <span>Tax (VAT 8% Included):</span>
-            <span>✓ Included</span>
+            <span>{t('cashier.taxVatIncludedLabel')}</span>
+            <span>✓ {t('cashier.includedCheck')}</span>
           </div>
 
           {/* Large Total Payable */}
@@ -438,12 +446,12 @@ export const CashierSettlementPanel = ({
           >
             <div>
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748b', letterSpacing: '0.04em' }}>
-                TOTAL PAYABLE
+                {t('cashier.totalPayableCaps')}
               </div>
-              <div style={{ fontSize: '10px', color: '#94a3b8' }}>(Cash rounded to nearest 1k)</div>
+              <div style={{ fontSize: '10px', color: '#94a3b8' }}>{t('cashier.cashRoundingNote')}</div>
             </div>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#0f766e' }}>
-              {roundedPayable.toLocaleString()} <span style={{ fontSize: '13px' }}>VND</span>
+              {formatCurrency(roundedPayable)}
             </div>
           </div>
         </div>
@@ -464,10 +472,10 @@ export const CashierSettlementPanel = ({
             }}
           >
             {hasUnservedCooking
-              ? '⛔ BLOCKED: FOOD IS COOKING'
+              ? `⛔ ${t('cashier.btnBlockedFoodCooking')}`
               : subtotal === 0
-              ? 'NO ITEMS TO SETTLE'
-              : '💳 PROCEED TO PAYMENT'}
+              ? t('cashier.btnNoItemsToSettle')
+              : `💳 ${t('cashier.btnProceedToPayment')}`}
           </button>
 
           {/* Quick Payment Channel Badges */}
@@ -481,13 +489,13 @@ export const CashierSettlementPanel = ({
               color: '#64748b'
             }}
           >
-            <span>💵 Cash</span>
+            <span>💵 {t('cashier.channelCash')}</span>
             <span>•</span>
-            <span>💳 Card</span>
+            <span>💳 {t('cashier.channelCard')}</span>
             <span>•</span>
-            <span>📱 VietQR</span>
+            <span>📱 {t('cashier.channelVietQr')}</span>
             <span>•</span>
-            <span>👛 e-Wallet</span>
+            <span>👛 {t('cashier.channelWallet')}</span>
           </div>
         </div>
       </div>

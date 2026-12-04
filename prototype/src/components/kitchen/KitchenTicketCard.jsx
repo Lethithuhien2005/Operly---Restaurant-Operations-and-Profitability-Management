@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, AlertTriangle, FastForward, CheckCheck } from 'lucide-react';
 import { KitchenTicketItem } from './KitchenTicketItem';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenTicketCard = ({
   ticket,
@@ -9,6 +10,7 @@ export const KitchenTicketCard = ({
   onOpenSpoilage,
   onBumpAllTicketItems
 }) => {
+  const { t, translateAreaOrFloor } = useLanguage();
   const isCritical = ticket.elapsedMinutes >= 15;
   const isWarning = ticket.elapsedMinutes >= 10 && !isCritical;
 
@@ -17,6 +19,13 @@ export const KitchenTicketCard = ({
   const allReadyOrServed = ticket.items.every(
     (i) => i.status === 'Ready' || i.status === 'Served' || i.status === 'Spoiled'
   );
+
+  const priorityLabel =
+    ticket.priority === 'VIP'
+      ? t('kitchen.priorityVip')
+      : ticket.priority === 'Rush'
+      ? t('kitchen.priorityRush')
+      : t('kitchen.priorityDineIn');
 
   return (
     <div
@@ -54,7 +63,7 @@ export const KitchenTicketCard = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '16px', fontWeight: 900, color: '#f8fafc', letterSpacing: '0.02em' }}>
-              TICKET #{ticket.ticketId}
+              {t('kitchen.ticketHeader', { id: ticket.ticketId })}
             </span>
             <span
               style={{
@@ -66,7 +75,7 @@ export const KitchenTicketCard = ({
                 fontWeight: 800
               }}
             >
-              {ticket.tableId}
+              {translateAreaOrFloor(ticket.tableId)}
             </span>
 
             {/* Priority Tag */}
@@ -87,13 +96,13 @@ export const KitchenTicketCard = ({
                   textTransform: 'uppercase'
                 }}
               >
-                {ticket.priority}
+                {priorityLabel}
               </span>
             )}
           </div>
 
           <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-            Order {ticket.orderId} • Placed {ticket.placedAt}
+            {t('kitchen.orderPlacedSub', { orderId: ticket.orderId, time: ticket.placedAt })}
           </div>
         </div>
 
@@ -116,10 +125,10 @@ export const KitchenTicketCard = ({
           }}
           title={
             isCritical
-              ? 'Critical Delay (> 15 minutes waiting)'
+              ? t('kitchen.timerCriticalTitle')
               : isWarning
-              ? 'Warning (> 10 minutes waiting)'
-              : 'Normal elapsed prep time'
+              ? t('kitchen.timerWarningTitle')
+              : t('kitchen.timerNormalTitle')
           }
         >
           {isCritical ? (
@@ -127,9 +136,9 @@ export const KitchenTicketCard = ({
           ) : (
             <Clock size={13} color={isWarning ? '#ffffff' : '#94a3b8'} />
           )}
-          <span>{ticket.elapsedMinutes}m</span>
-          {isCritical && <span>(CRITICAL)</span>}
-          {isWarning && <span>(WARNING)</span>}
+          <span>{t('kitchen.elapsedMinutesShort', { min: ticket.elapsedMinutes })}</span>
+          {isCritical && <span>{t('kitchen.criticalTag')}</span>}
+          {isWarning && <span>{t('kitchen.warningTag')}</span>}
         </div>
       </div>
 
@@ -146,7 +155,10 @@ export const KitchenTicketCard = ({
         }}
       >
         <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-          {ticket.items.length} {ticket.items.length === 1 ? 'item' : 'items'}
+          {t('cashier.itemCountLine', {
+            count: ticket.items.length,
+            unit: ticket.items.length === 1 ? t('cashier.itemSingularLower') : t('cashier.itemPluralLower'),
+          })}
         </span>
 
         <div style={{ display: 'flex', gap: '6px' }}>
@@ -166,10 +178,10 @@ export const KitchenTicketCard = ({
                 fontWeight: 700,
                 cursor: 'pointer'
               }}
-              title="Start cooking all pending items on this ticket"
+              title={t('kitchen.startAllTitle')}
             >
               <FastForward size={12} />
-              <span>Start All</span>
+              <span>{t('kitchen.startAllBtn')}</span>
             </button>
           )}
 
@@ -189,10 +201,10 @@ export const KitchenTicketCard = ({
                 fontWeight: 700,
                 cursor: 'pointer'
               }}
-              title="Bump all cooking items to Ready for waiter pickup"
+              title={t('kitchen.bumpAllTitle')}
             >
               <CheckCheck size={12} />
-              <span>Bump All</span>
+              <span>{t('kitchen.bumpAllBtn')}</span>
             </button>
           )}
 
@@ -208,7 +220,7 @@ export const KitchenTicketCard = ({
               }}
             >
               <span>✓</span>
-              <span>All Ready at Pass</span>
+              <span>{t('kitchen.allReadyAtPass')}</span>
             </span>
           )}
         </div>

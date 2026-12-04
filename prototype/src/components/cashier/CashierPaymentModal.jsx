@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * CashierPaymentModal
@@ -8,16 +9,19 @@ import React, { useState, useEffect } from 'react';
  * 3. VietQR / VNPAY (QR display, simulated webhook polling)
  * 4. e-Wallet (MoMo, ZaloPay, ShopeePay)
  */
-export const CashierPaymentModal = ({
-  isOpen,
+export const CashierPaymentModal = (props) => {
+  if (!props.isOpen) return null;
+  return <CashierPaymentModalContent {...props} />;
+};
+
+const CashierPaymentModalContent = ({
   onClose,
   totalPayable = 0,
   tableName = 'Table 08',
   orderId = 'ORD-1045',
   onConfirmPayment
 }) => {
-  if (!isOpen) return null;
-
+  const { t, language, formatCurrency, translateAreaOrFloor } = useLanguage();
   const [activeTab, setActiveTab] = useState('cash'); // 'cash' | 'card' | 'vietqr' | 'wallet'
 
   // Cash state
@@ -41,14 +45,14 @@ export const CashierPaymentModal = ({
 
   // Quick cash buttons
   const cashPresets = [
-    { label: 'Exact', amount: totalPayable },
+    { label: t('cashier.exactPreset'), amount: totalPayable },
     { label: '+50k', amount: totalPayable + 50000 },
     { label: '+100k', amount: totalPayable + 100000 },
     { label: '+200k', amount: totalPayable + 200000 },
     { label: '+500k', amount: totalPayable + 500000 },
-    { label: '500,000 VND', amount: 500000 },
-    { label: '1,000,000 VND', amount: 1000000 },
-    { label: '2,000,000 VND', amount: 2000000 }
+    { label: formatCurrency(500000), amount: 500000 },
+    { label: formatCurrency(1000000), amount: 1000000 },
+    { label: formatCurrency(2000000), amount: 2000000 }
   ];
 
   const handleSimulateCard = () => {
@@ -135,13 +139,13 @@ export const CashierPaymentModal = ({
             alignItems: 'center'
           }}
         >
-          <div>
+        <div>
             <div style={{ fontSize: '16px', fontWeight: 900 }}>
-              SELECT PAYMENT METHOD — {tableName}
+              {t('cashier.selectPaymentMethodTitle', { table: translateAreaOrFloor(tableName) })}
             </div>
             <div style={{ fontSize: '12px', opacity: 0.9 }}>
-              Order #{orderId} • Total Due:{' '}
-              <strong style={{ color: '#a7f3d0' }}>{totalPayable.toLocaleString()} VND</strong>
+              {t('cashier.orderTotalDueSub', { orderId })}{' '}
+              <strong style={{ color: '#a7f3d0' }}>{formatCurrency(totalPayable)}</strong>
             </div>
           </div>
 
@@ -170,10 +174,10 @@ export const CashierPaymentModal = ({
           }}
         >
           {[
-            { id: 'cash', label: '💵 Cash', icon: '💵' },
-            { id: 'card', label: '💳 Card / POS', icon: '💳' },
-            { id: 'vietqr', label: '📱 VietQR / VNPay', icon: '📱' },
-            { id: 'wallet', label: '👛 e-Wallet', icon: '👛' }
+            { id: 'cash', label: `💵 ${t('cashier.tabCash')}`, icon: '💵' },
+            { id: 'card', label: `💳 ${t('cashier.tabCard')}`, icon: '💳' },
+            { id: 'vietqr', label: `📱 ${t('cashier.tabVietQr')}`, icon: '📱' },
+            { id: 'wallet', label: `👛 ${t('cashier.tabWallet')}`, icon: '👛' }
           ].map((tab) => {
             const isSelected = activeTab === tab.id;
             return (
@@ -215,19 +219,19 @@ export const CashierPaymentModal = ({
               >
                 <div>
                   <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>
-                    NET PAYABLE AMOUNT
+                    {t('cashier.netPayableAmountLabel')}
                   </div>
                   <div style={{ fontSize: '20px', fontWeight: 900, color: '#0f172a' }}>
-                    {totalPayable.toLocaleString()} VND
+                    {formatCurrency(totalPayable)}
                   </div>
                 </div>
 
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 700 }}>
-                    ROUNDING POLICY
+                    {t('cashier.roundingPolicyLabel')}
                   </div>
                   <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e' }}>
-                    Rounded to nearest 1,000 VND
+                    {t('cashier.roundingPolicyValue')}
                   </div>
                 </div>
               </div>
@@ -235,7 +239,7 @@ export const CashierPaymentModal = ({
               {/* Cash Received Input */}
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-                  CASH RECEIVED FROM CUSTOMER:
+                  {t('cashier.cashReceivedLabel')}
                 </label>
                 <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
                   <input
@@ -261,7 +265,7 @@ export const CashierPaymentModal = ({
                       fontSize: '14px'
                     }}
                   >
-                    VND
+                    {language === 'vi' ? 'VNĐ' : 'VND'}
                   </span>
                 </div>
               </div>
@@ -269,7 +273,7 @@ export const CashierPaymentModal = ({
               {/* Quick Cash Presets */}
               <div>
                 <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', marginBottom: '6px' }}>
-                  QUICK CASH BILL SUGGESTIONS:
+                  {t('cashier.quickCashSuggestions')}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
                   {cashPresets.map((preset, idx) => (
@@ -313,12 +317,12 @@ export const CashierPaymentModal = ({
                       color: remainingCash > 0 ? '#991b1b' : '#166534'
                     }}
                   >
-                    {remainingCash > 0 ? '⚠️ INSUFFICIENT CASH RECEIVED:' : '💵 CHANGE DUE TO CUSTOMER:'}
+                    {remainingCash > 0 ? `⚠️ ${t('cashier.insufficientCashTitle')}` : `💵 ${t('cashier.changeDueTitle')}`}
                   </div>
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
                     {remainingCash > 0
-                      ? 'Please request additional cash from the customer.'
-                      : 'Hand over exact change before printing final receipt.'}
+                      ? t('cashier.insufficientCashDesc')
+                      : t('cashier.changeDueDesc')}
                   </div>
                 </div>
 
@@ -330,8 +334,8 @@ export const CashierPaymentModal = ({
                   }}
                 >
                   {remainingCash > 0
-                    ? `-${remainingCash.toLocaleString()} VND`
-                    : `${changeDue.toLocaleString()} VND`}
+                    ? `-${formatCurrency(remainingCash)}`
+                    : formatCurrency(changeDue)}
                 </div>
               </div>
             </div>
@@ -349,7 +353,7 @@ export const CashierPaymentModal = ({
                 }}
               >
                 <div style={{ fontSize: '11px', fontWeight: 800, color: '#64748b' }}>
-                  PAX A920 SMART POS TERMINAL
+                  {t('cashier.paxTerminalLabel')}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
                   <span
@@ -361,7 +365,7 @@ export const CashierPaymentModal = ({
                     }}
                   />
                   <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f766e' }}>
-                    Terminal Online (IP: 192.168.1.120:8080)
+                    {t('cashier.terminalOnlineStatus')}
                   </span>
                 </div>
               </div>
@@ -369,25 +373,30 @@ export const CashierPaymentModal = ({
               {/* Card Type Selector */}
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-                  CARD SCHEME:
+                  {t('cashier.cardSchemeLabel')}
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginTop: '6px' }}>
-                  {['Visa', 'Mastercard', 'JCB', 'Napas ATM'].map((scheme) => (
+                  {[
+                    { id: 'Visa', label: 'Visa' },
+                    { id: 'Mastercard', label: 'Mastercard' },
+                    { id: 'JCB', label: 'JCB' },
+                    { id: 'Napas ATM', label: language === 'vi' ? 'Thẻ ATM Napas' : 'Napas ATM' }
+                  ].map((scheme) => (
                     <button
-                      key={scheme}
-                      onClick={() => setCardType(scheme)}
+                      key={scheme.id}
+                      onClick={() => setCardType(scheme.id)}
                       style={{
                         padding: '10px 8px',
                         borderRadius: '6px',
-                        border: cardType === scheme ? '2px solid #0f766e' : '1px solid #cbd5e1',
-                        backgroundColor: cardType === scheme ? '#f0fdfa' : '#ffffff',
+                        border: cardType === scheme.id ? '2px solid #0f766e' : '1px solid #cbd5e1',
+                        backgroundColor: cardType === scheme.id ? '#f0fdfa' : '#ffffff',
                         fontWeight: 700,
                         fontSize: '12px',
-                        color: cardType === scheme ? '#0f766e' : '#334155',
+                        color: cardType === scheme.id ? '#0f766e' : '#334155',
                         cursor: 'pointer'
                       }}
                     >
-                      {scheme}
+                      {scheme.label}
                     </button>
                   ))}
                 </div>
@@ -396,7 +405,7 @@ export const CashierPaymentModal = ({
               {/* Auth Code Field */}
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-                  TRANSACTION AUTH / TRACE CODE:
+                  {t('cashier.authCodeLabel')}
                 </label>
                 <input
                   type="text"
@@ -426,7 +435,7 @@ export const CashierPaymentModal = ({
                 {!isCardApproved ? (
                   <div>
                     <div style={{ fontSize: '13px', color: '#475569', marginBottom: '8px' }}>
-                      Ready for customer to tap contactless card or insert EMV chip.
+                      {t('cashier.readyTapCardPrompt')}
                     </div>
                     <button
                       onClick={handleSimulateCard}
@@ -441,17 +450,17 @@ export const CashierPaymentModal = ({
                         cursor: isCardProcessing ? 'wait' : 'pointer'
                       }}
                     >
-                      {isCardProcessing ? '⏳ Communicating with Bank Terminal...' : '💳 Simulate Card Tap / Chip'}
+                      {isCardProcessing ? `⏳ ${t('cashier.communicatingBankTerminal')}` : `💳 ${t('cashier.simulateCardTapBtn')}`}
                     </button>
                   </div>
                 ) : (
                   <div style={{ color: '#166534' }}>
                     <div style={{ fontSize: '24px' }}>✓</div>
                     <div style={{ fontWeight: 800, fontSize: '14px' }}>
-                      CARD AUTHORIZATION APPROVED!
+                      {t('cashier.cardAuthApproved')}
                     </div>
                     <div style={{ fontSize: '12px', color: '#15803d' }}>
-                      Amount Charged: {totalPayable.toLocaleString()} VND (Ref: {cardAuthCode})
+                      {t('cashier.amountChargedRef', { amount: formatCurrency(totalPayable), ref: cardAuthCode })}
                     </div>
                   </div>
                 )}
@@ -474,10 +483,10 @@ export const CashierPaymentModal = ({
                 }}
               >
                 <div style={{ fontSize: '13px', fontWeight: 900, color: '#0f766e' }}>
-                  VIETQR / NAPAS 247
+                  {t('cashier.vietQrHeader')}
                 </div>
                 <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>
-                  RESTAURANT OPERLY DA NANG
+                  {t('cashier.restaurantDaNangUpper')}
                 </div>
 
                 {/* QR Visual */}
@@ -498,18 +507,18 @@ export const CashierPaymentModal = ({
                 >
                   <div style={{ fontSize: '48px' }}>🏁</div>
                   <div style={{ fontSize: '10px', fontWeight: 700, color: '#475569', marginTop: '6px' }}>
-                    [DYNAMIC QR CODE]
+                    {t('cashier.dynamicQrTag')}
                   </div>
                   <div style={{ fontSize: '9px', color: '#94a3b8' }}>
-                    Account: 0011002345678 (VCB)
+                    {t('cashier.qrAccountNote')}
                   </div>
                 </div>
 
                 <div style={{ fontSize: '15px', fontWeight: 900, color: '#0f766e' }}>
-                  {totalPayable.toLocaleString()} VND
+                  {formatCurrency(totalPayable)}
                 </div>
                 <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>
-                  Memo: <strong>{orderId} {tableName}</strong>
+                  {t('cashier.qrMemoPrefix')} <strong>{orderId} {translateAreaOrFloor(tableName)}</strong>
                 </div>
               </div>
 
@@ -519,8 +528,8 @@ export const CashierPaymentModal = ({
                   <div>
                     <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>
                       {isPollingGateway
-                        ? '⏳ Querying NAPAS / Bank Open Banking Gateway...'
-                        : 'Awaiting customer mobile banking transfer webhook...'}
+                        ? `⏳ ${t('cashier.pollingGatewayText')}`
+                        : t('cashier.awaitingTransferWebhook')}
                     </div>
                     <button
                       onClick={handleSimulateGatewayPush}
@@ -537,8 +546,8 @@ export const CashierPaymentModal = ({
                       }}
                     >
                       {isPollingGateway
-                        ? 'Verifying Bank Webhook...'
-                        : '⚡ Simulate Customer Bank App Push (Verify Webhook)'}
+                        ? t('cashier.verifyingBankWebhook')
+                        : `⚡ ${t('cashier.simulateBankPushBtn')}`}
                     </button>
                   </div>
                 ) : (
@@ -552,10 +561,10 @@ export const CashierPaymentModal = ({
                     }}
                   >
                     <div style={{ fontWeight: 800, fontSize: '13px' }}>
-                      ✓ BANK TRANSFER RECEIVED & VERIFIED!
+                      ✓ {t('cashier.bankTransferVerifiedTitle')}
                     </div>
                     <div style={{ fontSize: '11px', marginTop: '2px' }}>
-                      Reference: VNPAY-{orderId} • Bank: Vietcombank
+                      {t('cashier.bankReferenceLine', { ref: `VNPAY-${orderId}` })}
                     </div>
                   </div>
                 )}
@@ -568,11 +577,11 @@ export const CashierPaymentModal = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-                  SELECT E-WALLET PROVIDER:
+                  {t('cashier.selectWalletProvider')}
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '6px' }}>
                   {[
-                    { id: 'MoMo', name: 'MoMo Wallet', color: '#d82d8b' },
+                    { id: 'MoMo', name: language === 'vi' ? 'Ví MoMo' : 'MoMo Wallet', color: '#d82d8b' },
                     { id: 'ZaloPay', name: 'ZaloPay', color: '#0068ff' },
                     { id: 'ShopeePay', name: 'ShopeePay', color: '#ee4d2d' }
                   ].map((w) => (
@@ -601,7 +610,7 @@ export const CashierPaymentModal = ({
 
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 800, color: '#334155' }}>
-                  SCANNER / TRANSACTION REFERENCE:
+                  {t('cashier.scannerRefLabel')}
                 </label>
                 <input
                   type="text"
@@ -629,10 +638,10 @@ export const CashierPaymentModal = ({
               >
                 <div style={{ fontSize: '24px', marginBottom: '6px' }}>📱</div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-                  Scan customer wallet barcode with USB scanner or POS camera.
+                  {t('cashier.scanWalletPrompt')}
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                  Ready to charge {totalPayable.toLocaleString()} VND via {walletType}.
+                  {t('cashier.readyChargeWallet', { amount: formatCurrency(totalPayable), wallet: walletType })}
                 </div>
               </div>
             </div>
@@ -663,7 +672,7 @@ export const CashierPaymentModal = ({
               cursor: 'pointer'
             }}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
 
           <button
@@ -683,7 +692,7 @@ export const CashierPaymentModal = ({
               boxShadow: activeTab === 'cash' && remainingCash > 0 ? 'none' : '0 2px 8px rgba(15,118,110,0.3)'
             }}
           >
-            ✓ CONFIRM SETTLEMENT & PRINT RECEIPT
+            ✓ {t('cashier.confirmSettlePrintBtn')}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowLeft, Sparkles, CheckCircle2, Shield, Utensils, Zap } from 'lucide-react';
+import { ArrowLeft, Sparkles, Shield, Zap } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface AuthLayoutProps {
   children: React.ReactNode;
@@ -13,9 +14,12 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   children,
   title,
   subtitle,
-  badgeText = 'Operly Cloud v1.0',
+  badgeText,
   onNavigateHome
 }) => {
+  const { t } = useLanguage();
+  const resolvedBadge = badgeText ?? t('auth.cloudBadge');
+
   return (
     <div className="auth-viewport-wrapper">
       {/* Top utility bar to return to Prototype */}
@@ -24,15 +28,15 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
           type="button"
           onClick={onNavigateHome}
           className="auth-back-link"
-          title="Return to Interactive Prototype Evaluation"
+          title={t('auth.backToPrototypeTitle')}
         >
           <ArrowLeft size={16} />
-          <span>Back to Operations Prototype</span>
+          <span>{t('auth.backToPrototype')}</span>
         </button>
 
         <div className="auth-nav-meta">
           <span className="auth-live-indicator" />
-          <span>Real-time System Online</span>
+          <span>{t('auth.systemOnline')}</span>
         </div>
       </div>
 
@@ -43,15 +47,15 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             <div className="auth-brand-badge-pill">
               <span className="auth-brand-emoji">🍽️</span>
               <span className="auth-brand-text">OPERLY</span>
-              <span className="auth-badge-tag">{badgeText}</span>
+              <span className="auth-badge-tag">{resolvedBadge}</span>
             </div>
 
             <h1 className="auth-hero-headline">
-              Restaurant Operations & Profitability Management
+              {t('auth.heroHeadline')}
             </h1>
 
             <p className="auth-hero-subtext">
-              The unified operational platform synchronizing front-of-house, kitchen display queues, automated inventory, and AI forecasting in real time.
+              {t('auth.heroSubtext')}
             </p>
 
             <div className="auth-feature-list">
@@ -60,8 +64,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                   <Zap size={16} />
                 </div>
                 <div>
-                  <div className="auth-feature-heading">Sub-second Realtime Sync</div>
-                  <div className="auth-feature-desc">Instant dispatch between QR orders, KDS tickets, and POS terminals.</div>
+                  <div className="auth-feature-heading">{t('auth.featureSyncTitle')}</div>
+                  <div className="auth-feature-desc">{t('auth.featureSyncDesc')}</div>
                 </div>
               </div>
 
@@ -70,8 +74,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                   <Sparkles size={16} />
                 </div>
                 <div>
-                  <div className="auth-feature-heading">AI Margin & Demand Engine</div>
-                  <div className="auth-feature-desc">Dynamic menu pair recommendations and accurate foot-traffic forecasting.</div>
+                  <div className="auth-feature-heading">{t('auth.featureAiTitle')}</div>
+                  <div className="auth-feature-desc">{t('auth.featureAiDesc')}</div>
                 </div>
               </div>
 
@@ -80,20 +84,20 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                   <Shield size={16} />
                 </div>
                 <div>
-                  <div className="auth-feature-heading">Enterprise RBAC & Auditing</div>
-                  <div className="auth-feature-desc">Granular roles for Waiters, Chefs, Cashiers, Managers, and Admins.</div>
+                  <div className="auth-feature-heading">{t('auth.featureRbacTitle')}</div>
+                  <div className="auth-feature-desc">{t('auth.featureRbacDesc')}</div>
                 </div>
               </div>
             </div>
 
             <div className="auth-brand-footer">
               <div className="auth-metric-pill">
-                <strong>6 Core Roles</strong>
-                <span>Unified in 1 System</span>
+                <strong>{t('auth.metricRoles')}</strong>
+                <span>{t('auth.metricRolesSub')}</span>
               </div>
               <div className="auth-metric-pill">
-                <strong>0% Paper Drift</strong>
-                <span>End-to-end Digital</span>
+                <strong>{t('auth.metricPaper')}</strong>
+                <span>{t('auth.metricPaperSub')}</span>
               </div>
             </div>
           </div>
@@ -120,7 +124,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
           <div className="auth-security-footnote">
             <Shield size={13} style={{ color: '#0f766e' }} />
-            <span>Secured with 256-bit TLS encryption & RBAC access controls.</span>
+            <span>{t('auth.securityFootnote')}</span>
           </div>
         </div>
       </div>
