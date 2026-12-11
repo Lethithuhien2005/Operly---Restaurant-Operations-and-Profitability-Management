@@ -62,7 +62,9 @@ export const ModelName = {
   Reservation: 'Reservation',
   DiningSession: 'DiningSession',
   Order: 'Order',
+  ServiceCall: 'ServiceCall',
   OrderItem: 'OrderItem',
+  SpoilageLog: 'SpoilageLog',
   InventoryItem: 'InventoryItem',
   Recipe: 'Recipe',
   StockReceipt: 'StockReceipt',
@@ -139,6 +141,8 @@ export const UserScalarFieldEnum = {
   avatarUrl: 'avatarUrl',
   roleId: 'roleId',
   isActive: 'isActive',
+  loyaltyPoints: 'loyaltyPoints',
+  loyaltyTier: 'loyaltyTier',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -243,6 +247,7 @@ export const OrderScalarFieldEnum = {
   orderCode: 'orderCode',
   sessionId: 'sessionId',
   waiterId: 'waiterId',
+  customerId: 'customerId',
   status: 'status',
   totalAmount: 'totalAmount',
   createdAt: 'createdAt',
@@ -250,6 +255,20 @@ export const OrderScalarFieldEnum = {
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
+
+
+export const ServiceCallScalarFieldEnum = {
+  id: 'id',
+  tableId: 'tableId',
+  customerId: 'customerId',
+  type: 'type',
+  note: 'note',
+  status: 'status',
+  createdAt: 'createdAt',
+  resolvedAt: 'resolvedAt'
+} as const
+
+export type ServiceCallScalarFieldEnum = (typeof ServiceCallScalarFieldEnum)[keyof typeof ServiceCallScalarFieldEnum]
 
 
 export const OrderItemScalarFieldEnum = {
@@ -267,6 +286,21 @@ export const OrderItemScalarFieldEnum = {
 } as const
 
 export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+export const SpoilageLogScalarFieldEnum = {
+  id: 'id',
+  orderItemId: 'orderItemId',
+  createdById: 'createdById',
+  quantity: 'quantity',
+  reason: 'reason',
+  notes: 'notes',
+  costImpact: 'costImpact',
+  refired: 'refired',
+  createdAt: 'createdAt'
+} as const
+
+export type SpoilageLogScalarFieldEnum = (typeof SpoilageLogScalarFieldEnum)[keyof typeof SpoilageLogScalarFieldEnum]
 
 
 export const InventoryItemScalarFieldEnum = {

@@ -29,6 +29,15 @@ export class UserProfileDto {
   @ApiProperty({ example: true })
   isActive: boolean;
 
+  @ApiProperty({ example: 420 })
+  loyaltyPoints: number;
+
+  @ApiProperty({ example: 'Gold' })
+  loyaltyTier: string;
+
+  @ApiProperty({ example: 10 })
+  loyaltyDiscountPercent: number;
+
   @ApiProperty({ example: ['ORDER_VIEW', 'RESERVATION_CREATE'] })
   permissions: string[];
 }

@@ -408,7 +408,9 @@ export const ModelName = {
   Reservation: 'Reservation',
   DiningSession: 'DiningSession',
   Order: 'Order',
+  ServiceCall: 'ServiceCall',
   OrderItem: 'OrderItem',
+  SpoilageLog: 'SpoilageLog',
   InventoryItem: 'InventoryItem',
   Recipe: 'Recipe',
   StockReceipt: 'StockReceipt',
@@ -442,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "role" | "permission" | "rolePermission" | "user" | "refreshToken" | "table" | "category" | "menuItem" | "reservation" | "diningSession" | "order" | "orderItem" | "inventoryItem" | "recipe" | "stockReceipt" | "stockReceiptDetail" | "stockMovement" | "promotion" | "bill" | "payment" | "refund" | "shift" | "shiftAssignment" | "attendance" | "leaveRequest" | "auditLog" | "dishProfitability" | "aiForecast" | "aiRecommendation" | "aiAnomaly"
+    modelProps: "role" | "permission" | "rolePermission" | "user" | "refreshToken" | "table" | "category" | "menuItem" | "reservation" | "diningSession" | "order" | "serviceCall" | "orderItem" | "spoilageLog" | "inventoryItem" | "recipe" | "stockReceipt" | "stockReceiptDetail" | "stockMovement" | "promotion" | "bill" | "payment" | "refund" | "shift" | "shiftAssignment" | "attendance" | "leaveRequest" | "auditLog" | "dishProfitability" | "aiForecast" | "aiRecommendation" | "aiAnomaly"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1260,6 +1262,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ServiceCall: {
+      payload: Prisma.$ServiceCallPayload<ExtArgs>
+      fields: Prisma.ServiceCallFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ServiceCallFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ServiceCallFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>
+        }
+        findFirst: {
+          args: Prisma.ServiceCallFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ServiceCallFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>
+        }
+        findMany: {
+          args: Prisma.ServiceCallFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>[]
+        }
+        create: {
+          args: Prisma.ServiceCallCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>
+        }
+        createMany: {
+          args: Prisma.ServiceCallCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ServiceCallCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>[]
+        }
+        delete: {
+          args: Prisma.ServiceCallDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>
+        }
+        update: {
+          args: Prisma.ServiceCallUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>
+        }
+        deleteMany: {
+          args: Prisma.ServiceCallDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ServiceCallUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ServiceCallUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>[]
+        }
+        upsert: {
+          args: Prisma.ServiceCallUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServiceCallPayload>
+        }
+        aggregate: {
+          args: Prisma.ServiceCallAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateServiceCall>
+        }
+        groupBy: {
+          args: Prisma.ServiceCallGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ServiceCallGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ServiceCallCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ServiceCallCountAggregateOutputType> | number
+        }
+      }
+    }
     OrderItem: {
       payload: Prisma.$OrderItemPayload<ExtArgs>
       fields: Prisma.OrderItemFieldRefs
@@ -1331,6 +1407,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.OrderItemCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.OrderItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    SpoilageLog: {
+      payload: Prisma.$SpoilageLogPayload<ExtArgs>
+      fields: Prisma.SpoilageLogFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SpoilageLogFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SpoilageLogFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>
+        }
+        findFirst: {
+          args: Prisma.SpoilageLogFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SpoilageLogFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>
+        }
+        findMany: {
+          args: Prisma.SpoilageLogFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>[]
+        }
+        create: {
+          args: Prisma.SpoilageLogCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>
+        }
+        createMany: {
+          args: Prisma.SpoilageLogCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SpoilageLogCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>[]
+        }
+        delete: {
+          args: Prisma.SpoilageLogDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>
+        }
+        update: {
+          args: Prisma.SpoilageLogUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>
+        }
+        deleteMany: {
+          args: Prisma.SpoilageLogDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SpoilageLogUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SpoilageLogUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>[]
+        }
+        upsert: {
+          args: Prisma.SpoilageLogUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SpoilageLogPayload>
+        }
+        aggregate: {
+          args: Prisma.SpoilageLogAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSpoilageLog>
+        }
+        groupBy: {
+          args: Prisma.SpoilageLogGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SpoilageLogGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SpoilageLogCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SpoilageLogCountAggregateOutputType> | number
         }
       }
     }
@@ -2745,6 +2895,8 @@ export const UserScalarFieldEnum = {
   avatarUrl: 'avatarUrl',
   roleId: 'roleId',
   isActive: 'isActive',
+  loyaltyPoints: 'loyaltyPoints',
+  loyaltyTier: 'loyaltyTier',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2849,6 +3001,7 @@ export const OrderScalarFieldEnum = {
   orderCode: 'orderCode',
   sessionId: 'sessionId',
   waiterId: 'waiterId',
+  customerId: 'customerId',
   status: 'status',
   totalAmount: 'totalAmount',
   createdAt: 'createdAt',
@@ -2856,6 +3009,20 @@ export const OrderScalarFieldEnum = {
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
+
+
+export const ServiceCallScalarFieldEnum = {
+  id: 'id',
+  tableId: 'tableId',
+  customerId: 'customerId',
+  type: 'type',
+  note: 'note',
+  status: 'status',
+  createdAt: 'createdAt',
+  resolvedAt: 'resolvedAt'
+} as const
+
+export type ServiceCallScalarFieldEnum = (typeof ServiceCallScalarFieldEnum)[keyof typeof ServiceCallScalarFieldEnum]
 
 
 export const OrderItemScalarFieldEnum = {
@@ -2873,6 +3040,21 @@ export const OrderItemScalarFieldEnum = {
 } as const
 
 export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+export const SpoilageLogScalarFieldEnum = {
+  id: 'id',
+  orderItemId: 'orderItemId',
+  createdById: 'createdById',
+  quantity: 'quantity',
+  reason: 'reason',
+  notes: 'notes',
+  costImpact: 'costImpact',
+  refired: 'refired',
+  createdAt: 'createdAt'
+} as const
+
+export type SpoilageLogScalarFieldEnum = (typeof SpoilageLogScalarFieldEnum)[keyof typeof SpoilageLogScalarFieldEnum]
 
 
 export const InventoryItemScalarFieldEnum = {
@@ -3233,6 +3415,20 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'LoyaltyTier'
+ */
+export type EnumLoyaltyTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LoyaltyTier'>
+    
+
+
+/**
+ * Reference to a field of type 'LoyaltyTier[]'
+ */
+export type ListEnumLoyaltyTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LoyaltyTier[]'>
+    
+
+
+/**
  * Reference to a field of type 'TableStatus'
  */
 export type EnumTableStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TableStatus'>
@@ -3313,6 +3509,34 @@ export type EnumOrderStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
  * Reference to a field of type 'OrderStatus[]'
  */
 export type ListEnumOrderStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrderStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ServiceCallType'
+ */
+export type EnumServiceCallTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ServiceCallType'>
+    
+
+
+/**
+ * Reference to a field of type 'ServiceCallType[]'
+ */
+export type ListEnumServiceCallTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ServiceCallType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ServiceCallStatus'
+ */
+export type EnumServiceCallStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ServiceCallStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ServiceCallStatus[]'
+ */
+export type ListEnumServiceCallStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ServiceCallStatus[]'>
     
 
 
@@ -3701,7 +3925,9 @@ export type GlobalOmitConfig = {
   reservation?: Prisma.ReservationOmit
   diningSession?: Prisma.DiningSessionOmit
   order?: Prisma.OrderOmit
+  serviceCall?: Prisma.ServiceCallOmit
   orderItem?: Prisma.OrderItemOmit
+  spoilageLog?: Prisma.SpoilageLogOmit
   inventoryItem?: Prisma.InventoryItemOmit
   recipe?: Prisma.RecipeOmit
   stockReceipt?: Prisma.StockReceiptOmit

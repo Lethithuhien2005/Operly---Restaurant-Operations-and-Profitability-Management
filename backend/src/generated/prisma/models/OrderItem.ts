@@ -275,6 +275,7 @@ export type OrderItemWhereInput = {
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   menuItem?: Prisma.XOR<Prisma.MenuItemScalarRelationFilter, Prisma.MenuItemWhereInput>
   stockMovements?: Prisma.StockMovementListRelationFilter
+  spoilageLogs?: Prisma.SpoilageLogListRelationFilter
 }
 
 export type OrderItemOrderByWithRelationInput = {
@@ -292,6 +293,7 @@ export type OrderItemOrderByWithRelationInput = {
   order?: Prisma.OrderOrderByWithRelationInput
   menuItem?: Prisma.MenuItemOrderByWithRelationInput
   stockMovements?: Prisma.StockMovementOrderByRelationAggregateInput
+  spoilageLogs?: Prisma.SpoilageLogOrderByRelationAggregateInput
 }
 
 export type OrderItemWhereUniqueInput = Prisma.AtLeast<{
@@ -312,6 +314,7 @@ export type OrderItemWhereUniqueInput = Prisma.AtLeast<{
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   menuItem?: Prisma.XOR<Prisma.MenuItemScalarRelationFilter, Prisma.MenuItemWhereInput>
   stockMovements?: Prisma.StockMovementListRelationFilter
+  spoilageLogs?: Prisma.SpoilageLogListRelationFilter
 }, "id">
 
 export type OrderItemOrderByWithAggregationInput = {
@@ -363,6 +366,7 @@ export type OrderItemCreateInput = {
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
   menuItem: Prisma.MenuItemCreateNestedOneWithoutOrderItemsInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrderItemInput
+  spoilageLogs?: Prisma.SpoilageLogCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemUncheckedCreateInput = {
@@ -378,6 +382,7 @@ export type OrderItemUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
+  spoilageLogs?: Prisma.SpoilageLogUncheckedCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemUpdateInput = {
@@ -393,6 +398,7 @@ export type OrderItemUpdateInput = {
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
   menuItem?: Prisma.MenuItemUpdateOneRequiredWithoutOrderItemsNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutOrderItemNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemUncheckedUpdateInput = {
@@ -408,6 +414,7 @@ export type OrderItemUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUncheckedUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemCreateManyInput = {
@@ -514,6 +521,11 @@ export type OrderItemSumOrderByAggregateInput = {
   costPrice?: Prisma.SortOrder
 }
 
+export type OrderItemScalarRelationFilter = {
+  is?: Prisma.OrderItemWhereInput
+  isNot?: Prisma.OrderItemWhereInput
+}
+
 export type OrderItemNullableScalarRelationFilter = {
   is?: Prisma.OrderItemWhereInput | null
   isNot?: Prisma.OrderItemWhereInput | null
@@ -607,6 +619,20 @@ export type EnumOrderItemStatusFieldUpdateOperationsInput = {
   set?: $Enums.OrderItemStatus
 }
 
+export type OrderItemCreateNestedOneWithoutSpoilageLogsInput = {
+  create?: Prisma.XOR<Prisma.OrderItemCreateWithoutSpoilageLogsInput, Prisma.OrderItemUncheckedCreateWithoutSpoilageLogsInput>
+  connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutSpoilageLogsInput
+  connect?: Prisma.OrderItemWhereUniqueInput
+}
+
+export type OrderItemUpdateOneRequiredWithoutSpoilageLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderItemCreateWithoutSpoilageLogsInput, Prisma.OrderItemUncheckedCreateWithoutSpoilageLogsInput>
+  connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutSpoilageLogsInput
+  upsert?: Prisma.OrderItemUpsertWithoutSpoilageLogsInput
+  connect?: Prisma.OrderItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderItemUpdateToOneWithWhereWithoutSpoilageLogsInput, Prisma.OrderItemUpdateWithoutSpoilageLogsInput>, Prisma.OrderItemUncheckedUpdateWithoutSpoilageLogsInput>
+}
+
 export type OrderItemCreateNestedOneWithoutStockMovementsInput = {
   create?: Prisma.XOR<Prisma.OrderItemCreateWithoutStockMovementsInput, Prisma.OrderItemUncheckedCreateWithoutStockMovementsInput>
   connectOrCreate?: Prisma.OrderItemCreateOrConnectWithoutStockMovementsInput
@@ -635,6 +661,7 @@ export type OrderItemCreateWithoutMenuItemInput = {
   updatedAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrderItemInput
+  spoilageLogs?: Prisma.SpoilageLogCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemUncheckedCreateWithoutMenuItemInput = {
@@ -649,6 +676,7 @@ export type OrderItemUncheckedCreateWithoutMenuItemInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
+  spoilageLogs?: Prisma.SpoilageLogUncheckedCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemCreateOrConnectWithoutMenuItemInput = {
@@ -706,6 +734,7 @@ export type OrderItemCreateWithoutOrderInput = {
   updatedAt?: Date | string
   menuItem: Prisma.MenuItemCreateNestedOneWithoutOrderItemsInput
   stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrderItemInput
+  spoilageLogs?: Prisma.SpoilageLogCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemUncheckedCreateWithoutOrderInput = {
@@ -720,6 +749,7 @@ export type OrderItemUncheckedCreateWithoutOrderInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
+  spoilageLogs?: Prisma.SpoilageLogUncheckedCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemCreateOrConnectWithoutOrderInput = {
@@ -748,6 +778,82 @@ export type OrderItemUpdateManyWithWhereWithoutOrderInput = {
   data: Prisma.XOR<Prisma.OrderItemUpdateManyMutationInput, Prisma.OrderItemUncheckedUpdateManyWithoutOrderInput>
 }
 
+export type OrderItemCreateWithoutSpoilageLogsInput = {
+  id?: string
+  quantity?: number
+  unitPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: string | null
+  itemStatus?: $Enums.OrderItemStatus
+  rejectionReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
+  menuItem: Prisma.MenuItemCreateNestedOneWithoutOrderItemsInput
+  stockMovements?: Prisma.StockMovementCreateNestedManyWithoutOrderItemInput
+}
+
+export type OrderItemUncheckedCreateWithoutSpoilageLogsInput = {
+  id?: string
+  orderId: string
+  menuItemId: string
+  quantity?: number
+  unitPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  costPrice: runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: string | null
+  itemStatus?: $Enums.OrderItemStatus
+  rejectionReason?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
+}
+
+export type OrderItemCreateOrConnectWithoutSpoilageLogsInput = {
+  where: Prisma.OrderItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderItemCreateWithoutSpoilageLogsInput, Prisma.OrderItemUncheckedCreateWithoutSpoilageLogsInput>
+}
+
+export type OrderItemUpsertWithoutSpoilageLogsInput = {
+  update: Prisma.XOR<Prisma.OrderItemUpdateWithoutSpoilageLogsInput, Prisma.OrderItemUncheckedUpdateWithoutSpoilageLogsInput>
+  create: Prisma.XOR<Prisma.OrderItemCreateWithoutSpoilageLogsInput, Prisma.OrderItemUncheckedCreateWithoutSpoilageLogsInput>
+  where?: Prisma.OrderItemWhereInput
+}
+
+export type OrderItemUpdateToOneWithWhereWithoutSpoilageLogsInput = {
+  where?: Prisma.OrderItemWhereInput
+  data: Prisma.XOR<Prisma.OrderItemUpdateWithoutSpoilageLogsInput, Prisma.OrderItemUncheckedUpdateWithoutSpoilageLogsInput>
+}
+
+export type OrderItemUpdateWithoutSpoilageLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  unitPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
+  menuItem?: Prisma.MenuItemUpdateOneRequiredWithoutOrderItemsNestedInput
+  stockMovements?: Prisma.StockMovementUpdateManyWithoutOrderItemNestedInput
+}
+
+export type OrderItemUncheckedUpdateWithoutSpoilageLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  orderId?: Prisma.StringFieldUpdateOperationsInput | string
+  menuItemId?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  unitPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  costPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
+}
+
 export type OrderItemCreateWithoutStockMovementsInput = {
   id?: string
   quantity?: number
@@ -760,6 +866,7 @@ export type OrderItemCreateWithoutStockMovementsInput = {
   updatedAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
   menuItem: Prisma.MenuItemCreateNestedOneWithoutOrderItemsInput
+  spoilageLogs?: Prisma.SpoilageLogCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemUncheckedCreateWithoutStockMovementsInput = {
@@ -774,6 +881,7 @@ export type OrderItemUncheckedCreateWithoutStockMovementsInput = {
   rejectionReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  spoilageLogs?: Prisma.SpoilageLogUncheckedCreateNestedManyWithoutOrderItemInput
 }
 
 export type OrderItemCreateOrConnectWithoutStockMovementsInput = {
@@ -804,6 +912,7 @@ export type OrderItemUpdateWithoutStockMovementsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
   menuItem?: Prisma.MenuItemUpdateOneRequiredWithoutOrderItemsNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemUncheckedUpdateWithoutStockMovementsInput = {
@@ -818,6 +927,7 @@ export type OrderItemUncheckedUpdateWithoutStockMovementsInput = {
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  spoilageLogs?: Prisma.SpoilageLogUncheckedUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemCreateManyMenuItemInput = {
@@ -845,6 +955,7 @@ export type OrderItemUpdateWithoutMenuItemInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutOrderItemNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemUncheckedUpdateWithoutMenuItemInput = {
@@ -859,6 +970,7 @@ export type OrderItemUncheckedUpdateWithoutMenuItemInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUncheckedUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemUncheckedUpdateManyWithoutMenuItemInput = {
@@ -899,6 +1011,7 @@ export type OrderItemUpdateWithoutOrderInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   menuItem?: Prisma.MenuItemUpdateOneRequiredWithoutOrderItemsNestedInput
   stockMovements?: Prisma.StockMovementUpdateManyWithoutOrderItemNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemUncheckedUpdateWithoutOrderInput = {
@@ -913,6 +1026,7 @@ export type OrderItemUncheckedUpdateWithoutOrderInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
+  spoilageLogs?: Prisma.SpoilageLogUncheckedUpdateManyWithoutOrderItemNestedInput
 }
 
 export type OrderItemUncheckedUpdateManyWithoutOrderInput = {
@@ -935,10 +1049,12 @@ export type OrderItemUncheckedUpdateManyWithoutOrderInput = {
 
 export type OrderItemCountOutputType = {
   stockMovements: number
+  spoilageLogs: number
 }
 
 export type OrderItemCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   stockMovements?: boolean | OrderItemCountOutputTypeCountStockMovementsArgs
+  spoilageLogs?: boolean | OrderItemCountOutputTypeCountSpoilageLogsArgs
 }
 
 /**
@@ -958,6 +1074,13 @@ export type OrderItemCountOutputTypeCountStockMovementsArgs<ExtArgs extends runt
   where?: Prisma.StockMovementWhereInput
 }
 
+/**
+ * OrderItemCountOutputType without action
+ */
+export type OrderItemCountOutputTypeCountSpoilageLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SpoilageLogWhereInput
+}
+
 
 export type OrderItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -974,6 +1097,7 @@ export type OrderItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   menuItem?: boolean | Prisma.MenuItemDefaultArgs<ExtArgs>
   stockMovements?: boolean | Prisma.OrderItem$stockMovementsArgs<ExtArgs>
+  spoilageLogs?: boolean | Prisma.OrderItem$spoilageLogsArgs<ExtArgs>
   _count?: boolean | Prisma.OrderItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["orderItem"]>
 
@@ -1028,6 +1152,7 @@ export type OrderItemInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   menuItem?: boolean | Prisma.MenuItemDefaultArgs<ExtArgs>
   stockMovements?: boolean | Prisma.OrderItem$stockMovementsArgs<ExtArgs>
+  spoilageLogs?: boolean | Prisma.OrderItem$spoilageLogsArgs<ExtArgs>
   _count?: boolean | Prisma.OrderItemCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrderItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1045,6 +1170,7 @@ export type $OrderItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     order: Prisma.$OrderPayload<ExtArgs>
     menuItem: Prisma.$MenuItemPayload<ExtArgs>
     stockMovements: Prisma.$StockMovementPayload<ExtArgs>[]
+    spoilageLogs: Prisma.$SpoilageLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1455,6 +1581,7 @@ export interface Prisma__OrderItemClient<T, Null = never, ExtArgs extends runtim
   order<T extends Prisma.OrderDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrderDefaultArgs<ExtArgs>>): Prisma.Prisma__OrderClient<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   menuItem<T extends Prisma.MenuItemDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.MenuItemDefaultArgs<ExtArgs>>): Prisma.Prisma__MenuItemClient<runtime.Types.Result.GetResult<Prisma.$MenuItemPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   stockMovements<T extends Prisma.OrderItem$stockMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrderItem$stockMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  spoilageLogs<T extends Prisma.OrderItem$spoilageLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrderItem$spoilageLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SpoilageLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1917,6 +2044,30 @@ export type OrderItem$stockMovementsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.StockMovementScalarFieldEnum | Prisma.StockMovementScalarFieldEnum[]
+}
+
+/**
+ * OrderItem.spoilageLogs
+ */
+export type OrderItem$spoilageLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SpoilageLog
+   */
+  select?: Prisma.SpoilageLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SpoilageLog
+   */
+  omit?: Prisma.SpoilageLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SpoilageLogInclude<ExtArgs> | null
+  where?: Prisma.SpoilageLogWhereInput
+  orderBy?: Prisma.SpoilageLogOrderByWithRelationInput | Prisma.SpoilageLogOrderByWithRelationInput[]
+  cursor?: Prisma.SpoilageLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SpoilageLogScalarFieldEnum | Prisma.SpoilageLogScalarFieldEnum[]
 }
 
 /**

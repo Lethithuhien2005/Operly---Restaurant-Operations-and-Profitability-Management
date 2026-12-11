@@ -18,6 +18,7 @@ import {
   BillStatus,
   ForecastType,
   LeaveStatus,
+  LoyaltyTier,
   OrderItemStatus,
   OrderStatus,
   PaymentMethod,
@@ -210,6 +211,7 @@ async function seed() {
         fullName: u.fullName,
         roleId,
         isActive: true,
+        ...(u.roleName === RoleName.CUSTOMER ? { loyaltyPoints: 800, loyaltyTier: LoyaltyTier.GOLD } : {}),
       },
       create: {
         phone: u.phone,
@@ -218,6 +220,7 @@ async function seed() {
         roleId,
         passwordHash,
         isActive: true,
+        ...(u.roleName === RoleName.CUSTOMER ? { loyaltyPoints: 800, loyaltyTier: LoyaltyTier.GOLD } : {}),
       },
     });
     userMap.set(u.email, user.id);

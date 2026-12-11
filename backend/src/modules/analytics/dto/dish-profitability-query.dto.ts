@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
 import { DateRangeQueryDto } from './date-range-query.dto.js';
 
@@ -23,6 +24,7 @@ export class DishProfitabilityQueryDto extends DateRangeQueryDto {
     default: 50,
   })
   @IsOptional()
+  @Type(() => Number)
   @IsInt({ message: 'limit must be an integer' })
   @Min(1, { message: 'limit must be at least 1' })
   @Max(100, { message: 'limit must not exceed 100' })

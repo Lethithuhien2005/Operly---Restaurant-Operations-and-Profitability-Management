@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -23,6 +24,9 @@ import type { AuthenticatedUser } from '../../common/interfaces/jwt-payload.inte
 import { RoleName } from '../../generated/prisma/enums.js';
 import { UpdateOrderItemStatusDto } from '../orders/dto/update-order-item-status.dto.js';
 import { KitchenQueryDto } from './dto/kitchen-query.dto.js';
+import { BatchUpdateKitchenStatusDto } from './dto/batch-update-kitchen-status.dto.js';
+import { CreateSpoilageLogDto } from './dto/create-spoilage-log.dto.js';
+import { SpoilageQueryDto } from './dto/spoilage-query.dto.js';
 import { KitchenService } from './kitchen.service.js';
 
 @ApiTags('Kitchen Management (KDS)')
@@ -42,6 +46,33 @@ export class KitchenController {
   @ApiResponse({ status: 200, description: 'Live kitchen ticket queue' })
   getKitchenQueue(@Query() query: KitchenQueryDto) {
     return this.kitchenService.getKitchenQueue(query);
+  }
+
+  @Patch('batch-status')
+  @Roles(RoleName.CHEF, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiOperation({ summary: 'Atomically advance multiple order items in one database transaction' })
+  batchUpdateItemStatuses(
+    @Body() dto: BatchUpdateKitchenStatusDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.kitchenService.batchUpdateItemStatuses(dto, user.id);
+  }
+
+  @Post('spoilage')
+  @Roles(RoleName.CHEF, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiOperation({ summary: 'Record a spoiled or wasted kitchen item' })
+  createSpoilageLog(
+    @Body() dto: CreateSpoilageLogDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.kitchenService.createSpoilageLog(dto, user.id);
+  }
+
+  @Get('spoilage')
+  @Roles(RoleName.CHEF, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiOperation({ summary: 'List recent spoilage logs' })
+  getSpoilageLogs(@Query() query: SpoilageQueryDto) {
+    return this.kitchenService.findSpoilageLogs(query);
   }
 
   @Patch('items/:itemId/status')

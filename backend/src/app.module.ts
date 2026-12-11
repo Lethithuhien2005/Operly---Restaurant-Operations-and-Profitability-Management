@@ -19,6 +19,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { UsersModule } from './users/users.module.js';
+import { ServiceCallsModule } from './modules/service-calls/service-calls.module.js';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { UsersModule } from './users/users.module.js';
     AttendanceModule,
     AnalyticsModule,
     AdminModule,
+    ServiceCallsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

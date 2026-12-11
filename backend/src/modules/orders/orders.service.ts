@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import {
   OrderItemStatus,
   OrderStatus,
+  LoyaltyTier,
   SessionStatus,
   TableStatus,
 } from '../../generated/prisma/enums.js';
@@ -18,6 +19,7 @@ import { UpdateOrderItemStatusDto } from './dto/update-order-item-status.dto.js'
 import { UpdateOrderItemDto } from './dto/update-order-item.dto.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
 import { KitchenService } from '../kitchen/kitchen.service.js';
+import type { AuthenticatedUser } from '../../common/interfaces/jwt-payload.interface.js';
 
 @Injectable()
 export class OrdersService {
@@ -26,7 +28,7 @@ export class OrdersService {
     private readonly kitchenService?: KitchenService,
   ) {}
 
-  async create(dto: CreateOrderDto) {
+  async create(dto: CreateOrderDto, actor?: AuthenticatedUser) {
     if (!dto.sessionId && !dto.tableId) {
       throw new BadRequestException('Either sessionId or tableId must be provided to place an order');
     }
@@ -132,6 +134,7 @@ export class OrdersService {
           orderCode,
           sessionId: session.id,
           waiterId: dto.waiterId || null,
+          customerId: actor?.roleName === 'CUSTOMER' ? actor.id : null,
           status: OrderStatus.CREATED,
           totalAmount: orderTotal,
           orderItems: {
@@ -162,6 +165,23 @@ export class OrdersService {
         });
       }
 
+      if (actor?.roleName === 'CUSTOMER') {
+        const pointsEarned = Math.floor(orderTotal / 10000);
+        const customer = await tx.user.findUniqueOrThrow({ where: { id: actor.id } });
+        const loyaltyPoints = customer.loyaltyPoints + pointsEarned;
+        const loyaltyTier = loyaltyPoints >= 5000
+          ? LoyaltyTier.DIAMOND
+          : loyaltyPoints >= 2000
+            ? LoyaltyTier.PLATINUM
+            : loyaltyPoints >= 500
+              ? LoyaltyTier.GOLD
+              : LoyaltyTier.SILVER;
+        await tx.user.update({
+          where: { id: actor.id },
+          data: { loyaltyPoints, loyaltyTier },
+        });
+      }
+
       return order;
     });
   }
@@ -178,8 +198,11 @@ export class OrdersService {
     }
 
     return this.prisma.order.findMany({
+      skip: ((query?.page ?? 1) - 1) * (query?.limit ?? 100),
+      take: query?.limit ?? 100,
       where: {
         ...(query?.sessionId ? { sessionId: query.sessionId } : {}),
+        ...(query?.customerId ? { customerId: query.customerId } : {}),
         ...(query?.status ? { status: query.status } : {}),
         ...(query?.tableId ? { session: { tableId: query.tableId } } : {}),
         ...(dateFilter ? { createdAt: dateFilter } : {}),
