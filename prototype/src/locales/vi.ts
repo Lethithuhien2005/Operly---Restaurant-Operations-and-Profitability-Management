@@ -1802,6 +1802,7 @@ export const vi: TranslationDictionary = {
     viewQrMenuBtn: 'Xem Thực đơn Gọi món QR →',
     tabReservations: 'Lịch đặt bàn ({count})',
     tabOrderActivity: 'Lịch sử gọi món ({count})',
+    cancelReservation: 'Hủy đặt bàn',
     noActiveBookings: 'Chưa có lịch đặt bàn nào.',
     bookingCodeGuestsArea: 'Mã: {code} • {count} khách • {area}',
     advanceDepositLine: 'Tiền cọc trước: {amount} (Đã xác thực chuyển khoản)',

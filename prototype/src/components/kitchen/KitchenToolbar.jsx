@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Volume2, VolumeX, PlusCircle, Ban, ArrowDownUp } from 'lucide-react';
+import { Search, Volume2, VolumeX, Ban, ArrowDownUp } from 'lucide-react';
 import { playKitchenChime } from '../../utils/audioChime';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -14,7 +14,6 @@ export const KitchenToolbar = ({
   onSortChange,
   isChimeEnabled,
   onToggleChime,
-  onSimulateTicket,
   onOpen86Modal,
   outOfStockCount
 }) => {
@@ -25,13 +24,6 @@ export const KitchenToolbar = ({
     return tickets.filter((ticket) =>
       ticket.items.some((item) => item.station.toLowerCase().includes(stationName.toLowerCase()))
     ).length;
-  };
-
-  const handleSimulateClick = () => {
-    if (isChimeEnabled) {
-      playKitchenChime();
-    }
-    onSimulateTicket();
   };
 
   const handleTestChime = () => {
@@ -138,29 +130,6 @@ export const KitchenToolbar = ({
               {t('kitchen.testChime')}
             </button>
           )}
-
-          {/* Simulate New Incoming Order Ticket */}
-          <button
-            onClick={handleSimulateClick}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              minHeight: '44px',
-              borderRadius: '8px',
-              backgroundColor: '#0369a1',
-              color: '#ffffff',
-              fontSize: '12px',
-              fontWeight: 700,
-              boxShadow: '0 2px 4px rgba(0,0,0,0.25)',
-              cursor: 'pointer'
-            }}
-            title={t('kitchen.simulateTicketTitle')}
-          >
-            <PlusCircle size={16} />
-            <span>{t('kitchen.simulateTicket')}</span>
-          </button>
 
           {/* 86 Out of Stock Modal Button */}
           <button

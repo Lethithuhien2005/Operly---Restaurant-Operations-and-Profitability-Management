@@ -18,14 +18,14 @@ export const KitchenSpoilageModal = ({ isOpen, onClose, targetItem, ticketId, on
     { id: 'Quality Issue', label: translateBackendText('Quality Issue'), icon: '⚠️' }
   ];
 
-  // Approximate BOM waste cost: ~40% of retail price or default 65,000 VND
-  const estimatedUnitCost = targetItem.price ? Math.round(targetItem.price * 0.4) : 65000;
+  // The kitchen queue provides the order item's cost price snapshot from the database.
+  const estimatedUnitCost = Number(targetItem.costPrice || 0);
   const totalWasteLoss = estimatedUnitCost * quantity;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onConfirmSpoilage(ticketId, targetItem.id, reason, totalWasteLoss, notes, shouldRefire);
-    onClose();
+    Promise.resolve(onConfirmSpoilage(ticketId, targetItem.id, reason, quantity, totalWasteLoss, notes, shouldRefire))
+      .then((saved) => { if (saved) onClose(); });
   };
 
   return (

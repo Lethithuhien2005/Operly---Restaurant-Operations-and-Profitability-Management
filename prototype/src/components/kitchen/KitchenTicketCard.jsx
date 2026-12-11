@@ -6,7 +6,6 @@ import { useLanguage } from '../../context/LanguageContext';
 export const KitchenTicketCard = ({
   ticket,
   onAdvanceStatus,
-  onPartialBump,
   onOpenSpoilage,
   onBumpAllTicketItems
 }) => {
@@ -242,7 +241,6 @@ export const KitchenTicketCard = ({
             item={item}
             ticketId={ticket.ticketId}
             onAdvanceStatus={onAdvanceStatus}
-            onPartialBump={onPartialBump}
             onOpenSpoilage={onOpenSpoilage}
           />
         ))}

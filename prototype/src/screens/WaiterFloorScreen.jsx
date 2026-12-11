@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -11,6 +11,7 @@ export const WaiterFloorScreen = () => {
     resetTableToAvailable,
     serviceCalls,
     dismissServiceCall,
+    refreshWaiterFloorData,
     showToast
   } = useMockStore();
   const {
@@ -27,6 +28,15 @@ export const WaiterFloorScreen = () => {
   const [selectedTableId, setSelectedTableId] = useState('T05');
   const [isAlertDrawerOpen, setIsAlertDrawerOpen] = useState(false);
   const [confirmCleanModal, setConfirmCleanModal] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.frontendRole !== 'waiter') return undefined;
+    refreshWaiterFloorData().catch((error) => showToast({ key: 'store.serviceCallFailed', error }));
+    const interval = window.setInterval(() => {
+      refreshWaiterFloorData().catch((error) => showToast({ key: 'store.serviceCallFailed', error }));
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [currentUser?.frontendRole, refreshWaiterFloorData, showToast]);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) || tables[0];
 
@@ -169,7 +179,7 @@ export const WaiterFloorScreen = () => {
           {tables.map((tbl) => {
             const badge = getStatusBadge(tbl.status);
             const isSelected = tbl.id === selectedTableId;
-            const hasPendingCall = serviceCalls.some((c) => c.tableId === tbl.id);
+            const hasPendingCall = tbl.hasPendingCall || serviceCalls.some((c) => c.tableId === tbl.id);
 
             return (
               <div
@@ -288,71 +298,12 @@ export const WaiterFloorScreen = () => {
                 <span>{t('waiter.markCleanedResetBtn')}</span>
               </button>
             )}
-
-            {selectedTable.status === 'Occupied' && (
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={() =>
-                    showToast({
-                      key: 'waiter.takeOrderToast',
-                      resolveParams: (ctx) => ({ name: ctx.translateAreaOrFloor(selectedTable.name) }),
-                    })
-                  }
-                  style={{
-                    flex: 1,
-                    minHeight: '40px',
-                    backgroundColor: '#0f766e',
-                    color: '#fff',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    fontWeight: 700
-                  }}
-                >
-                  {t('waiter.takeOrderBtn')}
-                </button>
-                <button
-                  onClick={() =>
-                    showToast({
-                      key: 'waiter.mergeTableToast',
-                      resolveParams: (ctx) => ({ name: ctx.translateAreaOrFloor(selectedTable.name) }),
-                    })
-                  }
-                  style={{
-                    flex: 1,
-                    minHeight: '40px',
-                    backgroundColor: '#f1f5f9',
-                    color: '#0f172a',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    fontWeight: 600
-                  }}
-                >
-                  {t('waiter.mergeTableBtn')}
-                </button>
+            {selectedTable.orderId && (
+              <div style={{ padding: '8px 10px', background: '#f8fafc', borderRadius: 8, fontSize: 12, color: '#475569' }}>
+                {selectedTable.orderId}
               </div>
             )}
 
-            {selectedTable.status === 'Available' && (
-              <button
-                onClick={() =>
-                  showToast({
-                    key: 'waiter.seatWalkInToast',
-                    resolveParams: (ctx) => ({ name: ctx.translateAreaOrFloor(selectedTable.name) }),
-                  })
-                }
-                style={{
-                  minHeight: '40px',
-                  backgroundColor: '#0284c7',
-                  color: '#fff',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                  fontWeight: 700
-                }}
-              >
-                {t('waiter.seatWalkInBtn')}
-              </button>
-            )}
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
 import { KitchenOverview } from '../components/kitchen/KitchenOverview';
@@ -11,11 +11,11 @@ import { KitchenEmptyState } from '../components/kitchen/KitchenEmptyState';
 export const KitchenKDSScreen = () => {
   const {
     kdsTickets,
+    currentUser,
+    refreshKitchenQueue,
     advanceTicketItemStatus,
-    partialBumpItem,
     bumpAllTicketItems,
     logSpoilage,
-    addSimulatedTicket,
     menuItems,
     toggle86Item,
     showToast
@@ -29,6 +29,14 @@ export const KitchenKDSScreen = () => {
   const [sortOrder, setSortOrder] = useState('fifo');
   const [isChimeEnabled, setIsChimeEnabled] = useState(true);
 
+  useEffect(() => {
+    if (currentUser?.frontendRole !== 'kitchen') return undefined;
+    const refresh = () => refreshKitchenQueue().catch((error) => showToast({ key: 'store.kdsUpdateFailed', error }));
+    refresh();
+    const interval = window.setInterval(refresh, 5000);
+    return () => window.clearInterval(interval);
+  }, [currentUser?.frontendRole, refreshKitchenQueue, showToast]);
+
   // Modal dialog states
   const [is86ModalOpen, setIs86ModalOpen] = useState(false);
   const [spoilageState, setSpoilageState] = useState({
@@ -37,7 +45,10 @@ export const KitchenKDSScreen = () => {
     targetItem: null
   });
 
-  const stations = ['All', 'Pantry', 'Grill', 'Hot Line', 'Bar'];
+  const stations = useMemo(
+    () => ['All', ...new Set(kdsTickets.flatMap((ticket) => ticket.items.map((item) => item.station)).filter(Boolean))],
+    [kdsTickets],
+  );
 
   // Count currently 86'd items for toolbar badge
   const outOfStockCount = useMemo(() => {
@@ -111,7 +122,7 @@ export const KitchenKDSScreen = () => {
           return a.tableId.localeCompare(b.tableId);
         }
         // Default 'fifo' (Earliest first)
-        return parseInt(a.ticketId, 10) - parseInt(b.ticketId, 10);
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       });
   }, [kdsTickets, selectedStation, activeStatusFilter, searchQuery, sortOrder, translateDishName, translateModifier]);
 
@@ -143,7 +154,6 @@ export const KitchenKDSScreen = () => {
         onSortChange={setSortOrder}
         isChimeEnabled={isChimeEnabled}
         onToggleChime={() => setIsChimeEnabled((prev) => !prev)}
-        onSimulateTicket={addSimulatedTicket}
         onOpen86Modal={() => setIs86ModalOpen(true)}
         outOfStockCount={outOfStockCount}
       />
@@ -181,7 +191,6 @@ export const KitchenKDSScreen = () => {
                 key={ticket.ticketId}
                 ticket={ticket}
                 onAdvanceStatus={advanceTicketItemStatus}
-                onPartialBump={partialBumpItem}
                 onOpenSpoilage={handleOpenSpoilage}
                 onBumpAllTicketItems={bumpAllTicketItems}
               />
@@ -194,7 +203,6 @@ export const KitchenKDSScreen = () => {
             activeStatusFilter={activeStatusFilter}
             searchQuery={searchQuery}
             onResetFilters={handleResetFilters}
-            onSimulateTicket={addSimulatedTicket}
           />
         )}
       </div>

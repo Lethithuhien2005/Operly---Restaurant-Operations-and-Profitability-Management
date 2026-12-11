@@ -1,6 +1,5 @@
 import React from 'react';
 import { useMockStore } from '../store/mockStore';
-import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
 import { CustomerProfileView } from '../components/customer/CustomerProfileView';
 

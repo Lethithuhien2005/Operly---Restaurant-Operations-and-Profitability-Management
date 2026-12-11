@@ -189,7 +189,6 @@ export const CustomerDishModal = ({ isOpen, dish, onClose, onAddToCart }) => {
               <div style={{ display: 'flex', gap: '8px' }}>
                 {[
                   { canonical: 'Guest-A (You)', label: t('customer.guestAYourself') },
-                  { canonical: 'Guest-B', label: t('customer.guestB') },
                 ].map((diner) => {
                   const isSelected = selectedDiner === diner.canonical;
                   return (
