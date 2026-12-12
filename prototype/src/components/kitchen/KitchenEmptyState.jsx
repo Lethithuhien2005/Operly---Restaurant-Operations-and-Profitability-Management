@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, SearchX, PlusCircle, RotateCcw } from 'lucide-react';
+import { CheckCircle2, SearchX, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenEmptyState = ({
@@ -7,8 +7,7 @@ export const KitchenEmptyState = ({
   selectedStation,
   activeStatusFilter,
   searchQuery,
-  onResetFilters,
-  onSimulateTicket
+  onResetFilters
 }) => {
   const { t, translateStation, translateStatus } = useLanguage();
   const isFilterActive =
@@ -60,26 +59,6 @@ export const KitchenEmptyState = ({
           {t('kitchen.emptyQueueDesc')}
         </p>
 
-        <button
-          onClick={onSimulateTicket}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            backgroundColor: '#0284c7',
-            color: '#ffffff',
-            minHeight: '44px',
-            padding: '10px 20px',
-            borderRadius: '8px',
-            fontSize: '13px',
-            fontWeight: 800,
-            cursor: 'pointer',
-            boxShadow: '0 4px 6px -1px rgba(2, 132, 199, 0.4)'
-          }}
-        >
-          <PlusCircle size={18} />
-          <span>{t('kitchen.simulateIncomingOrder')}</span>
-        </button>
       </div>
     );
   }

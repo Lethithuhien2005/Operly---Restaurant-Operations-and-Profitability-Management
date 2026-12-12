@@ -14,6 +14,9 @@ export interface UserProfileDto {
   frontendRole: 'admin' | 'manager' | 'cashier' | 'waiter' | 'kitchen' | 'customer';
   permissions: string[];
   isActive: boolean;
+  loyaltyPoints: number;
+  loyaltyTier: 'Silver' | 'Gold' | 'Platinum' | 'Diamond VIP';
+  loyaltyDiscountPercent: number;
   avatarUrl?: string;
   department?: string;
   jobTitle?: string;

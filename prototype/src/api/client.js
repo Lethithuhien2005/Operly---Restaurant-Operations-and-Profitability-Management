@@ -143,6 +143,7 @@ export const menuApi = {
     ).toString();
     return apiRequest(`/api/v1/dishes?${qs}`, { auth: false });
   },
+  getRecommendations: () => apiRequest('/api/v1/dishes/recommendations'),
   createDish: (payload) => apiRequest('/api/v1/dishes', { method: 'POST', body: payload }),
   updateDish: (id, payload) => apiRequest(`/api/v1/dishes/${id}`, { method: 'PATCH', body: payload }),
   toggleAvailability: (id, isAvailable) =>
@@ -175,8 +176,29 @@ export const ordersApi = {
     }),
 };
 
+export const serviceCallsApi = {
+  getServiceCalls: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== ''),
+    ).toString();
+    return apiRequest(`/api/v1/service-calls${qs ? `?${qs}` : ''}`);
+  },
+  createServiceCall: (payload) => apiRequest('/api/v1/service-calls', { method: 'POST', body: payload }),
+  resolveServiceCall: (id) => apiRequest(`/api/v1/service-calls/${id}/resolve`, { method: 'PATCH' }),
+};
+
 export const kitchenApi = {
   getQueue: () => apiRequest('/api/v1/kitchen/queue'),
+  batchUpdateItemStatuses: (itemIds, itemStatus) =>
+    apiRequest('/api/v1/kitchen/batch-status', { method: 'PATCH', body: { itemIds, itemStatus } }),
+  createSpoilageLog: (payload) =>
+    apiRequest('/api/v1/kitchen/spoilage', { method: 'POST', body: payload }),
+  getSpoilageLogs: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, value]) => value !== undefined && value !== ''),
+    ).toString();
+    return apiRequest(`/api/v1/kitchen/spoilage${qs ? `?${qs}` : ''}`);
+  },
   updateItemStatus: (itemId, itemStatus, rejectionReason) =>
     apiRequest(`/api/v1/kitchen/items/${itemId}/status`, {
       method: 'PATCH',

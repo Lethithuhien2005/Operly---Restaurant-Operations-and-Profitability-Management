@@ -7,6 +7,9 @@ import { OrderItemStatus, OrderStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { KitchenQueryDto } from './dto/kitchen-query.dto.js';
+import { BatchUpdateKitchenStatusDto } from './dto/batch-update-kitchen-status.dto.js';
+import { CreateSpoilageLogDto } from './dto/create-spoilage-log.dto.js';
+import { SpoilageQueryDto } from './dto/spoilage-query.dto.js';
 
 @Injectable()
 export class KitchenService {
@@ -53,7 +56,13 @@ export class KitchenService {
           },
           include: {
             menuItem: {
-              select: { id: true, name: true, imageUrl: true, categoryId: true },
+              select: {
+                id: true,
+                name: true,
+                imageUrl: true,
+                categoryId: true,
+                category: { select: { name: true } },
+              },
             },
           },
           orderBy: { createdAt: 'asc' },
@@ -70,6 +79,7 @@ export class KitchenService {
       return {
         orderId: order.id,
         orderCode: order.orderCode,
+          sessionId: order.sessionId,
         tableId: order.session.table.id,
         tableNumber: order.session.table.tableNumber,
         floor: order.session.table.floor,
@@ -80,9 +90,12 @@ export class KitchenService {
           itemId: item.id,
           menuItemId: item.menuItemId,
           dishName: item.menuItem.name,
+          categoryName: item.menuItem.category.name,
           quantity: item.quantity,
           status: item.itemStatus,
           notes: item.notes,
+          unitPrice: item.unitPrice,
+          costPrice: item.costPrice,
           rejectionReason: item.rejectionReason,
           createdAt: item.createdAt,
         })),
@@ -126,72 +139,146 @@ export class KitchenService {
     chefId?: string,
     orderId?: string,
   ) {
+    return this.prisma.$transaction((tx) =>
+      this.transitionItemInTransaction(tx, itemId, newStatus, rejectionReason, chefId, orderId),
+    );
+  }
+
+  async batchUpdateItemStatuses(dto: BatchUpdateKitchenStatusDto, chefId: string) {
+    if (new Set(dto.itemIds).size !== dto.itemIds.length) {
+      throw new BadRequestException('itemIds must not contain duplicates');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const updated = [];
+      for (const itemId of dto.itemIds) {
+        updated.push(
+          await this.transitionItemInTransaction(tx, itemId, dto.itemStatus, undefined, chefId),
+        );
+      }
+      return updated;
+    });
+  }
+
+  private async transitionItemInTransaction(
+    tx: any,
+    itemId: string,
+    newStatus: OrderItemStatus,
+    rejectionReason?: string | null,
+    chefId?: string,
+    orderId?: string,
+  ) {
     if (newStatus === OrderItemStatus.REJECTED && (!rejectionReason || !rejectionReason.trim())) {
       throw new BadRequestException('A non-empty rejectionReason is required when marking an item as REJECTED');
     }
+    const item = await tx.orderItem.findFirst({
+      where: { id: itemId, orderId: orderId || undefined },
+      include: { menuItem: true },
+    });
+    if (!item) throw new NotFoundException(`Order item "${itemId}" was not found`);
 
+    this.validateStatusTransition(item.itemStatus, newStatus);
+    if (newStatus === OrderItemStatus.COOKING && item.itemStatus !== OrderItemStatus.COOKING) {
+      await this.inventoryService.deductIngredientsForOrderItem(
+        tx,
+        item.id,
+        item.menuItemId,
+        item.quantity,
+        chefId,
+      );
+      await tx.order.updateMany({
+        where: { id: item.orderId, status: { in: [OrderStatus.CREATED, OrderStatus.CONFIRMED] } },
+        data: { status: OrderStatus.IN_PROGRESS },
+      });
+    }
+
+    const updatedItem = await tx.orderItem.update({
+      where: { id: itemId },
+      data: {
+        itemStatus: newStatus,
+        rejectionReason: newStatus === OrderItemStatus.REJECTED ? rejectionReason?.trim() : null,
+      },
+      include: { menuItem: true },
+    });
+    const remainingItems = await tx.orderItem.count({
+      where: {
+        orderId: item.orderId,
+        itemStatus: { notIn: [OrderItemStatus.SERVED, OrderItemStatus.REJECTED] },
+      },
+    });
+    if (remainingItems === 0) {
+      await tx.order.update({ where: { id: item.orderId }, data: { status: OrderStatus.SERVED } });
+    }
+    return updatedItem;
+  }
+
+  async createSpoilageLog(dto: CreateSpoilageLogDto, createdById: string) {
     return this.prisma.$transaction(async (tx) => {
-      const item = await tx.orderItem.findFirst({
-        where: {
-          id: itemId,
-          orderId: orderId || undefined,
-        },
+      const item = await tx.orderItem.findUnique({
+        where: { id: dto.orderItemId },
         include: { menuItem: true },
       });
-
-      if (!item) {
-        throw new NotFoundException(`Order item "${itemId}" was not found`);
+      if (!item) throw new NotFoundException(`Order item "${dto.orderItemId}" was not found`);
+      if (item.itemStatus !== OrderItemStatus.COOKING) {
+        throw new BadRequestException('Spoilage can only be logged for cooking items');
+      }
+      if (dto.quantity > item.quantity) {
+        throw new BadRequestException('Spoilage quantity cannot exceed the current order item quantity');
       }
 
-      // 1. Enforce strict transition rules
-      this.validateStatusTransition(item.itemStatus, newStatus);
-
-      // 2. If advancing to COOKING: safely deduct inventory BOM
-      if (newStatus === OrderItemStatus.COOKING) {
-        await this.inventoryService.deductIngredientsForOrderItem(
-          tx,
-          item.id,
-          item.menuItemId,
-          item.quantity,
-          chefId,
-        );
-
-        // Advance parent order status to IN_PROGRESS if currently CREATED or CONFIRMED
-        await tx.order.updateMany({
-          where: {
-            id: item.orderId,
-            status: { in: [OrderStatus.CREATED, OrderStatus.CONFIRMED] },
-          },
-          data: { status: OrderStatus.IN_PROGRESS },
-        });
-      }
-
-      // 3. Update order item status
-      const updatedItem = await tx.orderItem.update({
-        where: { id: itemId },
+      const costImpact = Number(item.costPrice) * dto.quantity;
+      const log = await tx.spoilageLog.create({
         data: {
-          itemStatus: newStatus,
-          rejectionReason: newStatus === OrderItemStatus.REJECTED ? rejectionReason?.trim() : null,
+          orderItemId: item.id,
+          createdById,
+          quantity: dto.quantity,
+          reason: dto.reason.trim(),
+          notes: dto.notes?.trim() || null,
+          costImpact,
+          refired: dto.refire,
         },
-        include: { menuItem: true },
+        include: {
+          orderItem: { include: { menuItem: { select: { id: true, name: true } } } },
+          createdBy: { select: { id: true, fullName: true } },
+        },
       });
 
-      // 4. If all items in this order are now SERVED, transition order to SERVED
-      const remainingItems = await tx.orderItem.findMany({
-        where: {
-          orderId: item.orderId,
-          itemStatus: { notIn: [OrderItemStatus.SERVED, OrderItemStatus.REJECTED] },
-        },
-      });
-
-      if (remainingItems.length === 0) {
+      if (dto.refire) {
+        const prefix = `[RE-FIRE: ${dto.reason.trim()}]`;
+        const notes = item.notes?.includes(prefix)
+          ? item.notes
+          : [prefix, item.notes].filter(Boolean).join(' ');
+        await tx.orderItem.update({
+          where: { id: item.id },
+          data: { itemStatus: OrderItemStatus.COOKING, notes, rejectionReason: null },
+        });
+      } else {
+        const remainingQuantity = item.quantity - dto.quantity;
+        await tx.orderItem.update({
+          where: { id: item.id },
+          data: {
+            quantity: remainingQuantity > 0 ? remainingQuantity : item.quantity,
+            itemStatus: remainingQuantity > 0 ? item.itemStatus : OrderItemStatus.REJECTED,
+            rejectionReason: remainingQuantity > 0 ? undefined : dto.reason.trim(),
+          },
+        });
         await tx.order.update({
           where: { id: item.orderId },
-          data: { status: OrderStatus.SERVED },
+          data: { totalAmount: { decrement: Number(item.unitPrice) * dto.quantity } },
         });
       }
+      return log;
+    });
+  }
 
-      return updatedItem;
+  async findSpoilageLogs(query: SpoilageQueryDto) {
+    return this.prisma.spoilageLog.findMany({
+      where: query.orderItemId ? { orderItemId: query.orderItemId } : undefined,
+      take: query.limit ?? 100,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        orderItem: { include: { menuItem: { select: { id: true, name: true } } } },
+        createdBy: { select: { id: true, fullName: true } },
+      },
     });
   }
 }

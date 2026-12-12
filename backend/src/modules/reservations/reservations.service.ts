@@ -87,6 +87,8 @@ export class ReservationsService {
     }
 
     return this.prisma.reservation.findMany({
+      skip: ((query?.page ?? 1) - 1) * (query?.limit ?? 100),
+      take: query?.limit ?? 100,
       where: {
         ...(query?.tableId ? { tableId: query.tableId } : {}),
         ...(query?.customerId ? { customerId: query.customerId } : {}),

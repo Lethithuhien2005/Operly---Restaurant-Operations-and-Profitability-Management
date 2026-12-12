@@ -87,6 +87,8 @@ export class AuthService {
     avatarUrl: string | null;
     roleId: string;
     isActive: boolean;
+    loyaltyPoints: number;
+    loyaltyTier: string;
     role: {
       name: any;
       rolePermissions: Array<{
@@ -97,6 +99,18 @@ export class AuthService {
     };
   }): UserProfileDto {
     const permissions = user.role.rolePermissions.map((rp) => rp.permission.code);
+    const tierLabels: Record<string, string> = {
+      SILVER: 'Silver',
+      GOLD: 'Gold',
+      PLATINUM: 'Platinum',
+      DIAMOND: 'Diamond VIP',
+    };
+    const discounts: Record<string, number> = {
+      SILVER: 5,
+      GOLD: 10,
+      PLATINUM: 15,
+      DIAMOND: 20,
+    };
     return {
       id: user.id,
       phone: user.phone,
@@ -107,6 +121,9 @@ export class AuthService {
       role: user.role.name,
       frontendRole: mapRoleToFrontend(user.role.name),
       isActive: user.isActive,
+      loyaltyPoints: user.loyaltyPoints,
+      loyaltyTier: tierLabels[user.loyaltyTier] || 'Silver',
+      loyaltyDiscountPercent: discounts[user.loyaltyTier] || 0,
       permissions,
     };
   }

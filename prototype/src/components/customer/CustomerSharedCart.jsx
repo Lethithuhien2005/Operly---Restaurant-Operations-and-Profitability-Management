@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingBag, Users, Trash2, Plus, Minus, ArrowRight } from 'lucide-react';
+import { ShoppingBag, Trash2, Plus, Minus, ArrowRight } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -9,7 +9,6 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
     updateCartItemQuantity,
     removeFromCart,
     clearCart,
-    simulateGuestBOrder,
     activeMember
   } = useMockStore();
   const {
@@ -50,20 +49,6 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              backgroundColor: '#10b981',
-              display: 'inline-block'
-            }}
-          />
-          <span style={{ fontSize: '11px', color: '#0f766e', fontWeight: 700 }}>
-            {t('customer.liveSyncLabel')}
-          </span>
-        </div>
       </div>
 
       {/* Cart Content: Empty vs Populated */}
@@ -87,27 +72,6 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
             {t('customer.emptyCartBrowseDesc')}
           </p>
 
-          <button
-            onClick={simulateGuestBOrder}
-            style={{
-              marginTop: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              backgroundColor: '#f0fdfa',
-              border: '1px solid #0f766e',
-              color: '#0f766e',
-              borderRadius: '6px',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-            title={t('customer.simulateGuestBTitle')}
-          >
-            <Users size={12} />
-            <span>{t('customer.simulateGuestBBtn')}</span>
-          </button>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -210,25 +174,7 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
             ))}
           </div>
 
-          {/* Multi-Diner Sync Simulation Action */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '4px' }}>
-            <button
-              onClick={simulateGuestBOrder}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '11px',
-                color: '#0284c7',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-              title={t('customer.simulateGuestBShortTitle')}
-            >
-              <Users size={12} />
-              <span>{t('customer.simulateGuestBShortBtn')}</span>
-            </button>
-
             <button
               onClick={clearCart}
               style={{ fontSize: '11px', color: '#94a3b8', cursor: 'pointer' }}

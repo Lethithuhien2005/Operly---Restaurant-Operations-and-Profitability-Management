@@ -1,12 +1,11 @@
 import React from 'react';
-import { Play, Check, AlertOctagon, RotateCcw } from 'lucide-react';
+import { Play, Check, AlertOctagon } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenTicketItem = ({
   item,
   ticketId,
   onAdvanceStatus,
-  onPartialBump,
   onOpenSpoilage
 }) => {
   const {
@@ -204,28 +203,6 @@ export const KitchenTicketItem = ({
               <span>{t('kitchen.bumpToReadyBtn')}</span>
             </button>
 
-            {item.quantity > 1 && (
-              <button
-                onClick={() => onPartialBump(ticketId, item.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  minHeight: '44px',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  cursor: 'pointer'
-                }}
-                title={t('kitchen.bumpPartialTitle')}
-              >
-                {t('kitchen.bumpPartialBtn', { qty: item.quantity })}
-              </button>
-            )}
-
             <button
               onClick={() => onOpenSpoilage(ticketId, item)}
               style={{
@@ -256,25 +233,6 @@ export const KitchenTicketItem = ({
               <span>✓</span>
               <span>{t('kitchen.awaitingWaiterPickup')}</span>
             </div>
-            <button
-              onClick={() => onAdvanceStatus(ticketId, item.id, 'Cooking')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                backgroundColor: 'transparent',
-                color: '#94a3b8',
-                padding: '4px 8px',
-                fontSize: '11px',
-                fontWeight: 600,
-                borderRadius: '4px',
-                cursor: 'pointer'
-              }}
-              title={t('kitchen.undoTitle')}
-            >
-              <RotateCcw size={12} />
-              <span>{t('kitchen.undoBtn')}</span>
-            </button>
           </div>
         )}
 

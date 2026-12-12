@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -23,6 +24,8 @@ import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
 import { RoleName } from '../../generated/prisma/enums.js';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../../common/interfaces/jwt-payload.interface.js';
 import { AddOrderItemsDto } from './dto/add-order-items.dto.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { OrderQueryDto } from './dto/order-query.dto.js';
@@ -37,6 +40,9 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Create an atomic order batch with nested items, backend subtotal calculation, and session/table binding',
@@ -44,26 +50,37 @@ export class OrdersController {
   @ApiResponse({ status: 201, description: 'Order created successfully' })
   @ApiResponse({ status: 400, description: 'Validation failed or item 86 out of stock' })
   @ApiResponse({ status: 404, description: 'Session, table, or dish not found' })
-  create(@Body() dto: CreateOrderDto) {
-    return this.ordersService.create(dto);
+  create(@Body() dto: CreateOrderDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.ordersService.create(dto, user);
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.CHEF, RoleName.WAITER, RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Query orders with optional sessionId, tableId, status, and date filters',
   })
   @ApiResponse({ status: 200, description: 'List of matching orders' })
-  findAll(@Query() query: OrderQueryDto) {
+  findAll(@Query() query: OrderQueryDto, @CurrentUser() user: AuthenticatedUser) {
+    if (user.roleName === RoleName.CUSTOMER) query.customerId = user.id;
     return this.ordersService.findAll(query);
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.CHEF, RoleName.WAITER, RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get full order details with itemized dishes, table, and branch' })
   @ApiParam({ name: 'id', description: 'Order UUID', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Order details' })
   @ApiResponse({ status: 404, description: 'Order not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.ordersService.findOne(id);
+  async findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    const order = await this.ordersService.findOne(id);
+    if (user.roleName === RoleName.CUSTOMER && order.customerId !== user.id) {
+      throw new NotFoundException('Order not found');
+    }
+    return order;
   }
 
   @Patch(':id')

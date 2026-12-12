@@ -51,6 +51,18 @@ export class TablesService {
         ...(query?.status ? { status: query.status } : {}),
       },
       include: {
+        diningSessions: {
+          where: { status: { in: [SessionStatus.OPEN, SessionStatus.PAYING] } },
+          orderBy: { startTime: 'desc' },
+          take: 1,
+          include: {
+            orders: {
+              where: { status: { not: 'CANCELLED' } },
+              orderBy: { createdAt: 'desc' },
+              select: { id: true, orderCode: true, totalAmount: true, status: true },
+            },
+          },
+        },
         _count: {
           select: {
             diningSessions: true,

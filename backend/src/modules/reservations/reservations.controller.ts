@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -22,6 +23,8 @@ import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
 import { RoleName } from '../../generated/prisma/enums.js';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../../common/interfaces/jwt-payload.interface.js';
 import { CancelReservationDto } from './dto/cancel-reservation.dto.js';
 import { CreateReservationDto } from './dto/create-reservation.dto.js';
 import { ReservationQueryDto } from './dto/reservation-query.dto.js';
@@ -35,6 +38,9 @@ export class ReservationsController {
   constructor(private readonly reservationsService: ReservationsService) {}
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Book a table reservation with 90-minute conflict buffer and branch verification',
@@ -43,26 +49,42 @@ export class ReservationsController {
   @ApiResponse({ status: 400, description: 'Validation failed or table capacity insufficient' })
   @ApiResponse({ status: 404, description: 'Customer, branch, or table not found' })
   @ApiResponse({ status: 409, description: 'Table conflict within 90-minute buffer window' })
-  create(@Body() dto: CreateReservationDto) {
+  create(@Body() dto: CreateReservationDto, @CurrentUser() user: AuthenticatedUser) {
+    if (user.roleName === RoleName.CUSTOMER) {
+      dto.customerId = user.id;
+      dto.guestName = user.fullName;
+      dto.guestPhone = user.phone;
+    }
     return this.reservationsService.create(dto);
   }
 
   @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Query reservations with optional tableId, customerId, status, and date filters',
   })
   @ApiResponse({ status: 200, description: 'List of matching reservations' })
-  findAll(@Query() query: ReservationQueryDto) {
+  findAll(@Query() query: ReservationQueryDto, @CurrentUser() user: AuthenticatedUser) {
+    if (user.roleName === RoleName.CUSTOMER) query.customerId = user.id;
     return this.reservationsService.findAll(query);
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get full reservation details by UUID' })
   @ApiParam({ name: 'id', description: 'Reservation UUID', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Reservation details' })
   @ApiResponse({ status: 404, description: 'Reservation not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.reservationsService.findOne(id);
+  async findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    const reservation = await this.reservationsService.findOne(id);
+    if (user.roleName === RoleName.CUSTOMER && reservation.customerId !== user.id) {
+      throw new NotFoundException('Reservation not found');
+    }
+    return reservation;
   }
 
   @Patch(':id')
@@ -75,10 +97,15 @@ export class ReservationsController {
   @ApiResponse({ status: 400, description: 'Cannot update completed or cancelled reservation' })
   @ApiResponse({ status: 404, description: 'Reservation or table not found' })
   @ApiResponse({ status: 409, description: 'Table conflict with updated time/table' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateReservationDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    if (user.roleName === RoleName.CUSTOMER) {
+      const reservation = await this.reservationsService.findOne(id);
+      if (reservation.customerId !== user.id) throw new NotFoundException('Reservation not found');
+    }
     return this.reservationsService.update(id, dto);
   }
 
@@ -99,15 +126,23 @@ export class ReservationsController {
   }
 
   @Patch(':id/cancel')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER, RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Cancel reservation with automatic refund and table release' })
   @ApiParam({ name: 'id', description: 'Reservation UUID', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Reservation cancelled successfully' })
   @ApiResponse({ status: 400, description: 'Cannot cancel completed reservation' })
   @ApiResponse({ status: 404, description: 'Reservation not found' })
-  cancel(
+  async cancel(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CancelReservationDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    if (user.roleName === RoleName.CUSTOMER) {
+      const reservation = await this.reservationsService.findOne(id);
+      if (reservation.customerId !== user.id) throw new NotFoundException('Reservation not found');
+    }
     return this.reservationsService.cancel(id, dto.reason);
   }
 }

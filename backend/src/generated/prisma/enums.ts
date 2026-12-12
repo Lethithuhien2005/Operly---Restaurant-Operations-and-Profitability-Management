@@ -21,6 +21,32 @@ export const RoleName = {
 export type RoleName = (typeof RoleName)[keyof typeof RoleName]
 
 
+export const LoyaltyTier = {
+  SILVER: 'SILVER',
+  GOLD: 'GOLD',
+  PLATINUM: 'PLATINUM',
+  DIAMOND: 'DIAMOND'
+} as const
+
+export type LoyaltyTier = (typeof LoyaltyTier)[keyof typeof LoyaltyTier]
+
+
+export const ServiceCallType = {
+  CALL_WAITER: 'CALL_WAITER',
+  REQUEST_BILL: 'REQUEST_BILL'
+} as const
+
+export type ServiceCallType = (typeof ServiceCallType)[keyof typeof ServiceCallType]
+
+
+export const ServiceCallStatus = {
+  PENDING: 'PENDING',
+  RESOLVED: 'RESOLVED'
+} as const
+
+export type ServiceCallStatus = (typeof ServiceCallStatus)[keyof typeof ServiceCallStatus]
+
+
 export const ReservationStatus = {
   PENDING: 'PENDING',
   CONFIRMED: 'CONFIRMED',

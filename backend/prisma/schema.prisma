@@ -20,6 +20,23 @@ enum RoleName {
   CUSTOMER
 }
 
+enum LoyaltyTier {
+  SILVER
+  GOLD
+  PLATINUM
+  DIAMOND
+}
+
+enum ServiceCallType {
+  CALL_WAITER
+  REQUEST_BILL
+}
+
+enum ServiceCallStatus {
+  PENDING
+  RESOLVED
+}
+
 enum ReservationStatus {
   PENDING
   CONFIRMED
@@ -204,6 +221,8 @@ model User {
   avatarUrl        String?           @map("avatar_url")
   roleId           String            @map("role_id") @db.Uuid
   isActive         Boolean           @default(true) @map("is_active")
+  loyaltyPoints    Int               @default(0) @map("loyalty_points")
+  loyaltyTier      LoyaltyTier       @default(SILVER) @map("loyalty_tier")
   createdAt        DateTime          @default(now()) @map("created_at")
   updatedAt        DateTime          @updatedAt @map("updated_at")
 
@@ -213,6 +232,8 @@ model User {
   openedSessions   DiningSession[]   @relation("SessionOpenedBy")
   closedSessions   DiningSession[]   @relation("SessionClosedBy")
   orders           Order[]
+  customerOrders   Order[]           @relation("CustomerOrders")
+  serviceCalls     ServiceCall[]
   stockReceipts    StockReceipt[]
   stockMovements   StockMovement[]
   bills            Bill[]
@@ -221,6 +242,7 @@ model User {
   shiftAssignments ShiftAssignment[]
   attendances      Attendance[]
   auditLogs        AuditLog[]
+  spoilageLogs     SpoilageLog[]
   leaveRequests    LeaveRequest[]    @relation("UserLeaveRequests")
   reviewedLeaves   LeaveRequest[]    @relation("ReviewedLeaveRequests")
 
@@ -258,6 +280,7 @@ model Table {
 
   reservations   Reservation[]
   diningSessions DiningSession[]
+  serviceCalls   ServiceCall[]
 
   @@map("tables")
 }
@@ -349,6 +372,7 @@ model Order {
   orderCode   String      @unique @map("order_code")
   sessionId   String      @map("session_id") @db.Uuid
   waiterId    String?     @map("waiter_id") @db.Uuid
+  customerId  String?     @map("customer_id") @db.Uuid
   status      OrderStatus @default(CREATED)
   totalAmount Decimal     @default(0) @map("total_amount") @db.Decimal(12, 2)
   createdAt   DateTime    @default(now()) @map("created_at")
@@ -356,9 +380,29 @@ model Order {
 
   session     DiningSession @relation(fields: [sessionId], references: [id])
   waiter      User?         @relation(fields: [waiterId], references: [id])
+  customer    User?         @relation("CustomerOrders", fields: [customerId], references: [id])
   orderItems  OrderItem[]
 
+  @@index([customerId, createdAt])
   @@map("orders")
+}
+
+model ServiceCall {
+  id          String           @id @default(uuid()) @db.Uuid
+  tableId     String           @map("table_id") @db.Uuid
+  customerId  String           @map("customer_id") @db.Uuid
+  type        ServiceCallType
+  note        String?
+  status      ServiceCallStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  resolvedAt  DateTime?        @map("resolved_at")
+
+  table       Table            @relation(fields: [tableId], references: [id])
+  customer    User             @relation(fields: [customerId], references: [id])
+
+  @@index([tableId, status, createdAt])
+  @@index([customerId, createdAt])
+  @@map("service_calls")
 }
 
 model OrderItem {
@@ -377,8 +421,28 @@ model OrderItem {
   order           Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   menuItem        MenuItem        @relation(fields: [menuItemId], references: [id])
   stockMovements  StockMovement[]
+  spoilageLogs    SpoilageLog[]
 
   @@map("order_items")
+}
+
+model SpoilageLog {
+  id          String    @id @default(uuid()) @db.Uuid
+  orderItemId String    @map("order_item_id") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  quantity    Int
+  reason      String
+  notes       String?
+  costImpact  Decimal   @map("cost_impact") @db.Decimal(12, 2)
+  refired     Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([orderItemId, createdAt])
+  @@index([createdById, createdAt])
+  @@map("spoilage_logs")
 }
 
 // ==========================================

@@ -1,8 +1,24 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsOptional, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsDateString, IsEnum, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { OrderStatus } from '../../../generated/prisma/enums.js';
 
 export class OrderQueryDto {
+  @ApiPropertyOptional({ description: 'Page number', default: 1, minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({ description: 'Items per page', default: 100, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 100;
+
   @ApiPropertyOptional({ description: 'Filter by dining session UUID' })
   @IsOptional()
   @IsUUID('4')
@@ -12,6 +28,11 @@ export class OrderQueryDto {
   @IsOptional()
   @IsUUID('4')
   tableId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by customer UUID; customer users are always restricted to their own orders' })
+  @IsOptional()
+  @IsUUID('4')
+  customerId?: string;
 
   @ApiPropertyOptional({ enum: OrderStatus, description: 'Filter by order status' })
   @IsOptional()

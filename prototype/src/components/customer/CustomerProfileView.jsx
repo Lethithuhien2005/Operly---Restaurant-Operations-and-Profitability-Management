@@ -1,397 +1,118 @@
 import React, { useState } from 'react';
-import { Calendar } from 'lucide-react';
+import { Calendar, LogIn, LogOut, ShoppingBag, UserRound } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const CustomerProfileView = ({ onNavigateToMenu, onNavigateToReserve }) => {
-  const { activeMember, loginMember, logoutMember, reservations, tables, kdsTickets } = useMockStore();
   const {
-    t,
-    formatCurrency,
-    formatDate,
-    translateEnum,
-    translateStatus,
-    translateAreaOrFloor,
-    translateDishName,
-  } = useLanguage();
-  const [phoneInput, setPhoneInput] = useState('0912345678');
-  const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'history'
+    currentUser,
+    activeMember,
+    logoutUser,
+    navigate,
+    reservations,
+    cancelReservation,
+    activeTable,
+    customerOrders,
+    refreshCustomerData,
+  } = useMockStore();
+  const { t, formatCurrency, formatDate, translateEnum, translateStatus, translateDishName } = useLanguage();
+  const [activeTab, setActiveTab] = useState('bookings');
+  const tableOrders = customerOrders.filter((order) => order.dbTableId === activeTable?.dbId);
+  const currentBill = tableOrders.reduce((total, order) => total + order.totalAmount, 0);
 
-  const handleLoginSubmit = (e) => {
-    e.preventDefault();
-    loginMember(phoneInput.trim());
-  };
-
-  const table05 = tables.find((t) => t.id === 'T05');
-  const table05Tickets = kdsTickets.filter((t) => t.tableId === 'T05');
+  if (!currentUser || currentUser.role !== 'CUSTOMER') {
+    return (
+      <div style={{ minHeight: '100%', display: 'grid', placeItems: 'center', padding: 22, background: '#f8fafc' }}>
+        <div style={{ maxWidth: 380, textAlign: 'center', background: '#fff', padding: 24, borderRadius: 16, border: '1px solid #e2e8f0' }}>
+          <UserRound size={36} color="#0f766e" style={{ margin: '0 auto 12px' }} />
+          <h2 style={{ fontSize: 18, fontWeight: 800, color: '#123b32' }}>{t('customer.memberGuestTitle')}</h2>
+          <p style={{ marginTop: 8, color: '#64748b', fontSize: 13 }}>{t('customer.memberGuestDesc')}</p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 18 }}>
+            <button onClick={() => navigate('login')} style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#0f766e', color: '#fff', padding: '10px 14px', borderRadius: 8, fontWeight: 700 }}><LogIn size={14} />{t('auth.signIn')}</button>
+            <button onClick={() => navigate('signup')} style={{ padding: '10px 14px', borderRadius: 8, color: '#0f766e', border: '1px solid #0f766e', fontWeight: 700 }}>{t('auth.signUp')}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: '#f8fafc', padding: '16px', overflowY: 'auto', gap: '16px' }}>
-      {/* Member Profile or Guest Login Card */}
-      {activeMember ? (
-        <div
-          style={{
-            backgroundColor: '#0f766e',
-            color: '#ffffff',
-            borderRadius: '16px',
-            padding: '18px',
-            boxShadow: '0 4px 10px rgba(15, 118, 110, 0.25)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '50%',
-                  backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '22px'
-                }}
-              >
-                👑
-              </div>
-              <div>
-                <h3 style={{ fontSize: '16px', fontWeight: 800 }}>{activeMember.name}</h3>
-                <div style={{ fontSize: '12px', opacity: 0.85, fontFamily: 'var(--font-mono)' }}>
-                  {activeMember.phone}
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={logoutMember}
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                color: '#fff',
-                padding: '4px 10px',
-                borderRadius: '6px',
-                fontSize: '11px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              {t('nav.signOut')}
-            </button>
-          </div>
-
-          {/* Tier & Points Statistics */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '10px',
-              backgroundColor: 'rgba(0, 0, 0, 0.15)',
-              borderRadius: '10px',
-              padding: '12px'
-            }}
-          >
+      <section style={{ backgroundColor: '#0f766e', color: '#fff', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <UserRound size={34} />
             <div>
-              <div style={{ fontSize: '10px', opacity: 0.8, textTransform: 'uppercase', fontWeight: 700 }}>
-                {t('customer.loyaltyTierLabel')}
-              </div>
-              <div style={{ fontSize: '16px', fontWeight: 900, color: '#fef08a' }}>
-                {translateEnum('tier', activeMember.tier)}
-              </div>
-              <div style={{ fontSize: '10px', opacity: 0.9 }}>
-                {t('customer.dineInDiscountLine', { pct: activeMember.tierDiscountPct })}
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: '10px', opacity: 0.8, textTransform: 'uppercase', fontWeight: 700 }}>
-                {t('customer.rewardPointsLabel')}
-              </div>
-              <div style={{ fontSize: '16px', fontWeight: 900, color: '#ffffff', fontFamily: 'var(--font-mono)' }}>
-                {t('customer.ptsUnit', { points: activeMember.pointsBalance })}
-              </div>
-              <div style={{ fontSize: '10px', opacity: 0.9 }}>
-                {t('customer.approxPointsValue', { value: formatCurrency(activeMember.pointsBalance * 100) })}
-              </div>
+              <h3 style={{ fontSize: 16, fontWeight: 800 }}>{currentUser.fullName}</h3>
+              <div style={{ fontSize: 12, opacity: 0.85 }}>{[currentUser.phone, currentUser.email].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
+          <button onClick={logoutUser} style={{ backgroundColor: 'rgba(255,255,255,.18)', color: '#fff', padding: '5px 9px', borderRadius: 6, fontSize: 11, fontWeight: 700, display: 'flex', gap: 4, alignItems: 'center' }}><LogOut size={12} />{t('nav.signOut')}</button>
         </div>
-      ) : (
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '16px',
-            padding: '16px',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <span style={{ fontSize: '20px' }}>📱</span>
-            <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>
-              {t('customer.memberGuestTitle')}
-            </h3>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, backgroundColor: 'rgba(0,0,0,.14)', borderRadius: 10, padding: 12 }}>
+          <div>
+            <div style={{ fontSize: 10, opacity: .8, textTransform: 'uppercase', fontWeight: 700 }}>{t('customer.loyaltyTierLabel')}</div>
+            <div style={{ fontSize: 16, fontWeight: 900, color: '#fef08a' }}>{translateEnum('tier', activeMember?.tier || currentUser.loyaltyTier)}</div>
+            <div style={{ fontSize: 10, opacity: .9 }}>{t('customer.dineInDiscountLine', { pct: currentUser.loyaltyDiscountPercent || 0 })}</div>
           </div>
-          <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '12px', lineHeight: 1.4 }}>
-            {t('customer.memberGuestDesc')}
-          </p>
-
-          <form onSubmit={handleLoginSubmit} style={{ display: 'flex', gap: '8px' }}>
-            <input
-              type="tel"
-              placeholder="0912345678"
-              value={phoneInput}
-              onChange={(e) => setPhoneInput(e.target.value)}
-              style={{
-                flex: 1,
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13px',
-                fontFamily: 'var(--font-mono)'
-              }}
-            />
-            <button
-              type="submit"
-              style={{
-                backgroundColor: '#0f766e',
-                color: '#fff',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
-            >
-              {t('auth.signIn')}
-            </button>
-          </form>
-
-          <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-            <button
-              type="button"
-              onClick={() => {
-                setPhoneInput('0912345678');
-                loginMember('0912345678');
-              }}
-              style={{ fontSize: '11px', color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              {t('customer.testGoldBtn')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPhoneInput('0905123456');
-                loginMember('0905123456');
-              }}
-              style={{ fontSize: '11px', color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 8px', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              {t('customer.testSilverBtn')}
-            </button>
+          <div>
+            <div style={{ fontSize: 10, opacity: .8, textTransform: 'uppercase', fontWeight: 700 }}>{t('customer.rewardPointsLabel')}</div>
+            <div style={{ fontSize: 16, fontWeight: 900 }}>{t('customer.ptsUnit', { points: currentUser.loyaltyPoints || 0 })}</div>
+            <div style={{ fontSize: 10, opacity: .9 }}>{t('customer.approxPointsValue', { value: formatCurrency((currentUser.loyaltyPoints || 0) * 100) })}</div>
           </div>
         </div>
-      )}
+      </section>
 
-      {/* Active Table Session Card */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '14px',
-          border: '1px solid #e2e8f0',
-          padding: '14px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-            {t('customer.currentDineInTable')}
-          </div>
-          <span style={{ backgroundColor: '#dcfce7', color: '#166534', fontSize: '10px', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
-            {translateStatus(table05?.status || 'Occupied', 'tableStatus')}
-          </span>
+      <section style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <strong style={{ fontSize: 13 }}>{activeTable?.name || t('customer.currentDineInTable')}</strong>
+          <span style={{ fontSize: 11, color: '#64748b' }}>{activeTable?.area || t('customer.guestMode')}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#64748b' }}>
+          <span>{t('customer.accumulatedBill')}</span><strong style={{ color: '#0f766e' }}>{formatCurrency(currentBill)}</strong>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5, fontSize: 12, color: '#64748b' }}>
+          <span>{t('customer.activeKitchenTickets')}</span><strong>{tableOrders.length}</strong>
+        </div>
+        <button onClick={onNavigateToMenu} style={{ marginTop: 10, width: '100%', padding: 9, color: '#0f766e', border: '1px solid #0f766e', borderRadius: 8, fontWeight: 700 }}>{t('customer.viewQrMenuBtn')}</button>
+      </section>
+
+      <section>
+        <div style={{ display: 'flex', borderBottom: '1px solid #cbd5e1', marginBottom: 12 }}>
+          <button onClick={() => setActiveTab('bookings')} style={{ padding: '8px 14px', color: activeTab === 'bookings' ? '#0f766e' : '#64748b', borderBottom: activeTab === 'bookings' ? '2px solid #0f766e' : 'none', fontWeight: 800 }}>{t('customer.tabReservations', { count: reservations.length })}</button>
+          <button onClick={() => setActiveTab('history')} style={{ padding: '8px 14px', color: activeTab === 'history' ? '#0f766e' : '#64748b', borderBottom: activeTab === 'history' ? '2px solid #0f766e' : 'none', fontWeight: 800 }}>{t('customer.tabOrderActivity', { count: customerOrders.length })}</button>
+          <button onClick={() => refreshCustomerData().catch(() => {})} style={{ marginLeft: 'auto', fontSize: 11, color: '#64748b' }}>{t('common.refresh')}</button>
         </div>
 
-        <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
-          <span>{t('customer.accumulatedBill')}</span>
-          <span style={{ fontWeight: 800, color: '#0f766e', fontFamily: 'var(--font-mono)' }}>
-            {formatCurrency(table05?.billAmount || 0)}
-          </span>
-        </div>
-        <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-          <span>{t('customer.activeKitchenTickets')}</span>
-          <span style={{ fontWeight: 700 }}>{t('customer.ticketCount', { count: table05Tickets.length })}</span>
-        </div>
-
-        <button
-          onClick={onNavigateToMenu}
-          style={{
-            marginTop: '10px',
-            width: '100%',
-            padding: '8px',
-            backgroundColor: '#f0fdfa',
-            border: '1px solid #0f766e',
-            color: '#0f766e',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 700,
-            cursor: 'pointer'
-          }}
-        >
-          {t('customer.viewQrMenuBtn')}
-        </button>
-      </div>
-
-      {/* Sub Tabs: Bookings vs History */}
-      <div>
-        <div style={{ display: 'flex', borderBottom: '1px solid #cbd5e1', marginBottom: '12px' }}>
-          <button
-            onClick={() => setActiveTab('bookings')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: activeTab === 'bookings' ? 800 : 600,
-              color: activeTab === 'bookings' ? '#0f766e' : '#64748b',
-              borderBottom: activeTab === 'bookings' ? '2px solid #0f766e' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            {t('customer.tabReservations', { count: reservations.length })}
-          </button>
-          <button
-            onClick={() => setActiveTab('history')}
-            style={{
-              padding: '8px 16px',
-              fontSize: '13px',
-              fontWeight: activeTab === 'history' ? 800 : 600,
-              color: activeTab === 'history' ? '#0f766e' : '#64748b',
-              borderBottom: activeTab === 'history' ? '2px solid #0f766e' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            {t('customer.tabOrderActivity', { count: table05Tickets.length })}
-          </button>
-        </div>
-
-        {/* Tab 1: Bookings List */}
-        {activeTab === 'bookings' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {reservations.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: '#94a3b8', fontSize: '13px' }}>
-                {t('customer.noActiveBookings')}
-              </div>
-            ) : (
-              reservations.map((res) => (
-                <div
-                  key={res.id}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Calendar size={14} color="#0f766e" />
-                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                        {formatDate(res.date)} • {res.time}
-                      </span>
-                    </div>
-                    <span
-                      style={{
-                        backgroundColor: res.status === 'Confirmed' ? '#dcfce7' : '#fee2e2',
-                        color: res.status === 'Confirmed' ? '#166534' : '#991b1b',
-                        fontSize: '10px',
-                        fontWeight: 800,
-                        padding: '2px 6px',
-                        borderRadius: '4px'
-                      }}
-                    >
-                      {translateStatus(res.status, 'reservationStatus')}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>
-                    {t('customer.bookingCodeGuestsArea', {
-                      code: res.code,
-                      count: res.partySize,
-                      area: translateAreaOrFloor(res.area),
-                    })}
-                  </div>
-
-                  {res.depositPaid > 0 && (
-                    <div style={{ fontSize: '11px', color: '#166534', fontWeight: 600 }}>
-                      {t('customer.advanceDepositLine', { amount: formatCurrency(res.depositPaid) })}
-                    </div>
-                  )}
+        {activeTab === 'bookings' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {!reservations.length && <p style={{ textAlign: 'center', padding: 20, color: '#94a3b8', fontSize: 13 }}>{t('customer.noActiveBookings')}</p>}
+            {reservations.map((reservation) => (
+              <article key={reservation.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'grid', gap: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}><Calendar size={14} color="#0f766e" />{formatDate(reservation.date)} · {reservation.time}</strong>
+                  <span style={{ fontSize: 10, fontWeight: 800 }}>{translateStatus(reservation.status, 'reservationStatus')}</span>
                 </div>
-              ))
-            )}
-
-            <button
-              onClick={onNavigateToReserve}
-              style={{
-                marginTop: '6px',
-                padding: '10px',
-                backgroundColor: '#0f766e',
-                color: '#ffffff',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                textAlign: 'center'
-              }}
-            >
-              {t('customer.bookAnotherTableBtn')}
-            </button>
+                <div style={{ fontSize: 11, color: '#64748b' }}>{reservation.tableId} · {reservation.partySize} guests · {reservation.code}</div>
+                {reservation.specialRequest && <div style={{ fontSize: 11, color: '#64748b' }}>{reservation.specialRequest}</div>}
+                {!['CANCELLED', 'COMPLETED'].includes(reservation.status) && <button onClick={() => cancelReservation(reservation.id)} style={{ justifySelf: 'end', color: '#b91c1c', fontSize: 11, fontWeight: 700 }}>{t('customer.cancelReservation')}</button>}
+              </article>
+            ))}
+            <button onClick={onNavigateToReserve} style={{ marginTop: 6, padding: 10, background: '#0f766e', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 800 }}>{t('customer.bookAnotherTableBtn')}</button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {!customerOrders.length && <p style={{ textAlign: 'center', padding: 20, color: '#94a3b8', fontSize: 13 }}>{t('customer.noOrdersYet')}</p>}
+            {customerOrders.map((order) => (
+              <article key={order.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, display: 'grid', gap: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800 }}><span><ShoppingBag size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />{order.orderCode}</span><span>{formatCurrency(order.totalAmount)}</span></div>
+                <div style={{ fontSize: 11, color: '#64748b' }}>{formatDate(order.createdAt)} · {order.tableId} · {translateStatus(order.status, 'orderStatus')}</div>
+                <div style={{ fontSize: 11, color: '#475569' }}>{order.items.map((item) => `${item.quantity}× ${translateDishName(item.name)} (${translateStatus(item.status, 'orderItemStatus')})`).join(', ')}</div>
+              </article>
+            ))}
           </div>
         )}
-
-        {/* Tab 2: Order Activity */}
-        {activeTab === 'history' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {table05Tickets.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '20px', color: '#94a3b8', fontSize: '13px' }}>
-                {t('customer.noOrdersYet')}
-              </div>
-            ) : (
-              table05Tickets.map((ticket) => (
-                <div
-                  key={ticket.ticketId}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: '12px',
-                    border: '1px solid #e2e8f0',
-                    padding: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
-                      {t('customer.ticketHeaderLine', { id: ticket.ticketId, time: ticket.placedAt })}
-                    </span>
-                    <span style={{ fontSize: '11px', color: '#64748b' }}>
-                      {t('customer.ticketItemsCount', { count: ticket.items.length })}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '11px', color: '#475569' }}>
-                    {ticket.items
-                      .map((i) => `${i.quantity}x ${translateDishName(i.name)} [${translateStatus(i.status, 'orderItemStatus')}]`)
-                      .join(', ')}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
+      </section>
     </div>
   );
 };

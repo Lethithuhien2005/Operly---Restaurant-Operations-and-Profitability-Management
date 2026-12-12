@@ -73,10 +73,20 @@ export type DiningSession = Prisma.DiningSessionModel
  */
 export type Order = Prisma.OrderModel
 /**
+ * Model ServiceCall
+ * 
+ */
+export type ServiceCall = Prisma.ServiceCallModel
+/**
  * Model OrderItem
  * 
  */
 export type OrderItem = Prisma.OrderItemModel
+/**
+ * Model SpoilageLog
+ * 
+ */
+export type SpoilageLog = Prisma.SpoilageLogModel
 /**
  * Model InventoryItem
  * 

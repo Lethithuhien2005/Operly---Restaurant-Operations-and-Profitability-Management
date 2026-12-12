@@ -20,9 +20,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
+import { Public } from '../../auth/decorators/public.decorator.js';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
 import { RoleName } from '../../generated/prisma/enums.js';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../../common/interfaces/jwt-payload.interface.js';
 import { DishesService } from './dishes.service.js';
 import { CreateDishDto } from './dto/create-dish.dto.js';
 import { DishQueryDto } from './dto/dish-query.dto.js';
@@ -52,6 +55,13 @@ export class DishesController {
   @ApiResponse({ status: 200, description: 'Paginated list of dishes' })
   findAll(@Query() query: DishQueryDto) {
     return this.dishesService.findAll(query);
+  }
+
+  @Get('recommendations')
+  @Public()
+  @ApiOperation({ summary: 'Recommend available dishes using the customer’s order history and real menu sales' })
+  recommendations(@CurrentUser() user?: AuthenticatedUser) {
+    return this.dishesService.recommendationsForCustomer(user?.id);
   }
 
   @Get(':id')

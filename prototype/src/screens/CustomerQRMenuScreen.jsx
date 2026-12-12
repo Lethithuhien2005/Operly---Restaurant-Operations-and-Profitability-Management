@@ -246,7 +246,7 @@ export const CustomerQRMenuScreen = () => {
                 dish={dish}
                 onQuickAdd={handleQuickAdd}
                 onCustomize={(d) => setCustomizingDish(d)}
-                hasPairing={dish.id === 'DISH-101' || dish.id === 'DISH-102'}
+                hasPairing={Boolean(dish.isRecommendable)}
               />
             ))}
           </div>
