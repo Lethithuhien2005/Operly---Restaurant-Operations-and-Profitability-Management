@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MOCK_MEMBERS, MOCK_COUPONS } from '../../mock/data';
+import { billingApi } from '../../api/client';
 import { useLanguage } from '../../context/LanguageContext';
 
 /**
@@ -12,12 +12,16 @@ import { useLanguage } from '../../context/LanguageContext';
 export const CashierSettlementPanel = ({
   subtotal = 0,
   hasUnservedCooking = false,
+  paidAmount = 0,
+  remainingBalance = null,
   memberProfile,
   setMemberProfile,
   appliedCoupon,
   setAppliedCoupon,
   onProceedPayment,
-  onRequestDiscountOverride
+  onSplitBill,
+  onRequestDiscountOverride,
+  activePromotions = []
 }) => {
   const { t, formatCurrency, translateEnum, translateBackendText } = useLanguage();
   const [phoneInput, setPhoneInput] = useState('');
@@ -37,19 +41,22 @@ export const CashierSettlementPanel = ({
 
   // Cash rounding to nearest 1,000 VND
   const roundedPayable = Math.round(totalPayable / 1000) * 1000;
+  const hasPartialPaid = Number(paidAmount || 0) > 0 || remainingBalance !== null;
+  const finalDisplayPayable =
+    remainingBalance !== null ? Math.max(0, Number(remainingBalance)) : roundedPayable;
 
-  const handleVerifyPhone = (phoneToTest) => {
+  const handleVerifyPhone = async (phoneToTest) => {
     const target = (phoneToTest || phoneInput).trim();
     setMemberErrorKey('');
     if (!target) {
       setMemberErrorKey('cashier.enterPhoneErr');
       return;
     }
-    const found = MOCK_MEMBERS[target];
-    if (found) {
+    try {
+      const found = await billingApi.findCustomerMember(target);
       setMemberProfile(found);
       setPhoneInput(target);
-    } else {
+    } catch {
       setMemberProfile(null);
       setMemberErrorKey('cashier.memberNotFoundErr');
     }
@@ -62,9 +69,14 @@ export const CashierSettlementPanel = ({
       setCouponErrorKey('cashier.enterCouponErr');
       return;
     }
-    const found = MOCK_COUPONS[target];
+    const found = activePromotions.find((promotion) => promotion.code === target);
     if (found) {
-      setAppliedCoupon(found);
+      setAppliedCoupon({
+        ...found,
+        discountPct: Number(found.discountPercent || 0),
+        discountAmount: Number(found.discountAmount || 0),
+        minOrder: Number(found.minOrderAmount || 0),
+      });
       setCouponInput(target);
     } else {
       setAppliedCoupon(null);
@@ -153,26 +165,6 @@ export const CashierSettlementPanel = ({
                 </div>
               )}
 
-              {/* Quick sample member pills */}
-              <div style={{ display: 'flex', gap: '4px', marginTop: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '10px', color: '#64748b', alignSelf: 'center' }}>{t('cashier.quickLabel')}</span>
-                {Object.values(MOCK_MEMBERS).map((m) => (
-                  <button
-                    key={m.phone}
-                    onClick={() => handleVerifyPhone(m.phone)}
-                    style={{
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      fontSize: '10px',
-                      backgroundColor: '#e2e8f0',
-                      color: '#334155',
-                      fontWeight: 600
-                    }}
-                  >
-                    {m.name.split(' ')[0]} ({translateEnum('tier', m.tier)})
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             <div
@@ -282,10 +274,10 @@ export const CashierSettlementPanel = ({
               {/* Quick sample promo pills */}
               <div style={{ display: 'flex', gap: '4px', marginTop: '8px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '10px', color: '#64748b', alignSelf: 'center' }}>{t('cashier.vouchersLabel')}</span>
-                {Object.keys(MOCK_COUPONS).map((code) => (
+                {activePromotions.map((promotion) => (
                   <button
-                    key={code}
-                    onClick={() => handleApplyCoupon(code)}
+                    key={promotion.code}
+                    onClick={() => handleApplyCoupon(promotion.code)}
                     style={{
                       padding: '2px 6px',
                       borderRadius: '4px',
@@ -295,7 +287,7 @@ export const CashierSettlementPanel = ({
                       fontWeight: 600
                     }}
                   >
-                    {code} ({MOCK_COUPONS[code].discountPct}%)
+                    {promotion.code} ({promotion.discountPercent || 0}%)
                   </button>
                 ))}
               </div>
@@ -433,6 +425,23 @@ export const CashierSettlementPanel = ({
             <span>✓ {t('cashier.includedCheck')}</span>
           </div>
 
+          {hasPartialPaid && Number(paidAmount || 0) > 0 && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#0369a1',
+                paddingTop: '4px',
+                borderTop: '1px dashed #e2e8f0'
+              }}
+            >
+              <span>{t('cashier.alreadyPaidSplitLine')}</span>
+              <span>-{formatCurrency(paidAmount)}</span>
+            </div>
+          )}
+
           {/* Large Total Payable */}
           <div
             style={{
@@ -451,15 +460,18 @@ export const CashierSettlementPanel = ({
               <div style={{ fontSize: '10px', color: '#94a3b8' }}>{t('cashier.cashRoundingNote')}</div>
             </div>
             <div style={{ fontSize: '22px', fontWeight: 900, color: '#0f766e' }}>
-              {formatCurrency(roundedPayable)}
+              {formatCurrency(finalDisplayPayable)}
             </div>
           </div>
         </div>
 
         {/* Section 4: Settlement Execution CTA */}
         <div style={{ marginTop: 'auto' }}>
+          <button onClick={onSplitBill} disabled={hasUnservedCooking || subtotal === 0} style={{ width: '100%', marginBottom: 8, minHeight: 40, border: '1px solid #0f766e', borderRadius: 8, color: '#0f766e', background: '#f0fdfa', fontSize: 12, fontWeight: 800 }}>
+            {t('cashier.splitBillAction')}
+          </button>
           <button
-            onClick={() => onProceedPayment && onProceedPayment(roundedPayable, effectiveDiscountPct)}
+            onClick={() => onProceedPayment && onProceedPayment(finalDisplayPayable, effectiveDiscountPct)}
             disabled={hasUnservedCooking || subtotal === 0}
             className="pos-touch-btn"
             style={{

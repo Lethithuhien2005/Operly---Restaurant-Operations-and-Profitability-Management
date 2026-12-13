@@ -1716,6 +1716,19 @@ export function translateBackendTextValue(
   }
   const raw = String(text).trim();
 
+  const recommendationCategoryMatch = raw.match(/^Popular in (.+), a category you have ordered before$/i);
+  if (recommendationCategoryMatch) {
+    const category = translateCategoryValue(recommendationCategoryMatch[1], lang);
+    return lang === 'vi'
+      ? `Phổ biến trong danh mục ${category} mà bạn đã từng gọi món`
+      : `Popular in ${category}, a category you have ordered before`;
+  }
+  if (raw === 'Popular with customers based on completed menu item sales') {
+    return lang === 'vi'
+      ? 'Món ăn được nhiều khách ưa chuộng dựa trên dữ liệu bán hàng'
+      : raw;
+  }
+
   const exact =
     findInDictionary(BACKEND_TEXT_MAPPINGS, raw) ||
     findInDictionary(PROMOTION_DESCRIPTION_MAPPINGS, raw) ||

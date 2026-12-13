@@ -1,12 +1,14 @@
-import React from 'react';
-import { Play, Check, AlertOctagon } from 'lucide-react';
+import React, { useState } from 'react';
+import { Play, Check, AlertOctagon, Zap, Ban } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const KitchenTicketItem = ({
   item,
   ticketId,
   onAdvanceStatus,
-  onOpenSpoilage
+  onOpenSpoilage,
+  onSetPriority,
+  onRejectItem
 }) => {
   const {
     t,
@@ -20,6 +22,14 @@ export const KitchenTicketItem = ({
   const isReady = item.status === 'Ready';
   const isServed = item.status === 'Served';
   const isSpoiled = item.status === 'Spoiled';
+  const isRejected = item.status === 'Rejected';
+  const [rejectReason, setRejectReason] = useState('Out of ingredients');
+  const [isRejecting, setIsRejecting] = useState(false);
+  const reasonLabels = {
+    'Out of ingredients': t('kitchen.rejectReasonIngredients'),
+    'Kitchen overloaded': t('kitchen.rejectReasonOverloaded'),
+    'Equipment issue': t('kitchen.rejectReasonEquipment'),
+  };
 
   const isRefire = item.modifier && item.modifier.includes('[RE-FIRE');
 
@@ -36,7 +46,7 @@ export const KitchenTicketItem = ({
             ? '#22c55e'
             : isServed
             ? '#0284c7'
-            : isSpoiled
+            : isSpoiled || isRejected
             ? '#ef4444'
             : '#64748b'
         }`,
@@ -76,7 +86,9 @@ export const KitchenTicketItem = ({
               {item.quantity}x
             </span>
             {translateDishName(item.name)}
+            {item.isPriority && <span style={{ marginLeft: 7, color: '#fbbf24', fontSize: 10, fontWeight: 900 }}>{t('kitchen.priorityBadge')}</span>}
           </div>
+          {isRejected && item.rejectionReason && <div style={{ color: '#fca5a5', fontSize: 11, marginTop: 5 }}>Rejected: {item.rejectionReason}</div>}
 
           {/* Modifier / Special Dietary Instruction Callout */}
           {item.modifier && item.modifier !== 'Default' && (
@@ -115,7 +127,7 @@ export const KitchenTicketItem = ({
               ? 'rgba(34, 197, 94, 0.2)'
               : isServed
               ? 'rgba(2, 132, 199, 0.2)'
-              : isSpoiled
+              : isSpoiled || isRejected
               ? 'rgba(239, 68, 68, 0.2)'
               : 'rgba(100, 116, 139, 0.25)',
             color: isCooking
@@ -124,7 +136,7 @@ export const KitchenTicketItem = ({
               ? '#4ade80'
               : isServed
               ? '#38bdf8'
-              : isSpoiled
+              : isSpoiled || isRejected
               ? '#f87171'
               : '#cbd5e1',
             border: `1px solid ${
@@ -134,7 +146,7 @@ export const KitchenTicketItem = ({
                 ? 'rgba(34, 197, 94, 0.4)'
                 : isServed
                 ? 'rgba(2, 132, 199, 0.4)'
-                : isSpoiled
+              : isSpoiled || isRejected
                 ? 'rgba(239, 68, 68, 0.4)'
                 : 'rgba(100, 116, 139, 0.4)'
             }`,
@@ -147,12 +159,32 @@ export const KitchenTicketItem = ({
             whiteSpace: 'nowrap'
           }}
         >
-          {translateStatus(item.status, 'orderItemStatus')}
+          {translateStatus(isRejected ? 'REJECTED' : item.status, 'orderItemStatus')}
         </span>
       </div>
 
       {/* State Transition Actions with Ergonomic Touch Heights (>= 44px) */}
       <div style={{ display: 'flex', gap: '8px', marginTop: '4px', flexWrap: 'wrap', alignItems: 'center' }}>
+        {(isPending || isCooking) && (
+          <>
+            <button onClick={() => onSetPriority?.(ticketId, item.id, !item.isPriority)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 40, padding: '7px 10px', borderRadius: 7, background: item.isPriority ? '#854d0e' : '#422006', color: '#fde68a', fontSize: 11, fontWeight: 800 }}>
+              <Zap size={14} />{item.isPriority ? t('kitchen.removeRush') : t('kitchen.rushPriority')}
+            </button>
+            {!isRejecting ? (
+              <button onClick={() => setIsRejecting(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 40, padding: '7px 10px', borderRadius: 7, background: '#7f1d1d', color: '#fff', fontSize: 11, fontWeight: 800 }}>
+                <Ban size={13} />{t('kitchen.rejectItem')}
+              </button>
+            ) : (
+              <div style={{ flex: '1 1 100%', display: 'flex', flexWrap: 'wrap', gap: 7, alignItems: 'center', padding: 8, borderRadius: 8, background: '#1e293b', border: '1px solid #7f1d1d' }}>
+                <select value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} aria-label={t('kitchen.rejectReasonLabel')} style={{ minHeight: 40, padding: '6px 8px', borderRadius: 7, fontSize: 11, flex: '1 1 180px' }}>
+                  {Object.entries(reasonLabels).map(([reason, label]) => <option key={reason} value={reason}>{label}</option>)}
+                </select>
+                <button onClick={() => { onRejectItem?.(ticketId, item.id, rejectReason); setIsRejecting(false); }} style={{ minHeight: 40, padding: '7px 10px', borderRadius: 7, background: '#b91c1c', color: '#fff', fontSize: 11, fontWeight: 800 }}>{t('kitchen.confirmReject')}</button>
+                <button onClick={() => setIsRejecting(false)} style={{ minHeight: 40, padding: '7px 10px', borderRadius: 7, background: '#334155', color: '#e2e8f0', fontSize: 11, fontWeight: 800 }}>{t('kitchen.cancelReject')}</button>
+              </div>
+            )}
+          </>
+        )}
         {isPending && (
           <button
             onClick={() => onAdvanceStatus(ticketId, item.id, 'Cooking')}

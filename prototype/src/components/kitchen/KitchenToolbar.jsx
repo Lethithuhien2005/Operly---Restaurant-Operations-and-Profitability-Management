@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, Volume2, VolumeX, Ban, ArrowDownUp } from 'lucide-react';
 import { playKitchenChime } from '../../utils/audioChime';
 import { useLanguage } from '../../context/LanguageContext';
+import { StaffShiftAttendanceControl } from '../StaffShiftAttendanceControl';
 
 export const KitchenToolbar = ({
   stations,
@@ -52,6 +53,7 @@ export const KitchenToolbar = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <StaffShiftAttendanceControl />
           <div
             style={{
               fontSize: '18px',

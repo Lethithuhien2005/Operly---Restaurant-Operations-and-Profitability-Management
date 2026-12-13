@@ -1,11 +1,11 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class ClockInDto {
-  @ApiProperty({ description: 'Shift assignment ID', example: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11' })
+  @ApiPropertyOptional({ description: 'Shift assignment ID. Omit to create an ad-hoc shift for today.', example: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11' })
+  @IsOptional()
   @IsUUID()
-  @IsNotEmpty()
-  shiftAssignmentId!: string;
+  shiftAssignmentId?: string;
 
   @ApiPropertyOptional({ description: 'Current device GPS latitude', example: 10.7769 })
   @IsOptional()
@@ -21,4 +21,14 @@ export class ClockInDto {
   @IsOptional()
   @IsString()
   wifiBssid?: string;
+
+  @ApiPropertyOptional({ description: 'Allow staff clock-in at a trusted POS terminal without browser GPS/Wi-Fi verification' })
+  @IsOptional()
+  @IsBoolean()
+  posTerminalOverride?: boolean;
+
+  @ApiPropertyOptional({ enum: ['POS_TERMINAL'], description: 'Explicit attendance source for an in-restaurant POS terminal' })
+  @IsOptional()
+  @IsIn(['POS_TERMINAL'])
+  locationSource?: 'POS_TERMINAL';
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { DemoQrCode } from './DemoQrCode';
 
 /**
  * CashierPaymentModal
@@ -42,6 +43,11 @@ const CashierPaymentModalContent = ({
   // e-Wallet state
   const [walletType, setWalletType] = useState('MoMo');
   const [walletRef, setWalletRef] = useState(`MM-${Math.floor(100000 + Math.random() * 900000)}`);
+  const walletColor = {
+    MoMo: '#d82d8b',
+    ZaloPay: '#0068ff',
+    ShopeePay: '#ee4d2d',
+  }[walletType] || '#64748b';
 
   // Quick cash buttons
   const cashPresets = [
@@ -505,12 +511,9 @@ const CashierPaymentModalContent = ({
                     position: 'relative'
                   }}
                 >
-                  <div style={{ fontSize: '48px' }}>🏁</div>
+                  <DemoQrCode size={160} />
                   <div style={{ fontSize: '10px', fontWeight: 700, color: '#475569', marginTop: '6px' }}>
-                    {t('cashier.dynamicQrTag')}
-                  </div>
-                  <div style={{ fontSize: '9px', color: '#94a3b8' }}>
-                    {t('cashier.qrAccountNote')}
+                    Scan with any Banking App or VNPay
                   </div>
                 </div>
 
@@ -631,14 +634,16 @@ const CashierPaymentModalContent = ({
                 style={{
                   padding: '16px',
                   borderRadius: '8px',
-                  backgroundColor: '#f8fafc',
-                  border: '1px dashed #94a3b8',
+                  backgroundColor: `${walletColor}0A`,
+                  border: `1px dashed ${walletColor}88`,
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontSize: '24px', marginBottom: '6px' }}>📱</div>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-                  {t('cashier.scanWalletPrompt')}
+                <div style={{ width: '160px', height: '160px', margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', border: `1px solid ${walletColor}55`, borderRadius: '8px' }}>
+                  <DemoQrCode size={140} />
+                </div>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: walletColor }}>
+                  Scan QR with {walletType} App to pay
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
                   {t('cashier.readyChargeWallet', { amount: formatCurrency(totalPayable), wallet: walletType })}

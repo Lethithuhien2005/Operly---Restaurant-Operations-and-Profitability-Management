@@ -11,6 +11,8 @@ import {
   ManagerOrdersView,
 } from '../components/manager/ManagerOperationsViews';
 import { ManagerAIIntelligenceViews } from '../components/manager/ManagerAIIntelligenceViews';
+import { ManagerApprovalsQueue } from '../components/manager/ManagerApprovalsQueue';
+import { ManagerDetailDrawer } from '../components/manager/ManagerDetailDrawer';
 
 export const ManagerPortalScreen = () => {
   const { currentUser, managerTab = 'dashboard', setManagerTab } = useMockStore();
@@ -23,6 +25,7 @@ export const ManagerPortalScreen = () => {
     { id: 'staff', label: t('managerPortal.navStaff'), icon: '👥' },
     { id: 'promotions', label: t('managerPortal.navPromotions'), icon: '🏷️' },
     { id: 'reservations', label: t('managerPortal.navReservations'), icon: '📅' },
+    { id: 'approvals', label: 'Approval Queue', icon: 'AP' },
     { id: 'orders', label: t('managerPortal.navOrders'), icon: '🧾' },
   ];
 
@@ -157,6 +160,10 @@ export const ManagerPortalScreen = () => {
           {managerTab === 'promotions' && <ManagerPromotionsView />}
           {managerTab === 'reservations' && <ManagerReservationsView />}
           {managerTab === 'orders' && <ManagerOrdersView />}
+          {managerTab === 'approvals' && <>
+            <ManagerApprovalsQueue />
+            <ManagerDetailDrawer />
+          </>}
           {isAITab && <ManagerAIIntelligenceViews activeTab={managerTab} onNavigateTab={setManagerTab} />}
         </main>
       </div>

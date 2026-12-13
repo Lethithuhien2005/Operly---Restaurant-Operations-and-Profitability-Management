@@ -19,20 +19,6 @@ export interface SystemConfigState {
 
 @Injectable()
 export class AdminService {
-  private systemConfig: SystemConfigState = {
-    restaurantName: 'OPERLY Dining & Hotpot',
-    branchName: 'Da Nang Central',
-    currency: 'VND',
-    timezone: 'Asia/Ho_Chi_Minh',
-    vatPercent: 8,
-    serviceChargePercent: 5,
-    sessionTimeoutMinutes: 60,
-    requireManagerApprovalDiscountOverPct: 15,
-    lowStockAlertMultiplier: 1.2,
-    auditRetentionDays: 365,
-    maintenanceMode: false,
-  };
-
   constructor(private readonly prisma: PrismaService) {}
 
   private async writeAuditLog(
@@ -401,16 +387,29 @@ export class AdminService {
     return logs;
   }
 
-  getSystemConfig() {
-    return this.systemConfig;
+  async getSystemConfig() {
+    return this.prisma.systemConfig.upsert({
+      where: { id: 'global' },
+      create: { id: 'global' },
+      update: {},
+    });
   }
 
   async updateSystemConfig(actorId: string, partial: Partial<SystemConfigState>) {
-    const oldConfig = { ...this.systemConfig };
-    this.systemConfig = {
-      ...this.systemConfig,
-      ...partial,
-    };
+    const oldConfig = await this.getSystemConfig();
+    const allowedFields: (keyof SystemConfigState)[] = [
+      'restaurantName', 'branchName', 'currency', 'timezone', 'vatPercent',
+      'serviceChargePercent', 'sessionTimeoutMinutes',
+      'requireManagerApprovalDiscountOverPct', 'lowStockAlertMultiplier',
+      'auditRetentionDays', 'maintenanceMode',
+    ];
+    const data = Object.fromEntries(
+      allowedFields.filter((key) => partial[key] !== undefined).map((key) => [key, partial[key]]),
+    );
+    const updated = await this.prisma.systemConfig.update({
+      where: { id: 'global' },
+      data,
+    });
 
     await this.writeAuditLog(
       actorId,
@@ -418,9 +417,67 @@ export class AdminService {
       'SystemConfig',
       'global',
       oldConfig,
-      this.systemConfig,
+      updated,
     );
 
-    return this.systemConfig;
+    return updated;
+  }
+
+  async listApprovalRequests() {
+    const requests = await this.prisma.approvalRequest.findMany({
+      include: { requester: { include: { role: true } }, processedBy: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return requests.map((request) => ({
+      id: request.id,
+      type: request.type,
+      category: request.category,
+      urgency: request.urgency[0] + request.urgency.slice(1).toLowerCase(),
+      title: request.title,
+      requester: request.requester.fullName,
+      requesterRole: request.requesterRole,
+      timestamp: request.createdAt.toISOString(),
+      table: request.tableName,
+      amount: request.amount === null ? null : Number(request.amount),
+      reason: request.reason,
+      details: request.details,
+      status: request.status[0] + request.status.slice(1).toLowerCase(),
+      processedAt: request.processedAt?.toISOString() || null,
+      processedBy: request.processedBy?.fullName || null,
+      notes: request.notes,
+    }));
+  }
+
+  async createApprovalRequest(actorId: string, dto: { type: string; category?: string; urgency?: string; title: string; table?: string; amount?: number; reason: string; details?: string }) {
+    const requester = await this.prisma.user.findUnique({ where: { id: actorId }, include: { role: true } });
+    if (!requester) throw new NotFoundException('Approval requester not found');
+    const created = await this.prisma.approvalRequest.create({
+      data: {
+        type: dto.type,
+        category: dto.category || (dto.type === 'Void Dish' ? 'Billing' : 'Policy'),
+        urgency: (dto.urgency || 'HIGH').toUpperCase(),
+        title: dto.title,
+        requesterId: actorId,
+        requesterRole: requester.role.name,
+        tableName: dto.table || null,
+        amount: dto.amount ?? null,
+        reason: dto.reason,
+        details: dto.details || null,
+      },
+    });
+    await this.writeAuditLog(actorId, 'APPROVAL_REQUESTED', 'ApprovalRequest', created.id, null, { type: created.type, status: created.status });
+    return created;
+  }
+
+  async processApprovalRequest(actorId: string, id: string, status: 'APPROVED' | 'REJECTED', notes = '') {
+    const request = await this.prisma.approvalRequest.findUnique({ where: { id } });
+    if (!request) throw new NotFoundException(`Approval request ${id} not found`);
+    if (request.status !== 'PENDING') throw new BadRequestException('This approval request has already been processed');
+    const updated = await this.prisma.approvalRequest.update({
+      where: { id },
+      data: { status, notes, processedAt: new Date(), processedById: actorId },
+    });
+    await this.writeAuditLog(actorId, `APPROVAL_${status}`, 'ApprovalRequest', id, { status: request.status }, { status, notes });
+    return updated;
   }
 }

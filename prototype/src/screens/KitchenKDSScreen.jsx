@@ -15,6 +15,8 @@ export const KitchenKDSScreen = () => {
     refreshKitchenQueue,
     advanceTicketItemStatus,
     bumpAllTicketItems,
+    prioritizeTicketItem,
+    rejectTicketItem,
     logSpoilage,
     menuItems,
     toggle86Item,
@@ -115,6 +117,7 @@ export const KitchenKDSScreen = () => {
         return true;
       })
       .sort((a, b) => {
+        if (Boolean(a.priority) !== Boolean(b.priority)) return a.priority ? -1 : 1;
         if (sortOrder === 'longest') {
           return b.elapsedMinutes - a.elapsedMinutes;
         }
@@ -193,6 +196,8 @@ export const KitchenKDSScreen = () => {
                 onAdvanceStatus={advanceTicketItemStatus}
                 onOpenSpoilage={handleOpenSpoilage}
                 onBumpAllTicketItems={bumpAllTicketItems}
+                onSetPriority={prioritizeTicketItem}
+                onRejectItem={rejectTicketItem}
               />
             ))}
           </div>

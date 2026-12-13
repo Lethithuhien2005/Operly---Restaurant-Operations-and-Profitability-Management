@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
+import { StaffShiftAttendanceControl } from '../components/StaffShiftAttendanceControl';
+import { tablesApi } from '../api/client';
 
 export const WaiterFloorScreen = () => {
   const {
     currentUser,
     tables,
+    kdsTickets,
     readyDishesList,
     markItemServed,
     resetTableToAvailable,
@@ -28,6 +31,10 @@ export const WaiterFloorScreen = () => {
   const [selectedTableId, setSelectedTableId] = useState('T05');
   const [isAlertDrawerOpen, setIsAlertDrawerOpen] = useState(false);
   const [confirmCleanModal, setConfirmCleanModal] = useState(false);
+  const [tableOperation, setTableOperation] = useState(null);
+  const [targetTableDbId, setTargetTableDbId] = useState('');
+  const [splitQuantities, setSplitQuantities] = useState({});
+  const [isSavingTableOperation, setIsSavingTableOperation] = useState(false);
 
   useEffect(() => {
     if (currentUser?.frontendRole !== 'waiter') return undefined;
@@ -39,6 +46,45 @@ export const WaiterFloorScreen = () => {
   }, [currentUser?.frontendRole, refreshWaiterFloorData, showToast]);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) || tables[0];
+  const selectedTableItems = kdsTickets
+    .filter((ticket) => (
+      selectedTable?.sessionId && ticket.sessionId
+        ? ticket.sessionId === selectedTable.sessionId
+        : selectedTable?.dbId && ticket.tableDbId
+          ? ticket.tableDbId === selectedTable.dbId
+          : ticket.tableId === selectedTable?.id
+    ))
+    .flatMap((ticket) => (ticket.items || []).map((item) => ({
+      ...item,
+      orderDbId: ticket.orderDbId || ticket.dbId,
+      orderCode: ticket.orderId || ticket.ticketId,
+    })))
+    .filter((item) => item.id && !['spoiled', 'cancelled', 'rejected'].includes(String(item.status || '').toLowerCase()));
+
+  const submitTableOperation = async () => {
+    if (!selectedTable?.dbId || !targetTableDbId) return;
+    setIsSavingTableOperation(true);
+    try {
+      if (tableOperation === 'merge') {
+        await tablesApi.mergeTables({ sourceTableId: selectedTable.dbId, targetTableId: targetTableDbId });
+        showToast(t('waiter.mergeTablesSuccess'));
+      } else {
+        const items = selectedTableItems.filter((item) => Number(splitQuantities[item.id] || 0) > 0)
+          .map((item) => ({ orderItemId: item.id, quantity: Number(splitQuantities[item.id]) }));
+        if (!items.length) throw new Error(t('waiter.splitItemsError'));
+        await tablesApi.splitTable({ sourceTableId: selectedTable.dbId, targetTableId: targetTableDbId, items });
+        showToast(t('waiter.splitItemsSuccess'));
+      }
+      await refreshWaiterFloorData();
+      setTableOperation(null);
+      setTargetTableDbId('');
+      setSplitQuantities({});
+    } catch (error) {
+      showToast(error?.message || t('waiter.tableOperationError'));
+    } finally {
+      setIsSavingTableOperation(false);
+    }
+  };
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -67,6 +113,8 @@ export const WaiterFloorScreen = () => {
             </div>
           </div>
 
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <StaffShiftAttendanceControl />
           <button
             onClick={() => setIsAlertDrawerOpen(true)}
             style={{
@@ -84,6 +132,7 @@ export const WaiterFloorScreen = () => {
             <span>🔔</span>
             <span>{t('waiter.alertsBtn', { count: readyDishesList.length })}</span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -303,10 +352,59 @@ export const WaiterFloorScreen = () => {
                 {selectedTable.orderId}
               </div>
             )}
+            {(selectedTable.status === 'Occupied' || selectedTable.billRequested) && selectedTable.dbId && (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  onClick={() => { setTableOperation('merge'); setTargetTableDbId(''); }}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 8, background: '#e0f2fe', color: '#075985', fontWeight: 800 }}
+                >
+                  {t('waiter.mergeTableAction')}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!selectedTableItems.length) {
+                      showToast(t('waiter.noItemsToSplitToast'));
+                      return;
+                    }
+                    setTableOperation('split');
+                    setTargetTableDbId('');
+                    setSplitQuantities({});
+                  }}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 8, background: '#fef3c7', color: '#92400e', fontWeight: 800 }}
+                >
+                  {t('waiter.splitTableAction')}
+                </button>
+              </div>
+            )}
 
           </div>
         </div>
       </div>
+
+      {tableOperation && (
+        <div className="modal-overlay" onClick={() => setTableOperation(null)}>
+          <div className="modal-card" onClick={(event) => event.stopPropagation()} style={{ width: 'min(520px, 96vw)', maxHeight: '85vh', overflowY: 'auto', padding: 18 }}>
+            <h3 style={{ fontSize: 17, fontWeight: 900, marginBottom: 12 }}>{tableOperation === 'merge' ? t('waiter.mergeTableTitle') : t('waiter.splitTableTitle')}</h3>
+            <p style={{ color: '#64748b', fontSize: 12, marginBottom: 12 }}>{t('waiter.sourceTableLabel')}: {selectedTable?.name}</p>
+            <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700 }}>
+              {t('waiter.targetTableLabel')}
+              <select value={targetTableDbId} onChange={(event) => setTargetTableDbId(event.target.value)} style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8 }}>
+                <option value="">{t('waiter.chooseTable')}</option>
+                {tables.filter((table) => table.dbId && table.dbId !== selectedTable?.dbId && (tableOperation === 'merge' || table.status === 'Available')).map((table) => <option key={table.dbId} value={table.dbId}>{table.name} · {table.status === 'Available' ? t('waiter.emptyTable') : translateStatus(table.status, 'tableStatus')}</option>)}
+              </select>
+            </label>
+            {tableOperation === 'split' && (
+              <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+                {selectedTableItems.map((item) => <label key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 8, background: '#f8fafc', borderRadius: 8, fontSize: 12 }}><span style={{ flex: 1 }}><strong style={{ color: '#0f766e' }}>{item.orderCode}</strong> · {translateDishName(item.name)} <span style={{ color: '#64748b' }}>({t('waiter.splitQuantityLabel')}: {item.quantity})</span></span><input type="number" aria-label={`${item.orderCode} ${item.name} ${t('waiter.splitQuantityLabel')}`} min="0" max={item.quantity} value={splitQuantities[item.id] ?? '0'} onChange={(event) => setSplitQuantities((previous) => ({ ...previous, [item.id]: event.target.value }))} style={{ width: 72, padding: 6, border: '1px solid #cbd5e1', borderRadius: 6 }} /></label>)}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+              <button onClick={() => setTableOperation(null)} style={{ padding: '9px 14px', borderRadius: 8, background: '#e2e8f0' }}>{t('waiter.cancelTableOperation')}</button>
+              <button disabled={isSavingTableOperation || !targetTableDbId} onClick={submitTableOperation} style={{ padding: '9px 14px', borderRadius: 8, background: '#0f766e', color: '#fff', fontWeight: 800 }}>{isSavingTableOperation ? t('waiter.savingTableOperation') : tableOperation === 'merge' ? t('waiter.mergeTablesConfirm') : t('waiter.splitItemsConfirm')}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SCR-WAIT-03: Dish-Ready Notification Drawer */}
       {isAlertDrawerOpen && (
@@ -371,8 +469,9 @@ export const WaiterFloorScreen = () => {
                         </div>
                       )}
 
-                      <button
-                        onClick={() => markItemServed(alert.ticketId, alert.item.id)}
+                      {alert.item.status === 'Rejected' && <div role="alert" style={{ fontSize: 11, color: '#991b1b', fontWeight: 700, marginTop: 4 }}>Kitchen could not prepare this item: {alert.item.rejectionReason || 'Please ask your waiter for help.'}</div>}
+                      {alert.item.status === 'Ready' && <button
+                        onClick={() => markItemServed(alert.orderDbId, alert.item.id)}
                         style={{
                           marginTop: '10px',
                           width: '100%',
@@ -390,7 +489,7 @@ export const WaiterFloorScreen = () => {
                       >
                         <span>✓</span>
                         <span>{t('waiter.pickupMarkServedBtn')}</span>
-                      </button>
+                      </button>}
                     </div>
                   ))}
                 </div>

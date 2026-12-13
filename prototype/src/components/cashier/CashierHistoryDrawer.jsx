@@ -15,7 +15,8 @@ export const CashierHistoryDrawer = (props) => {
 const CashierHistoryDrawerContent = ({
   onClose,
   history = [],
-  onSelectReceipt
+  onSelectReceipt,
+  onRefund
 }) => {
   const {
     t,
@@ -27,6 +28,10 @@ const CashierHistoryDrawerContent = ({
   } = useLanguage();
   const [filterMethod, setFilterMethod] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
+  const [refundInvoice, setRefundInvoice] = useState(null);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [isRefunding, setIsRefunding] = useState(false);
 
   const methods = [
     { id: 'All', label: t('common.all') },
@@ -36,15 +41,24 @@ const CashierHistoryDrawerContent = ({
     { id: 'Wallet', label: t('cashier.methodWalletFilter') }
   ];
 
+  const getTableDisplay = (invoice) => {
+    const tableName = invoice.tableName || (invoice.tableCode ? `Table ${String(invoice.tableCode).replace(/^T/i, '')}` : '');
+    const area = invoice.areaName || invoice.area || invoice.zoneName;
+    if (area && tableName) return `${translateAreaOrFloor(area)} • ${translateAreaOrFloor(tableName)}`;
+    if (tableName) return translateAreaOrFloor(tableName);
+    if (invoice.tableCode) return `Table ${String(invoice.tableCode).replace(/^T/i, '')}`;
+    return language === 'vi' ? 'Bàn ăn' : 'Dine-in Table';
+  };
+
   const filteredHistory = history.filter((inv) => {
     const matchesMethod =
       filterMethod === 'All' || inv.paymentMethod.toLowerCase().includes(filterMethod.toLowerCase());
     const q = searchTerm.trim().toLowerCase();
-    const localizedTable = translateAreaOrFloor(inv.tableName).toLowerCase();
+    const localizedTable = getTableDisplay(inv).toLowerCase();
     const matchesSearch =
       !q ||
       inv.invoiceId.toLowerCase().includes(q) ||
-      inv.tableName.toLowerCase().includes(q) ||
+      String(inv.tableName || inv.tableCode || '').toLowerCase().includes(q) ||
       localizedTable.includes(q) ||
       inv.orderId.toLowerCase().includes(q);
     return matchesMethod && matchesSearch;
@@ -165,7 +179,7 @@ const CashierHistoryDrawerContent = ({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ fontWeight: 800, fontSize: '13px', color: '#0f172a' }}>
-                      {translateAreaOrFloor(inv.tableName)}
+                      {getTableDisplay(inv)}
                     </span>
                     <span
                       style={{
@@ -201,10 +215,12 @@ const CashierHistoryDrawerContent = ({
                   </div>
                   {inv.discountAmount > 0 && (
                     <div style={{ fontSize: '11px', color: '#0f766e', marginTop: '2px' }}>
-                      {t('cashier.historyDiscountLine', {
-                        amount: formatCurrency(inv.discountAmount),
-                        detail: translateBackendText(inv.discountDetail)
-                      })}
+                      {inv.discountLabel
+                        ? t('cashier.historyDiscountLine', {
+                            amount: formatCurrency(inv.discountAmount),
+                            detail: translateBackendText(inv.discountLabel)
+                          })
+                        : t('cashier.historyDiscountNoDetail', { amount: formatCurrency(inv.discountAmount) })}
                     </div>
                   )}
                 </div>
@@ -229,12 +245,41 @@ const CashierHistoryDrawerContent = ({
                   >
                     {t('cashier.viewReceiptBtn')}
                   </button>
+                  {Number(inv.refundableAmount) > 0 && (
+                    <button
+                      onClick={() => { setRefundInvoice(inv); setRefundAmount(String(inv.refundableAmount)); setRefundReason(''); }}
+                      style={{ marginTop: 6, padding: '4px 8px', backgroundColor: '#fff1f2', border: '1px solid #fecaca', borderRadius: 4, fontSize: 11, fontWeight: 700, color: '#b91c1c', cursor: 'pointer' }}
+                    >{t('cashier.refundVoidAction')}</button>
+                  )}
                 </div>
               </div>
             ))
           )}
         </div>
       </div>
+      {refundInvoice && (
+        <div className="modal-overlay" style={{ zIndex: 1500 }} onClick={() => !isRefunding && setRefundInvoice(null)}>
+          <div className="modal-card" onClick={(event) => event.stopPropagation()} style={{ width: 'min(420px, 94vw)', padding: 20 }}>
+            <h3 style={{ fontSize: 17, fontWeight: 900, marginBottom: 8 }}>{t('cashier.refundVoidTitle')}</h3>
+            <p style={{ fontSize: 12, color: '#64748b', marginBottom: 12 }}>{refundInvoice.invoiceId} · refundable {formatCurrency(refundInvoice.refundableAmount)}</p>
+            <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700, marginBottom: 10 }}>{t('cashier.refundAmount')}
+              <input type="number" min="1" max={refundInvoice.refundableAmount} value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} style={{ padding: 9, border: '1px solid #cbd5e1', borderRadius: 7 }} />
+            </label>
+            <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 700 }}>Reason (required)
+              <textarea value={refundReason} onChange={(event) => setRefundReason(event.target.value)} maxLength={500} rows={3} style={{ padding: 9, border: '1px solid #cbd5e1', borderRadius: 7, resize: 'vertical' }} />
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+              <button disabled={isRefunding} onClick={() => setRefundInvoice(null)} style={{ padding: '8px 12px', borderRadius: 7, background: '#e2e8f0' }}>{t('common.cancel')}</button>
+              <button disabled={isRefunding || !refundInvoice.paymentId || !refundReason.trim() || Number(refundAmount) <= 0 || Number(refundAmount) > Number(refundInvoice.refundableAmount)} onClick={async () => {
+                setIsRefunding(true);
+                const success = await onRefund?.(refundInvoice, { amount: Number(refundAmount), reason: refundReason.trim() });
+                setIsRefunding(false);
+                if (success) setRefundInvoice(null);
+              }} style={{ padding: '8px 12px', borderRadius: 7, background: '#b91c1c', color: '#fff', fontWeight: 800, opacity: !refundInvoice.paymentId || !refundReason.trim() ? .55 : 1 }}>{isRefunding ? t('cashier.processingRefund') : t('cashier.confirmRefund')}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

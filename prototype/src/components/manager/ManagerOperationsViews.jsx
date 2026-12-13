@@ -25,16 +25,18 @@ export const ManagerDashboardView = ({ onNavigateTab }) => {
   const { t, formatCurrency, translateDishName, translateInventoryItem, translateUnit } = useLanguage();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     analyticsApi
       .getDashboard()
       .then(setData)
-      .catch(() => {})
+      .catch((error) => setLoadError(error?.message || 'Unable to load dashboard data from the API.'))
       .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <div style={{ padding: 24, color: THEME.muted }}>{t('managerPortal.loadingDashboard')}</div>;
+  if (loadError) return <div role="alert" style={{ padding: 24, color: '#991b1b' }}>{loadError}</div>;
   const kpis = data?.kpis || {};
 
   const cards = [
@@ -739,14 +741,16 @@ export const ManagerStaffShiftsView = () => {
         )}
       </div>
 
-      {leaves.length > 0 && (
+      {true && (
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 800, color: THEME.green, marginBottom: 10 }}>{t('managerPortal.leaveRequestsTitle')}</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 800, color: THEME.green, marginBottom: 10 }}>Shift Swap & Leave Approval ({leaves.length})</h3>
+          {leaves.length === 0 && <div style={{ fontSize: 13, color: THEME.muted, padding: 10 }}>No leave or shift swap requests are currently stored.</div>}
           {leaves.map((l) => (
             <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderBottom: `1px solid ${THEME.cream}` }}>
               <div>
                 <strong>{l.user?.fullName || t('managerPortal.staffFallback')}</strong> • {formatDate(l.startDate)} → {formatDate(l.endDate)}
                 <div style={{ fontSize: 12, color: THEME.muted }}>
+                  {l.requestType === 'SHIFT_SWAP' && <span>Swap {l.fromShiftLabel || 'assigned shift'} for {l.requestedShiftAssignment?.shift?.name || 'target shift'} with {l.requestedShiftAssignment?.user?.fullName || 'a staff member'}. </span>}
                   {translateBackendText(l.reason)} ({translateStatus(l.status, 'leaveStatus')})
                 </div>
               </div>

@@ -9,7 +9,6 @@ export const ManagerApprovalsQueue = () => {
     approveRequest,
     rejectRequest,
     openApprovalDrawer,
-    addSimulatedUrgentApproval
   } = useMockStore();
   const {
     t,
@@ -95,27 +94,6 @@ export const ManagerApprovalsQueue = () => {
             {t('managerPortal.approvalsQueueSub')}
           </p>
         </div>
-
-        {/* Test Simulation Button */}
-        <button
-          onClick={addSimulatedUrgentApproval}
-          style={{
-            backgroundColor: '#f0fdf4',
-            color: '#166534',
-            border: '1px solid #86efac',
-            padding: '7px 14px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            cursor: 'pointer'
-          }}
-          title={t('managerPortal.simIncomingTitle')}
-        >
-          <span>⚡ {t('managerPortal.simIncomingBtn')}</span>
-        </button>
       </div>
 
       {/* Tabs Filter Bar */}
@@ -238,8 +216,6 @@ export const ManagerApprovalsQueue = () => {
               ? t('managerPortal.emptyApprovalsPendingDesc')
               : t('managerPortal.emptyApprovalsNoneDesc')
           }
-          actionLabel={activeFilterTab === 'pending' ? t('managerPortal.simulateSampleBtn') : undefined}
-          onAction={activeFilterTab === 'pending' ? addSimulatedUrgentApproval : undefined}
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

@@ -79,10 +79,12 @@ export const ModelName = {
   Attendance: 'Attendance',
   LeaveRequest: 'LeaveRequest',
   AuditLog: 'AuditLog',
+  ApprovalRequest: 'ApprovalRequest',
   DishProfitability: 'DishProfitability',
   AiForecast: 'AiForecast',
   AiRecommendation: 'AiRecommendation',
-  AiAnomaly: 'AiAnomaly'
+  AiAnomaly: 'AiAnomaly',
+  SystemConfig: 'SystemConfig'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -281,6 +283,7 @@ export const OrderItemScalarFieldEnum = {
   notes: 'notes',
   itemStatus: 'itemStatus',
   rejectionReason: 'rejectionReason',
+  isPriority: 'isPriority',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -388,8 +391,10 @@ export const BillScalarFieldEnum = {
   sessionId: 'sessionId',
   cashierId: 'cashierId',
   promotionId: 'promotionId',
+  loyaltyCustomerId: 'loyaltyCustomerId',
   subtotalAmount: 'subtotalAmount',
   discountAmount: 'discountAmount',
+  loyaltyDiscountAmount: 'loyaltyDiscountAmount',
   finalAmount: 'finalAmount',
   status: 'status',
   createdAt: 'createdAt',
@@ -467,6 +472,9 @@ export const LeaveRequestScalarFieldEnum = {
   startDate: 'startDate',
   endDate: 'endDate',
   reason: 'reason',
+  requestType: 'requestType',
+  fromShiftLabel: 'fromShiftLabel',
+  requestedShiftAssignmentId: 'requestedShiftAssignmentId',
   status: 'status',
   reviewedById: 'reviewedById',
   reviewNote: 'reviewNote',
@@ -491,6 +499,28 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const ApprovalRequestScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  category: 'category',
+  urgency: 'urgency',
+  title: 'title',
+  requesterId: 'requesterId',
+  requesterRole: 'requesterRole',
+  tableName: 'tableName',
+  amount: 'amount',
+  reason: 'reason',
+  details: 'details',
+  status: 'status',
+  createdAt: 'createdAt',
+  processedAt: 'processedAt',
+  processedById: 'processedById',
+  notes: 'notes'
+} as const
+
+export type ApprovalRequestScalarFieldEnum = (typeof ApprovalRequestScalarFieldEnum)[keyof typeof ApprovalRequestScalarFieldEnum]
 
 
 export const DishProfitabilityScalarFieldEnum = {
@@ -548,6 +578,25 @@ export const AiAnomalyScalarFieldEnum = {
 } as const
 
 export type AiAnomalyScalarFieldEnum = (typeof AiAnomalyScalarFieldEnum)[keyof typeof AiAnomalyScalarFieldEnum]
+
+
+export const SystemConfigScalarFieldEnum = {
+  id: 'id',
+  restaurantName: 'restaurantName',
+  branchName: 'branchName',
+  currency: 'currency',
+  timezone: 'timezone',
+  vatPercent: 'vatPercent',
+  serviceChargePercent: 'serviceChargePercent',
+  sessionTimeoutMinutes: 'sessionTimeoutMinutes',
+  requireManagerApprovalDiscountOverPct: 'requireManagerApprovalDiscountOverPct',
+  lowStockAlertMultiplier: 'lowStockAlertMultiplier',
+  auditRetentionDays: 'auditRetentionDays',
+  maintenanceMode: 'maintenanceMode',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SystemConfigScalarFieldEnum = (typeof SystemConfigScalarFieldEnum)[keyof typeof SystemConfigScalarFieldEnum]
 
 
 export const SortOrder = {

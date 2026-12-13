@@ -24,16 +24,16 @@ export const CustomerProgressScreen = () => {
     }
     try {
       const [orderResponse, serviceCallResponse] = await Promise.all([
-        ordersApi.getOrders({ tableId: activeTable.dbId }),
+        activeTable.sessionId ? ordersApi.getOrders({ sessionId: activeTable.sessionId }) : Promise.resolve([]),
         serviceCallsApi.getServiceCalls({ tableId: activeTable.dbId }),
       ]);
-      setOrders(asList(orderResponse));
+      setOrders(asList(orderResponse).filter((order) => !['CANCELLED', 'VOIDED'].includes(order.status)));
       setServiceCalls(asList(serviceCallResponse));
       setLoadError(null);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Unable to refresh order status.');
     }
-  }, [activeTable?.dbId]);
+  }, [activeTable?.dbId, activeTable?.sessionId]);
 
   useEffect(() => {
     refresh();
@@ -56,13 +56,15 @@ export const CustomerProgressScreen = () => {
     }
   };
 
-  const items = orders.flatMap((order) => (order.orderItems || []).map((item) => ({ ...item, orderCode: order.orderCode, createdAt: order.createdAt })));
+  const items = orders.flatMap((order) => (order.orderItems || [])
+    .filter((item) => !['CANCELLED', 'VOIDED'].includes(item.itemStatus || item.status))
+    .map((item) => ({ ...item, orderCode: order.orderCode, createdAt: order.createdAt })));
   const latestOrder = orders[0];
   const hasCooking = items.some((item) => ['PENDING', 'COOKING'].includes(item.itemStatus));
   const hasReady = items.some((item) => item.itemStatus === 'READY');
   const allServed = items.length > 0 && items.every((item) => item.itemStatus === 'SERVED');
   const currentStage = allServed ? 'SERVED' : hasReady ? 'READY' : hasCooking ? 'COOKING' : items.length ? 'PENDING' : 'EMPTY';
-  const billTotal = orders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+  const billTotal = items.reduce((sum, item) => sum + Number(item.unitPrice ?? item.menuItem?.price ?? 0) * Number(item.quantity || 0), 0);
   const waiterCallPending = serviceCalls.some((call) => call.type === 'CALL_WAITER' && call.status === 'PENDING');
   const billCallPending = serviceCalls.some((call) => call.type === 'REQUEST_BILL' && call.status === 'PENDING');
 
@@ -100,7 +102,7 @@ export const CustomerProgressScreen = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {items.map((item) => <article key={item.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 14px', display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
               <div><div style={{ fontSize: 13, fontWeight: 800 }}>{item.quantity}× {translateDishName(item.menuItem?.name || '')}</div><div style={{ marginTop: 3, fontSize: 10, color: '#64748b' }}>{item.orderCode} {item.notes ? `· ${item.notes}` : ''}</div></div>
-              <span style={{ padding: '3px 7px', borderRadius: 6, background: '#f1f5f9', fontSize: 10, fontWeight: 800 }}>{translateStatus(item.itemStatus, 'orderItemStatus')}</span>
+              <div style={{ textAlign: 'right' }}><span style={{ padding: '3px 7px', borderRadius: 6, background: '#f1f5f9', fontSize: 10, fontWeight: 800 }}>{translateStatus(item.itemStatus, 'orderItemStatus')}</span>{item.itemStatus === 'REJECTED' && <div role="alert" style={{ color: '#b91c1c', fontSize: 10, marginTop: 5 }}>{item.rejectionReason || 'Kitchen could not prepare this item. Please ask your waiter for help.'}</div>}</div>
             </article>)}
           </div>
         </section>}
@@ -108,10 +110,15 @@ export const CustomerProgressScreen = () => {
         <section style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14, display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#475569' }}><span>{t('customer.activeBillForTable')}</span><strong style={{ color: '#0f766e' }}>{formatCurrency(billTotal)}</strong></div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button disabled={!activeTable?.dbId || waiterCallPending || busyType === 'CALL_WAITER'} onClick={() => placeServiceCall('CALL_WAITER')} style={{ flex: 1, minHeight: 44, borderRadius: 8, background: waiterCallPending ? '#d1fae5' : '#0f766e', color: waiterCallPending ? '#166534' : '#fff', fontSize: 11, fontWeight: 700 }}><Bell size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />{waiterCallPending ? 'Waiter requested' : t('customer.btnCallWaiter')}</button>
-            <button disabled={!activeTable?.dbId || billCallPending || busyType === 'REQUEST_BILL'} onClick={() => placeServiceCall('REQUEST_BILL')} style={{ flex: 1, minHeight: 44, borderRadius: 8, background: billCallPending ? '#dbeafe' : '#0284c7', color: billCallPending ? '#1d4ed8' : '#fff', fontSize: 11, fontWeight: 700 }}>{billCallPending ? 'Bill requested' : t('customer.btnRequestBill')}</button>
+            <button disabled={!activeTable?.dbId || waiterCallPending || busyType === 'CALL_WAITER'} onClick={() => placeServiceCall('CALL_WAITER')} style={{ flex: 1, minHeight: 44, borderRadius: 8, background: waiterCallPending ? '#d1fae5' : '#0f766e', color: waiterCallPending ? '#166534' : '#fff', fontSize: 11, fontWeight: 700 }}><Bell size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />{waiterCallPending ? t('customer.waiterCallSent') : t('customer.btnCallWaiter')}</button>
+            <button disabled={!activeTable?.dbId || billCallPending || busyType === 'REQUEST_BILL'} onClick={() => placeServiceCall('REQUEST_BILL')} style={{ flex: 1, minHeight: 44, borderRadius: 8, background: billCallPending ? '#dbeafe' : '#0284c7', color: billCallPending ? '#1d4ed8' : '#fff', fontSize: 11, fontWeight: 700 }}>{billCallPending ? t('customer.billRequestSent') : t('customer.btnRequestBill')}</button>
           </div>
-          {serviceCalls.filter((call) => call.status === 'RESOLVED').slice(0, 2).map((call) => <div key={call.id} style={{ fontSize: 10, color: '#64748b' }}>{call.type === 'REQUEST_BILL' ? 'Bill request' : 'Waiter call'} · {translateStatus(call.status, 'serviceCallStatus')}</div>)}
+          {serviceCalls.filter((call) => ['PENDING', 'RESOLVED'].includes(call.status)).slice(0, 3).map((call) => {
+            const message = call.type === 'REQUEST_BILL'
+              ? call.status === 'PENDING' ? t('customer.billRequestPending') : t('customer.billRequestResolved')
+              : call.status === 'PENDING' ? t('customer.waiterRequestPending') : t('customer.waiterRequestResolved');
+            return <div key={call.id} role="status" style={{ fontSize: 11, color: call.status === 'PENDING' ? '#1d4ed8' : '#64748b' }}>{message}</div>;
+          })}
         </section>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 5, color: '#94a3b8', fontSize: 10 }}><Clock size={12} />{t('customer.progressSubtitle')}</div>
       </div>

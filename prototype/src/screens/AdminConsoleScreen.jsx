@@ -3,15 +3,7 @@ import { adminApi } from '../api/client';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
 
-import { FinancialIntelligenceDashboard } from '../components/admin/financial/FinancialIntelligenceDashboard';
-import { RevenueAnalyticsView } from '../components/admin/financial/RevenueAnalyticsView';
-import { RevenueForecastingView } from '../components/admin/financial/RevenueForecastingView';
-import { MenuDemandForecastingView } from '../components/admin/financial/MenuDemandForecastingView';
-import { MenuProfitabilityView } from '../components/admin/financial/MenuProfitabilityView';
-import { IngredientDemandForecastingView } from '../components/admin/financial/IngredientDemandForecastingView';
-import { InventoryOptimizationView } from '../components/admin/financial/InventoryOptimizationView';
-import { LossAnomalyDetectionView } from '../components/admin/financial/LossAnomalyDetectionView';
-import { RecommendationEngineView } from '../components/admin/financial/RecommendationEngineView';
+import { ManagerAIIntelligenceViews } from '../components/manager/ManagerAIIntelligenceViews';
 
 const THEME = {
   green: '#263d1c',
@@ -302,19 +294,9 @@ export const AdminConsoleScreen = () => {
         </aside>
 
         <main style={{ flex: 1, padding: 20, overflowY: 'auto' }}>
-          {/* Financial Intelligence Views */}
-          {validTab === 'fi-dashboard' && (
-            <FinancialIntelligenceDashboard onNavigate={(tab) => setAdminTab(tab)} />
+          {validTab.startsWith('fi-') && (
+            <ManagerAIIntelligenceViews activeTab={validTab} onNavigateTab={setAdminTab} />
           )}
-
-          {validTab === 'fi-revenue-analytics' && <RevenueAnalyticsView />}
-          {validTab === 'fi-revenue-forecasting' && <RevenueForecastingView />}
-          {validTab === 'fi-menu-demand' && <MenuDemandForecastingView />}
-          {validTab === 'fi-menu-profitability' && <MenuProfitabilityView />}
-          {validTab === 'fi-ingredient-demand' && <IngredientDemandForecastingView />}
-          {validTab === 'fi-inventory-opt' && <InventoryOptimizationView />}
-          {validTab === 'fi-anomalies' && <LossAnomalyDetectionView />}
-          {validTab === 'fi-recommendations' && <RecommendationEngineView />}
 
           {/* 1. User Accounts */}
           {validTab === 'users' && (

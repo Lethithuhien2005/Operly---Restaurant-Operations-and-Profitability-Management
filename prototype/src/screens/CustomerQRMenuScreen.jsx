@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, SlidersHorizontal, ArrowUpDown, Filter } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
@@ -25,7 +25,7 @@ export const CustomerQRMenuScreen = () => {
     translateDishDescription,
   } = useLanguage();
 
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState('featured'); // 'featured' | 'price-asc' | 'price-desc' | 'name'
   const [hide86, setHide86] = useState(false);
@@ -35,11 +35,26 @@ export const CustomerQRMenuScreen = () => {
 
   const categories = useMemo(() => {
     if (storeCategories && storeCategories.length > 0) {
-      return ['All', ...storeCategories.map((c) => c.name)];
+      return [
+        { key: 'ALL', name: '' },
+        ...storeCategories.map((category) => ({ key: category.id || category.name, name: category.name })),
+      ];
     }
-    const unique = Array.from(new Set(menuItems.map((m) => m.category).filter(Boolean)));
-    return ['All', ...unique];
+    const unique = new Map();
+    menuItems.forEach((item) => {
+      const name = item.category;
+      if (!name) return;
+      const key = item.categoryId || name;
+      if (!unique.has(key)) unique.set(key, { key, name });
+    });
+    return [{ key: 'ALL', name: '' }, ...unique.values()];
   }, [storeCategories, menuItems]);
+
+  useEffect(() => {
+    if (selectedCategory !== 'ALL' && !categories.some((category) => category.key === selectedCategory)) {
+      setSelectedCategory('ALL');
+    }
+  }, [categories, selectedCategory]);
 
   // Filtered & sorted dishes
   const filteredDishes = useMemo(() => {
@@ -47,7 +62,7 @@ export const CustomerQRMenuScreen = () => {
       .filter((dish) => {
         // Category filter
         if (
-          selectedCategory !== 'All' &&
+          selectedCategory !== 'ALL' &&
           dish.category !== selectedCategory &&
           dish.categoryId !== selectedCategory
         ) {
@@ -207,12 +222,12 @@ export const CustomerQRMenuScreen = () => {
           overflowX: 'auto'
         }}
       >
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat;
+        {categories.map((category) => {
+          const isSelected = selectedCategory === category.key;
           return (
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              key={category.key}
+              onClick={() => setSelectedCategory(category.key)}
               style={{
                 padding: '6px 14px',
                 borderRadius: '9999px',
@@ -226,7 +241,7 @@ export const CustomerQRMenuScreen = () => {
                 transition: 'all 0.15s ease'
               }}
             >
-              {cat === 'All' ? t('common.all') : translateCategory(cat)}
+              {category.key === 'ALL' ? t('common.all') : translateCategory(category.name)}
             </button>
           );
         })}

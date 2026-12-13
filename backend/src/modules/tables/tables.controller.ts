@@ -27,12 +27,30 @@ import { CreateTableDto } from './dto/create-table.dto.js';
 import { TableQueryDto } from './dto/table-query.dto.js';
 import { UpdateTableStatusDto } from './dto/update-table-status.dto.js';
 import { UpdateTableDto } from './dto/update-table.dto.js';
+import { MergeTablesDto } from './dto/merge-tables.dto.js';
+import { SplitTableDto } from './dto/split-table.dto.js';
 import { TablesService } from './tables.service.js';
 
 @ApiTags('Dining Tables Setup')
 @Controller()
 export class TablesController {
   constructor(private readonly tablesService: TablesService) {}
+
+  @Post('api/v1/tables/merge')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  merge(@Body() dto: MergeTablesDto) {
+    return this.tablesService.mergeTables(dto);
+  }
+
+  @Post('api/v1/tables/split')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  split(@Body() dto: SplitTableDto) {
+    return this.tablesService.splitTable(dto);
+  }
 
   @Post('api/v1/tables')
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -7,7 +7,9 @@ export const KitchenTicketCard = ({
   ticket,
   onAdvanceStatus,
   onOpenSpoilage,
-  onBumpAllTicketItems
+  onBumpAllTicketItems,
+  onSetPriority,
+  onRejectItem
 }) => {
   const { t, translateAreaOrFloor } = useLanguage();
   const isCritical = ticket.elapsedMinutes >= 15;
@@ -16,7 +18,7 @@ export const KitchenTicketCard = ({
   const hasPending = ticket.items.some((i) => i.status === 'Pending');
   const hasCooking = ticket.items.some((i) => i.status === 'Cooking');
   const allReadyOrServed = ticket.items.every(
-    (i) => i.status === 'Ready' || i.status === 'Served' || i.status === 'Spoiled'
+    (i) => i.status === 'Ready' || i.status === 'Served' || i.status === 'Spoiled' || i.status === 'Rejected'
   );
 
   const priorityLabel =
@@ -242,6 +244,8 @@ export const KitchenTicketCard = ({
             ticketId={ticket.ticketId}
             onAdvanceStatus={onAdvanceStatus}
             onOpenSpoilage={onOpenSpoilage}
+            onSetPriority={onSetPriority}
+            onRejectItem={onRejectItem}
           />
         ))}
       </div>

@@ -422,6 +422,15 @@ export class OrdersService {
     return updatedItem;
   }
 
+  async updateItemPriority(orderId: string, itemId: string, isPriority: boolean) {
+    const item = await this.prisma.orderItem.findFirst({ where: { id: itemId, orderId } });
+    if (!item) throw new NotFoundException(`Order item "${itemId}" was not found in order "${orderId}"`);
+    if (item.itemStatus === OrderItemStatus.SERVED || item.itemStatus === OrderItemStatus.REJECTED) {
+      throw new BadRequestException('Priority can only be changed while the item is active');
+    }
+    return this.prisma.orderItem.update({ where: { id: itemId }, data: { isPriority } });
+  }
+
   async removeItem(orderId: string, itemId: string) {
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.orderItem.findFirst({

@@ -15,7 +15,14 @@ import { SignUpScreen } from './screens/SignUpScreen';
 
 export const MainApp = () => {
   const { currentRoute, activeRole, currentUser, customerScreen, toastMessage } = useMockStore();
-  const effectiveRole = currentUser ? activeRole : 'customer';
+  const rawRole = currentUser?.frontendRole || (typeof currentUser?.role === 'string'
+    ? currentUser.role
+    : currentUser?.role?.name);
+  const accountRole = String(rawRole || 'customer').toLowerCase();
+  const normalizedAccountRole = accountRole === 'chef' ? 'kitchen' : accountRole;
+  const effectiveRole = currentUser
+    ? normalizedAccountRole === 'admin' ? activeRole : normalizedAccountRole
+    : 'customer';
 
   return (
     <div className="proto-app-container">

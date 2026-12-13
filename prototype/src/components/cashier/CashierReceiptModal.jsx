@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { DemoQrCode } from './DemoQrCode';
 
 /**
  * CashierReceiptModal
@@ -15,7 +16,10 @@ export const CashierReceiptModal = (props) => {
 const CashierReceiptModalContent = ({
   onClose,
   invoiceData,
-  onPrintThermal
+  onPrintThermal,
+  onSendEInvoice,
+  isSendingEInvoice = false,
+  sentEmail = ''
 }) => {
   const {
     t,
@@ -32,7 +36,7 @@ const CashierReceiptModalContent = ({
   } = useLanguage();
   const [isPrinting, setIsPrinting] = useState(false);
   const [printSuccess, setPrintSuccess] = useState(false);
-  const [isEmailSent, setIsEmailSent] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
 
   const {
     invoiceId = 'INV-20260920-101',
@@ -52,6 +56,10 @@ const CashierReceiptModalContent = ({
     member = null
   } = invoiceData;
 
+  useEffect(() => {
+    setRecipientEmail(invoiceData.member?.email || '');
+  }, [invoiceData.billId, invoiceData.member?.email]);
+
   const handlePrint = () => {
     setIsPrinting(true);
     setTimeout(() => {
@@ -62,10 +70,7 @@ const CashierReceiptModalContent = ({
   };
 
   const handleEmailInvoice = () => {
-    setIsEmailSent(true);
-    setTimeout(() => {
-      setIsEmailSent(false);
-    }, 3000);
+    if (recipientEmail.trim() && onSendEInvoice) onSendEInvoice(recipientEmail.trim());
   };
 
   const now = new Date();
@@ -279,7 +284,7 @@ const CashierReceiptModalContent = ({
 
             {/* Footer QR & Note */}
             <div style={{ textAlign: 'center', marginTop: '10px' }}>
-              <div style={{ fontSize: '32px' }}>🏁</div>
+              <DemoQrCode size={96} ariaLabel="Electronic e-invoice lookup QR code" />
               <div style={{ fontSize: '10px', color: '#64748b', marginTop: '4px' }}>
                 {t('cashier.scanEInvoiceNote')}
               </div>
@@ -302,7 +307,7 @@ const CashierReceiptModalContent = ({
             gap: '8px'
           }}
         >
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <button
               onClick={handlePrint}
               disabled={isPrinting}
@@ -323,19 +328,29 @@ const CashierReceiptModalContent = ({
                 : `🖨️ ${t('cashier.thermalPrintBtn')}`}
             </button>
 
+            <input
+              type="email"
+              value={recipientEmail}
+              onChange={(event) => setRecipientEmail(event.target.value)}
+              placeholder="Customer email"
+              aria-label="Recipient email for e-invoice"
+              style={{ width: '155px', padding: '8px 9px', borderRadius: '6px', fontSize: '12px', border: '1px solid #475569' }}
+            />
             <button
               onClick={handleEmailInvoice}
+              disabled={isSendingEInvoice || !invoiceData.billId || !recipientEmail.trim() || Boolean(sentEmail)}
               style={{
                 padding: '8px 12px',
-                backgroundColor: isEmailSent ? '#0284c7' : '#334155',
+                backgroundColor: sentEmail ? '#0284c7' : '#334155',
                 color: '#f8fafc',
                 borderRadius: '6px',
                 fontSize: '12px',
                 fontWeight: 700,
-                cursor: 'pointer'
+                cursor: isSendingEInvoice ? 'wait' : 'pointer',
+                opacity: !invoiceData.billId || !recipientEmail.trim() ? 0.55 : 1
               }}
             >
-              {isEmailSent ? `✓ ${t('cashier.sentSmsEmailStatus')}` : `📧 ${t('cashier.eInvoiceBtn')}`}
+              {isSendingEInvoice ? 'Sending...' : sentEmail ? '✓ Sent to Email' : `📧 ${t('cashier.eInvoiceBtn')}`}
             </button>
           </div>
 

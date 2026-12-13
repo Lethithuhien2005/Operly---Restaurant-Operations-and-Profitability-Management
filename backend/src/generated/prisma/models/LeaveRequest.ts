@@ -30,6 +30,9 @@ export type LeaveRequestMinAggregateOutputType = {
   startDate: Date | null
   endDate: Date | null
   reason: string | null
+  requestType: string | null
+  fromShiftLabel: string | null
+  requestedShiftAssignmentId: string | null
   status: $Enums.LeaveStatus | null
   reviewedById: string | null
   reviewNote: string | null
@@ -44,6 +47,9 @@ export type LeaveRequestMaxAggregateOutputType = {
   startDate: Date | null
   endDate: Date | null
   reason: string | null
+  requestType: string | null
+  fromShiftLabel: string | null
+  requestedShiftAssignmentId: string | null
   status: $Enums.LeaveStatus | null
   reviewedById: string | null
   reviewNote: string | null
@@ -58,6 +64,9 @@ export type LeaveRequestCountAggregateOutputType = {
   startDate: number
   endDate: number
   reason: number
+  requestType: number
+  fromShiftLabel: number
+  requestedShiftAssignmentId: number
   status: number
   reviewedById: number
   reviewNote: number
@@ -74,6 +83,9 @@ export type LeaveRequestMinAggregateInputType = {
   startDate?: true
   endDate?: true
   reason?: true
+  requestType?: true
+  fromShiftLabel?: true
+  requestedShiftAssignmentId?: true
   status?: true
   reviewedById?: true
   reviewNote?: true
@@ -88,6 +100,9 @@ export type LeaveRequestMaxAggregateInputType = {
   startDate?: true
   endDate?: true
   reason?: true
+  requestType?: true
+  fromShiftLabel?: true
+  requestedShiftAssignmentId?: true
   status?: true
   reviewedById?: true
   reviewNote?: true
@@ -102,6 +117,9 @@ export type LeaveRequestCountAggregateInputType = {
   startDate?: true
   endDate?: true
   reason?: true
+  requestType?: true
+  fromShiftLabel?: true
+  requestedShiftAssignmentId?: true
   status?: true
   reviewedById?: true
   reviewNote?: true
@@ -189,6 +207,9 @@ export type LeaveRequestGroupByOutputType = {
   startDate: Date
   endDate: Date
   reason: string
+  requestType: string
+  fromShiftLabel: string | null
+  requestedShiftAssignmentId: string | null
   status: $Enums.LeaveStatus
   reviewedById: string | null
   reviewNote: string | null
@@ -224,6 +245,9 @@ export type LeaveRequestWhereInput = {
   startDate?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   endDate?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   reason?: Prisma.StringFilter<"LeaveRequest"> | string
+  requestType?: Prisma.StringFilter<"LeaveRequest"> | string
+  fromShiftLabel?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
+  requestedShiftAssignmentId?: Prisma.UuidNullableFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveStatusFilter<"LeaveRequest"> | $Enums.LeaveStatus
   reviewedById?: Prisma.UuidNullableFilter<"LeaveRequest"> | string | null
   reviewNote?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
@@ -232,6 +256,7 @@ export type LeaveRequestWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   reviewedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  requestedShiftAssignment?: Prisma.XOR<Prisma.ShiftAssignmentNullableScalarRelationFilter, Prisma.ShiftAssignmentWhereInput> | null
 }
 
 export type LeaveRequestOrderByWithRelationInput = {
@@ -240,6 +265,9 @@ export type LeaveRequestOrderByWithRelationInput = {
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
   reason?: Prisma.SortOrder
+  requestType?: Prisma.SortOrder
+  fromShiftLabel?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestedShiftAssignmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewNote?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -248,6 +276,7 @@ export type LeaveRequestOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   reviewedBy?: Prisma.UserOrderByWithRelationInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentOrderByWithRelationInput
 }
 
 export type LeaveRequestWhereUniqueInput = Prisma.AtLeast<{
@@ -259,6 +288,9 @@ export type LeaveRequestWhereUniqueInput = Prisma.AtLeast<{
   startDate?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   endDate?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   reason?: Prisma.StringFilter<"LeaveRequest"> | string
+  requestType?: Prisma.StringFilter<"LeaveRequest"> | string
+  fromShiftLabel?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
+  requestedShiftAssignmentId?: Prisma.UuidNullableFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveStatusFilter<"LeaveRequest"> | $Enums.LeaveStatus
   reviewedById?: Prisma.UuidNullableFilter<"LeaveRequest"> | string | null
   reviewNote?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
@@ -267,6 +299,7 @@ export type LeaveRequestWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   reviewedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  requestedShiftAssignment?: Prisma.XOR<Prisma.ShiftAssignmentNullableScalarRelationFilter, Prisma.ShiftAssignmentWhereInput> | null
 }, "id">
 
 export type LeaveRequestOrderByWithAggregationInput = {
@@ -275,6 +308,9 @@ export type LeaveRequestOrderByWithAggregationInput = {
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
   reason?: Prisma.SortOrder
+  requestType?: Prisma.SortOrder
+  fromShiftLabel?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestedShiftAssignmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewNote?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -295,6 +331,9 @@ export type LeaveRequestScalarWhereWithAggregatesInput = {
   startDate?: Prisma.DateTimeWithAggregatesFilter<"LeaveRequest"> | Date | string
   endDate?: Prisma.DateTimeWithAggregatesFilter<"LeaveRequest"> | Date | string
   reason?: Prisma.StringWithAggregatesFilter<"LeaveRequest"> | string
+  requestType?: Prisma.StringWithAggregatesFilter<"LeaveRequest"> | string
+  fromShiftLabel?: Prisma.StringNullableWithAggregatesFilter<"LeaveRequest"> | string | null
+  requestedShiftAssignmentId?: Prisma.UuidNullableWithAggregatesFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveStatusWithAggregatesFilter<"LeaveRequest"> | $Enums.LeaveStatus
   reviewedById?: Prisma.UuidNullableWithAggregatesFilter<"LeaveRequest"> | string | null
   reviewNote?: Prisma.StringNullableWithAggregatesFilter<"LeaveRequest"> | string | null
@@ -308,6 +347,8 @@ export type LeaveRequestCreateInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
   status?: $Enums.LeaveStatus
   reviewNote?: string | null
   reviewedAt?: Date | string | null
@@ -315,6 +356,7 @@ export type LeaveRequestCreateInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLeaveRequestsInput
   reviewedBy?: Prisma.UserCreateNestedOneWithoutReviewedLeavesInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentCreateNestedOneWithoutRequestedByInput
 }
 
 export type LeaveRequestUncheckedCreateInput = {
@@ -323,6 +365,9 @@ export type LeaveRequestUncheckedCreateInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  requestedShiftAssignmentId?: string | null
   status?: $Enums.LeaveStatus
   reviewedById?: string | null
   reviewNote?: string | null
@@ -336,6 +381,8 @@ export type LeaveRequestUpdateInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -343,6 +390,7 @@ export type LeaveRequestUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLeaveRequestsNestedInput
   reviewedBy?: Prisma.UserUpdateOneWithoutReviewedLeavesNestedInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentUpdateOneWithoutRequestedByNestedInput
 }
 
 export type LeaveRequestUncheckedUpdateInput = {
@@ -351,6 +399,9 @@ export type LeaveRequestUncheckedUpdateInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedShiftAssignmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -365,6 +416,9 @@ export type LeaveRequestCreateManyInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  requestedShiftAssignmentId?: string | null
   status?: $Enums.LeaveStatus
   reviewedById?: string | null
   reviewNote?: string | null
@@ -378,6 +432,8 @@ export type LeaveRequestUpdateManyMutationInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -391,6 +447,9 @@ export type LeaveRequestUncheckedUpdateManyInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedShiftAssignmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -415,6 +474,9 @@ export type LeaveRequestCountOrderByAggregateInput = {
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
   reason?: Prisma.SortOrder
+  requestType?: Prisma.SortOrder
+  fromShiftLabel?: Prisma.SortOrder
+  requestedShiftAssignmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrder
   reviewNote?: Prisma.SortOrder
@@ -429,6 +491,9 @@ export type LeaveRequestMaxOrderByAggregateInput = {
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
   reason?: Prisma.SortOrder
+  requestType?: Prisma.SortOrder
+  fromShiftLabel?: Prisma.SortOrder
+  requestedShiftAssignmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrder
   reviewNote?: Prisma.SortOrder
@@ -443,6 +508,9 @@ export type LeaveRequestMinOrderByAggregateInput = {
   startDate?: Prisma.SortOrder
   endDate?: Prisma.SortOrder
   reason?: Prisma.SortOrder
+  requestType?: Prisma.SortOrder
+  fromShiftLabel?: Prisma.SortOrder
+  requestedShiftAssignmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   reviewedById?: Prisma.SortOrder
   reviewNote?: Prisma.SortOrder
@@ -535,6 +603,48 @@ export type LeaveRequestUncheckedUpdateManyWithoutReviewedByNestedInput = {
   deleteMany?: Prisma.LeaveRequestScalarWhereInput | Prisma.LeaveRequestScalarWhereInput[]
 }
 
+export type LeaveRequestCreateNestedManyWithoutRequestedShiftAssignmentInput = {
+  create?: Prisma.XOR<Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput> | Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput[] | Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput[]
+  connectOrCreate?: Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput[]
+  createMany?: Prisma.LeaveRequestCreateManyRequestedShiftAssignmentInputEnvelope
+  connect?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+}
+
+export type LeaveRequestUncheckedCreateNestedManyWithoutRequestedShiftAssignmentInput = {
+  create?: Prisma.XOR<Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput> | Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput[] | Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput[]
+  connectOrCreate?: Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput[]
+  createMany?: Prisma.LeaveRequestCreateManyRequestedShiftAssignmentInputEnvelope
+  connect?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+}
+
+export type LeaveRequestUpdateManyWithoutRequestedShiftAssignmentNestedInput = {
+  create?: Prisma.XOR<Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput> | Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput[] | Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput[]
+  connectOrCreate?: Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput[]
+  upsert?: Prisma.LeaveRequestUpsertWithWhereUniqueWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestUpsertWithWhereUniqueWithoutRequestedShiftAssignmentInput[]
+  createMany?: Prisma.LeaveRequestCreateManyRequestedShiftAssignmentInputEnvelope
+  set?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  disconnect?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  delete?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  connect?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  update?: Prisma.LeaveRequestUpdateWithWhereUniqueWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestUpdateWithWhereUniqueWithoutRequestedShiftAssignmentInput[]
+  updateMany?: Prisma.LeaveRequestUpdateManyWithWhereWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestUpdateManyWithWhereWithoutRequestedShiftAssignmentInput[]
+  deleteMany?: Prisma.LeaveRequestScalarWhereInput | Prisma.LeaveRequestScalarWhereInput[]
+}
+
+export type LeaveRequestUncheckedUpdateManyWithoutRequestedShiftAssignmentNestedInput = {
+  create?: Prisma.XOR<Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput> | Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput[] | Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput[]
+  connectOrCreate?: Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput[]
+  upsert?: Prisma.LeaveRequestUpsertWithWhereUniqueWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestUpsertWithWhereUniqueWithoutRequestedShiftAssignmentInput[]
+  createMany?: Prisma.LeaveRequestCreateManyRequestedShiftAssignmentInputEnvelope
+  set?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  disconnect?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  delete?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  connect?: Prisma.LeaveRequestWhereUniqueInput | Prisma.LeaveRequestWhereUniqueInput[]
+  update?: Prisma.LeaveRequestUpdateWithWhereUniqueWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestUpdateWithWhereUniqueWithoutRequestedShiftAssignmentInput[]
+  updateMany?: Prisma.LeaveRequestUpdateManyWithWhereWithoutRequestedShiftAssignmentInput | Prisma.LeaveRequestUpdateManyWithWhereWithoutRequestedShiftAssignmentInput[]
+  deleteMany?: Prisma.LeaveRequestScalarWhereInput | Prisma.LeaveRequestScalarWhereInput[]
+}
+
 export type EnumLeaveStatusFieldUpdateOperationsInput = {
   set?: $Enums.LeaveStatus
 }
@@ -544,12 +654,15 @@ export type LeaveRequestCreateWithoutUserInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
   status?: $Enums.LeaveStatus
   reviewNote?: string | null
   reviewedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   reviewedBy?: Prisma.UserCreateNestedOneWithoutReviewedLeavesInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentCreateNestedOneWithoutRequestedByInput
 }
 
 export type LeaveRequestUncheckedCreateWithoutUserInput = {
@@ -557,6 +670,9 @@ export type LeaveRequestUncheckedCreateWithoutUserInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  requestedShiftAssignmentId?: string | null
   status?: $Enums.LeaveStatus
   reviewedById?: string | null
   reviewNote?: string | null
@@ -580,12 +696,15 @@ export type LeaveRequestCreateWithoutReviewedByInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
   status?: $Enums.LeaveStatus
   reviewNote?: string | null
   reviewedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLeaveRequestsInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentCreateNestedOneWithoutRequestedByInput
 }
 
 export type LeaveRequestUncheckedCreateWithoutReviewedByInput = {
@@ -594,6 +713,9 @@ export type LeaveRequestUncheckedCreateWithoutReviewedByInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  requestedShiftAssignmentId?: string | null
   status?: $Enums.LeaveStatus
   reviewNote?: string | null
   reviewedAt?: Date | string | null
@@ -636,6 +758,9 @@ export type LeaveRequestScalarWhereInput = {
   startDate?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   endDate?: Prisma.DateTimeFilter<"LeaveRequest"> | Date | string
   reason?: Prisma.StringFilter<"LeaveRequest"> | string
+  requestType?: Prisma.StringFilter<"LeaveRequest"> | string
+  fromShiftLabel?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
+  requestedShiftAssignmentId?: Prisma.UuidNullableFilter<"LeaveRequest"> | string | null
   status?: Prisma.EnumLeaveStatusFilter<"LeaveRequest"> | $Enums.LeaveStatus
   reviewedById?: Prisma.UuidNullableFilter<"LeaveRequest"> | string | null
   reviewNote?: Prisma.StringNullableFilter<"LeaveRequest"> | string | null
@@ -660,11 +785,72 @@ export type LeaveRequestUpdateManyWithWhereWithoutReviewedByInput = {
   data: Prisma.XOR<Prisma.LeaveRequestUpdateManyMutationInput, Prisma.LeaveRequestUncheckedUpdateManyWithoutReviewedByInput>
 }
 
+export type LeaveRequestCreateWithoutRequestedShiftAssignmentInput = {
+  id?: string
+  startDate: Date | string
+  endDate: Date | string
+  reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  status?: $Enums.LeaveStatus
+  reviewNote?: string | null
+  reviewedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutLeaveRequestsInput
+  reviewedBy?: Prisma.UserCreateNestedOneWithoutReviewedLeavesInput
+}
+
+export type LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput = {
+  id?: string
+  userId: string
+  startDate: Date | string
+  endDate: Date | string
+  reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  status?: $Enums.LeaveStatus
+  reviewedById?: string | null
+  reviewNote?: string | null
+  reviewedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type LeaveRequestCreateOrConnectWithoutRequestedShiftAssignmentInput = {
+  where: Prisma.LeaveRequestWhereUniqueInput
+  create: Prisma.XOR<Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput>
+}
+
+export type LeaveRequestCreateManyRequestedShiftAssignmentInputEnvelope = {
+  data: Prisma.LeaveRequestCreateManyRequestedShiftAssignmentInput | Prisma.LeaveRequestCreateManyRequestedShiftAssignmentInput[]
+  skipDuplicates?: boolean
+}
+
+export type LeaveRequestUpsertWithWhereUniqueWithoutRequestedShiftAssignmentInput = {
+  where: Prisma.LeaveRequestWhereUniqueInput
+  update: Prisma.XOR<Prisma.LeaveRequestUpdateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedUpdateWithoutRequestedShiftAssignmentInput>
+  create: Prisma.XOR<Prisma.LeaveRequestCreateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedCreateWithoutRequestedShiftAssignmentInput>
+}
+
+export type LeaveRequestUpdateWithWhereUniqueWithoutRequestedShiftAssignmentInput = {
+  where: Prisma.LeaveRequestWhereUniqueInput
+  data: Prisma.XOR<Prisma.LeaveRequestUpdateWithoutRequestedShiftAssignmentInput, Prisma.LeaveRequestUncheckedUpdateWithoutRequestedShiftAssignmentInput>
+}
+
+export type LeaveRequestUpdateManyWithWhereWithoutRequestedShiftAssignmentInput = {
+  where: Prisma.LeaveRequestScalarWhereInput
+  data: Prisma.XOR<Prisma.LeaveRequestUpdateManyMutationInput, Prisma.LeaveRequestUncheckedUpdateManyWithoutRequestedShiftAssignmentInput>
+}
+
 export type LeaveRequestCreateManyUserInput = {
   id?: string
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  requestedShiftAssignmentId?: string | null
   status?: $Enums.LeaveStatus
   reviewedById?: string | null
   reviewNote?: string | null
@@ -679,6 +865,9 @@ export type LeaveRequestCreateManyReviewedByInput = {
   startDate: Date | string
   endDate: Date | string
   reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  requestedShiftAssignmentId?: string | null
   status?: $Enums.LeaveStatus
   reviewNote?: string | null
   reviewedAt?: Date | string | null
@@ -691,12 +880,15 @@ export type LeaveRequestUpdateWithoutUserInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reviewedBy?: Prisma.UserUpdateOneWithoutReviewedLeavesNestedInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentUpdateOneWithoutRequestedByNestedInput
 }
 
 export type LeaveRequestUncheckedUpdateWithoutUserInput = {
@@ -704,6 +896,9 @@ export type LeaveRequestUncheckedUpdateWithoutUserInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedShiftAssignmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -717,6 +912,9 @@ export type LeaveRequestUncheckedUpdateManyWithoutUserInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedShiftAssignmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -730,12 +928,15 @@ export type LeaveRequestUpdateWithoutReviewedByInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLeaveRequestsNestedInput
+  requestedShiftAssignment?: Prisma.ShiftAssignmentUpdateOneWithoutRequestedByNestedInput
 }
 
 export type LeaveRequestUncheckedUpdateWithoutReviewedByInput = {
@@ -744,6 +945,9 @@ export type LeaveRequestUncheckedUpdateWithoutReviewedByInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedShiftAssignmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -757,7 +961,74 @@ export type LeaveRequestUncheckedUpdateManyWithoutReviewedByInput = {
   startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requestedShiftAssignmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
+  reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type LeaveRequestCreateManyRequestedShiftAssignmentInput = {
+  id?: string
+  userId: string
+  startDate: Date | string
+  endDate: Date | string
+  reason: string
+  requestType?: string
+  fromShiftLabel?: string | null
+  status?: $Enums.LeaveStatus
+  reviewedById?: string | null
+  reviewNote?: string | null
+  reviewedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type LeaveRequestUpdateWithoutRequestedShiftAssignmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
+  reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutLeaveRequestsNestedInput
+  reviewedBy?: Prisma.UserUpdateOneWithoutReviewedLeavesNestedInput
+}
+
+export type LeaveRequestUncheckedUpdateWithoutRequestedShiftAssignmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
+  reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type LeaveRequestUncheckedUpdateManyWithoutRequestedShiftAssignmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  requestType?: Prisma.StringFieldUpdateOperationsInput | string
+  fromShiftLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumLeaveStatusFieldUpdateOperationsInput | $Enums.LeaveStatus
+  reviewedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -772,6 +1043,9 @@ export type LeaveRequestSelect<ExtArgs extends runtime.Types.Extensions.Internal
   startDate?: boolean
   endDate?: boolean
   reason?: boolean
+  requestType?: boolean
+  fromShiftLabel?: boolean
+  requestedShiftAssignmentId?: boolean
   status?: boolean
   reviewedById?: boolean
   reviewNote?: boolean
@@ -780,6 +1054,7 @@ export type LeaveRequestSelect<ExtArgs extends runtime.Types.Extensions.Internal
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.LeaveRequest$reviewedByArgs<ExtArgs>
+  requestedShiftAssignment?: boolean | Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>
 }, ExtArgs["result"]["leaveRequest"]>
 
 export type LeaveRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -788,6 +1063,9 @@ export type LeaveRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   startDate?: boolean
   endDate?: boolean
   reason?: boolean
+  requestType?: boolean
+  fromShiftLabel?: boolean
+  requestedShiftAssignmentId?: boolean
   status?: boolean
   reviewedById?: boolean
   reviewNote?: boolean
@@ -796,6 +1074,7 @@ export type LeaveRequestSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.LeaveRequest$reviewedByArgs<ExtArgs>
+  requestedShiftAssignment?: boolean | Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>
 }, ExtArgs["result"]["leaveRequest"]>
 
 export type LeaveRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -804,6 +1083,9 @@ export type LeaveRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   startDate?: boolean
   endDate?: boolean
   reason?: boolean
+  requestType?: boolean
+  fromShiftLabel?: boolean
+  requestedShiftAssignmentId?: boolean
   status?: boolean
   reviewedById?: boolean
   reviewNote?: boolean
@@ -812,6 +1094,7 @@ export type LeaveRequestSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.LeaveRequest$reviewedByArgs<ExtArgs>
+  requestedShiftAssignment?: boolean | Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>
 }, ExtArgs["result"]["leaveRequest"]>
 
 export type LeaveRequestSelectScalar = {
@@ -820,6 +1103,9 @@ export type LeaveRequestSelectScalar = {
   startDate?: boolean
   endDate?: boolean
   reason?: boolean
+  requestType?: boolean
+  fromShiftLabel?: boolean
+  requestedShiftAssignmentId?: boolean
   status?: boolean
   reviewedById?: boolean
   reviewNote?: boolean
@@ -828,18 +1114,21 @@ export type LeaveRequestSelectScalar = {
   updatedAt?: boolean
 }
 
-export type LeaveRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "startDate" | "endDate" | "reason" | "status" | "reviewedById" | "reviewNote" | "reviewedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["leaveRequest"]>
+export type LeaveRequestOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "startDate" | "endDate" | "reason" | "requestType" | "fromShiftLabel" | "requestedShiftAssignmentId" | "status" | "reviewedById" | "reviewNote" | "reviewedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["leaveRequest"]>
 export type LeaveRequestInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.LeaveRequest$reviewedByArgs<ExtArgs>
+  requestedShiftAssignment?: boolean | Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>
 }
 export type LeaveRequestIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.LeaveRequest$reviewedByArgs<ExtArgs>
+  requestedShiftAssignment?: boolean | Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>
 }
 export type LeaveRequestIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   reviewedBy?: boolean | Prisma.LeaveRequest$reviewedByArgs<ExtArgs>
+  requestedShiftAssignment?: boolean | Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>
 }
 
 export type $LeaveRequestPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -847,6 +1136,7 @@ export type $LeaveRequestPayload<ExtArgs extends runtime.Types.Extensions.Intern
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     reviewedBy: Prisma.$UserPayload<ExtArgs> | null
+    requestedShiftAssignment: Prisma.$ShiftAssignmentPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -854,6 +1144,9 @@ export type $LeaveRequestPayload<ExtArgs extends runtime.Types.Extensions.Intern
     startDate: Date
     endDate: Date
     reason: string
+    requestType: string
+    fromShiftLabel: string | null
+    requestedShiftAssignmentId: string | null
     status: $Enums.LeaveStatus
     reviewedById: string | null
     reviewNote: string | null
@@ -1256,6 +1549,7 @@ export interface Prisma__LeaveRequestClient<T, Null = never, ExtArgs extends run
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   reviewedBy<T extends Prisma.LeaveRequest$reviewedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LeaveRequest$reviewedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  requestedShiftAssignment<T extends Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LeaveRequest$requestedShiftAssignmentArgs<ExtArgs>>): Prisma.Prisma__ShiftAssignmentClient<runtime.Types.Result.GetResult<Prisma.$ShiftAssignmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1290,6 +1584,9 @@ export interface LeaveRequestFieldRefs {
   readonly startDate: Prisma.FieldRef<"LeaveRequest", 'DateTime'>
   readonly endDate: Prisma.FieldRef<"LeaveRequest", 'DateTime'>
   readonly reason: Prisma.FieldRef<"LeaveRequest", 'String'>
+  readonly requestType: Prisma.FieldRef<"LeaveRequest", 'String'>
+  readonly fromShiftLabel: Prisma.FieldRef<"LeaveRequest", 'String'>
+  readonly requestedShiftAssignmentId: Prisma.FieldRef<"LeaveRequest", 'String'>
   readonly status: Prisma.FieldRef<"LeaveRequest", 'LeaveStatus'>
   readonly reviewedById: Prisma.FieldRef<"LeaveRequest", 'String'>
   readonly reviewNote: Prisma.FieldRef<"LeaveRequest", 'String'>
@@ -1713,6 +2010,25 @@ export type LeaveRequest$reviewedByArgs<ExtArgs extends runtime.Types.Extensions
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * LeaveRequest.requestedShiftAssignment
+ */
+export type LeaveRequest$requestedShiftAssignmentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShiftAssignment
+   */
+  select?: Prisma.ShiftAssignmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShiftAssignment
+   */
+  omit?: Prisma.ShiftAssignmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShiftAssignmentInclude<ExtArgs> | null
+  where?: Prisma.ShiftAssignmentWhereInput
 }
 
 /**

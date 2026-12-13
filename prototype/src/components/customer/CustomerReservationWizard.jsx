@@ -2,10 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock, Users } from 'lucide-react';
 import { useMockStore } from '../../store/mockStore';
 import { useLanguage } from '../../context/LanguageContext';
+import { reservationsApi } from '../../api/client';
+import { DemoQrCode } from '../cashier/DemoQrCode';
 
 export const CustomerReservationWizard = ({ onReturnToMenu }) => {
-  const { currentUser, tables, createReservation, requireAuth } = useMockStore();
-  const { t, formatDate } = useLanguage();
+  const { currentUser, tables, createReservation, requireAuth, showToast } = useMockStore();
+  const { t, formatDate, formatCurrency } = useLanguage();
   const [partySize, setPartySize] = useState(2);
   const [bookingDate, setBookingDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [bookingTime, setBookingTime] = useState('19:00');
@@ -13,6 +15,7 @@ export const CustomerReservationWizard = ({ onReturnToMenu }) => {
   const [specialRequest, setSpecialRequest] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [isConfirmingDeposit, setIsConfirmingDeposit] = useState(false);
 
   const availableTables = useMemo(
     () => tables.filter((table) => table.dbId && table.status === 'Available' && table.capacity >= partySize),
@@ -40,6 +43,42 @@ export const CustomerReservationWizard = ({ onReturnToMenu }) => {
       setIsSubmitting(false);
     }
   };
+
+  if (confirmedBooking && Number(confirmedBooking.depositAmount) > 0 && confirmedBooking.depositStatus !== 'PAID') {
+    return (
+      <div style={{ display: 'grid', placeItems: 'center', minHeight: '100%', padding: 24, overflowY: 'auto' }}>
+        <div style={{ maxWidth: 440, width: '100%', background: '#fff', borderRadius: 18, padding: 28, textAlign: 'center', border: '1px solid #dbe5df' }}>
+          <h2 style={{ fontSize: 20, fontWeight: 800, color: '#123b32' }}>{t('customer.depositPayment')}</h2>
+          <p style={{ margin: '8px 0 14px', color: '#64748b', fontSize: 13 }}>Scan the QR code to transfer the deposit for {confirmedBooking.tableId}.</p>
+          <DemoQrCode size={160} ariaLabel="Reservation deposit payment QR code" />
+          <div style={{ margin: '14px 0', padding: 12, background: '#f0fdfa', borderRadius: 10 }}>
+            <div style={{ color: '#64748b', fontSize: 12 }}>Deposit amount</div>
+            <strong style={{ color: '#0f766e', fontSize: 22 }}>{formatCurrency(confirmedBooking.depositAmount)}</strong>
+            <div style={{ marginTop: 4, color: '#64748b', fontSize: 11 }}>Transfer reference: {confirmedBooking.code}</div>
+          </div>
+          <p style={{ color: '#64748b', fontSize: 11, marginBottom: 14 }}>The deposit is calculated from party size and table capacity. Confirm after your transfer is complete.</p>
+          <button
+            disabled={isConfirmingDeposit}
+            onClick={async () => {
+              setIsConfirmingDeposit(true);
+              try {
+                const updated = await reservationsApi.confirmDeposit(confirmedBooking.id);
+                setConfirmedBooking((previous) => ({ ...previous, depositStatus: updated.depositStatus }));
+                showToast('Deposit transfer confirmed.');
+              } catch (error) {
+                showToast(error?.message || 'Could not confirm the deposit.');
+              } finally {
+                setIsConfirmingDeposit(false);
+              }
+            }}
+            style={{ minHeight: 46, width: '100%', borderRadius: 9, background: isConfirmingDeposit ? '#94a3b8' : '#0f766e', color: '#fff', fontWeight: 800 }}
+          >
+            {isConfirmingDeposit ? t('common.loading') : 'I have transferred the deposit'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (confirmedBooking) {
     return (

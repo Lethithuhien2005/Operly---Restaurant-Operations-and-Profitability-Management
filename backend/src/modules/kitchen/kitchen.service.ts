@@ -97,6 +97,7 @@ export class KitchenService {
           unitPrice: item.unitPrice,
           costPrice: item.costPrice,
           rejectionReason: item.rejectionReason,
+          isPriority: item.isPriority,
           createdAt: item.createdAt,
         })),
       };

@@ -21,17 +21,17 @@ export class OrderQueryDto {
 
   @ApiPropertyOptional({ description: 'Filter by dining session UUID' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID('all')
   sessionId?: string;
 
   @ApiPropertyOptional({ description: 'Filter by dining table UUID' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID('all')
   tableId?: string;
 
   @ApiPropertyOptional({ description: 'Filter by customer UUID; customer users are always restricted to their own orders' })
   @IsOptional()
-  @IsUUID('4')
+  @IsUUID('all')
   customerId?: string;
 
   @ApiPropertyOptional({ enum: OrderStatus, description: 'Filter by order status' })

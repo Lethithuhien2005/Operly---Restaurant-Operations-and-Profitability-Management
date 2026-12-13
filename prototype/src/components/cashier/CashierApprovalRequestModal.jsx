@@ -46,7 +46,7 @@ const CashierApprovalRequestModalContent = ({
   );
   const [notes, setNotes] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const payload = {
       type: requestType,
@@ -64,10 +64,7 @@ const CashierApprovalRequestModalContent = ({
         : `${reasonCategory}. Dispatched from POS Terminal 01 by Cashier Mai Le.`
     };
 
-    if (onSubmitApproval) {
-      onSubmitApproval(payload);
-    }
-    onClose();
+    if (onSubmitApproval) await onSubmitApproval(payload);
   };
 
   return (

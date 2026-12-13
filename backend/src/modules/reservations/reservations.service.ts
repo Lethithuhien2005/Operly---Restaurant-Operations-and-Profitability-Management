@@ -33,6 +33,7 @@ export class ReservationsService {
     }
 
     // 2. If table is assigned, validate table, capacity, and 90-minute conflict buffer
+    let isVipTable = false;
     if (dto.tableId) {
       const table = await this.prisma.table.findUnique({
         where: { id: dto.tableId },
@@ -46,6 +47,7 @@ export class ReservationsService {
           `Table capacity (${table.capacity}) is insufficient for party size (${dto.partySize})`,
         );
       }
+      isVipTable = table.capacity >= 8;
 
       await this.checkTableConflict(dto.tableId, requestedTime);
     }
@@ -59,11 +61,9 @@ export class ReservationsService {
         tableId: dto.tableId || null,
         partySize: dto.partySize,
         reservationTime: requestedTime,
-        depositAmount: dto.depositAmount ?? 0,
-        depositStatus:
-          dto.depositAmount && dto.depositAmount > 0
-            ? DepositStatus.PAID
-            : DepositStatus.PENDING,
+        // The backend determines the required deposit so clients cannot bypass it by sending zero.
+        depositAmount: dto.partySize * (isVipTable ? 100000 : 50000),
+        depositStatus: DepositStatus.PENDING,
         status: ReservationStatus.PENDING,
       },
       include: {
@@ -124,6 +124,25 @@ export class ReservationsService {
     }
 
     return reservation;
+  }
+
+  async confirmDeposit(id: string, customerId: string) {
+    const reservation = await this.findOne(id);
+    if (reservation.customerId !== customerId) {
+      throw new NotFoundException('Reservation not found');
+    }
+    if (Number(reservation.depositAmount) <= 0) {
+      throw new BadRequestException('This reservation does not require a deposit');
+    }
+    if (reservation.depositStatus === DepositStatus.PAID) return reservation;
+    if (reservation.depositStatus !== DepositStatus.PENDING) {
+      throw new BadRequestException(`Cannot confirm a deposit with status ${reservation.depositStatus}`);
+    }
+    return this.prisma.reservation.update({
+      where: { id },
+      data: { depositStatus: DepositStatus.PAID },
+      include: { customer: { select: { id: true, fullName: true, phone: true, email: true } }, table: true },
+    });
   }
 
   async update(id: string, dto: UpdateReservationDto) {

@@ -87,6 +87,15 @@ export class ReservationsController {
     return reservation;
   }
 
+  @Post(':id/deposit/confirm')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.CUSTOMER)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Confirm that the reservation deposit transfer was made' })
+  confirmDeposit(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.reservationsService.confirmDeposit(id, user.id);
+  }
+
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RoleName.ADMIN, RoleName.MANAGER, RoleName.CUSTOMER)

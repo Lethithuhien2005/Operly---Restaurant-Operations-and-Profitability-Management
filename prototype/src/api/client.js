@@ -153,6 +153,8 @@ export const menuApi = {
 
 export const tablesApi = {
   getTables: () => apiRequest('/api/v1/tables'),
+  mergeTables: (payload) => apiRequest('/api/v1/tables/merge', { method: 'POST', body: payload }),
+  splitTable: (payload) => apiRequest('/api/v1/tables/split', { method: 'POST', body: payload }),
   createTable: (payload) => apiRequest('/api/v1/tables', { method: 'POST', body: payload }),
   updateTable: (id, payload) => apiRequest(`/api/v1/tables/${id}`, { method: 'PATCH', body: payload }),
   updateTableStatus: (id, status) =>
@@ -174,6 +176,8 @@ export const ordersApi = {
       method: 'PATCH',
       body: { itemStatus: status, ...(rejectionReason ? { rejectionReason } : {}) },
     }),
+  setItemPriority: (orderId, itemId, isPriority) =>
+    apiRequest(`/api/v1/orders/${orderId}/items/${itemId}/priority`, { method: 'PATCH', body: { isPriority } }),
 };
 
 export const serviceCallsApi = {
@@ -219,6 +223,8 @@ export const reservationsApi = {
     apiRequest(`/api/v1/reservations/${id}/status`, { method: 'PATCH', body: { status } }),
   cancelReservation: (id, reason) =>
     apiRequest(`/api/v1/reservations/${id}/cancel`, { method: 'PATCH', body: { reason } }),
+  confirmDeposit: (id) =>
+    apiRequest(`/api/v1/reservations/${id}/deposit/confirm`, { method: 'POST' }),
 };
 
 export const inventoryApi = {
@@ -240,6 +246,8 @@ export const inventoryApi = {
 };
 
 export const billingApi = {
+  findCustomerMember: (phone) => apiRequest(`/api/v1/billing/customers/by-phone?${new URLSearchParams({ phone })}`),
+  getShiftSummary: () => apiRequest('/api/v1/billing/shift-summary'),
   getBills: (params = {}) => {
     const qs = new URLSearchParams(
       Object.entries({ limit: 100, ...params }).filter(([, v]) => v !== undefined && v !== ''),
@@ -247,6 +255,12 @@ export const billingApi = {
     return apiRequest(`/api/v1/billing/bills?${qs}`);
   },
   createBill: (payload) => apiRequest('/api/v1/billing/bills', { method: 'POST', body: payload }),
+  getBill: (id) => apiRequest(`/api/v1/billing/bills/${id}`),
+  sendEInvoice: (id, recipientEmail) =>
+    apiRequest(`/api/v1/billing/bills/${id}/send-einvoice`, {
+      method: 'POST',
+      body: { recipientEmail },
+    }),
   processPayment: (billId, payload) =>
     apiRequest(`/api/v1/billing/bills/${billId}/payments`, { method: 'POST', body: payload }),
   createRefund: (paymentId, payload) =>
@@ -269,12 +283,22 @@ export const staffApi = {
   getShifts: () => apiRequest('/api/v1/staff/shifts'),
   createShift: (payload) => apiRequest('/api/v1/staff/shifts', { method: 'POST', body: payload }),
   assignShift: (payload) => apiRequest('/api/v1/staff/shifts/assign', { method: 'POST', body: payload }),
-  getSchedule: (id) => apiRequest(`/api/v1/staff/${id}/schedule`),
+  getSchedule: (id, params = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== '')).toString();
+    return apiRequest(`/api/v1/staff/${id}/schedule${qs ? `?${qs}` : ''}`);
+  },
 };
 
 export const attendanceApi = {
+  clockIn: (payload) => apiRequest('/api/v1/attendance/clock-in', { method: 'POST', body: payload }),
+  clockOut: (attendanceId, options = {}) => apiRequest('/api/v1/attendance/clock-out', { method: 'POST', body: { attendanceId, ...options } }),
+  getMine: (params = {}) => {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== '')).toString();
+    return apiRequest(`/api/v1/attendance/me${qs ? `?${qs}` : ''}`);
+  },
   getRecords: () => apiRequest('/api/v1/attendance/records'),
   getLeaveRequests: () => apiRequest('/api/v1/attendance/leave-requests'),
+  createLeaveRequest: (payload) => apiRequest('/api/v1/attendance/leave-requests', { method: 'POST', body: payload }),
   reviewLeaveRequest: (id, status, reviewNote) =>
     apiRequest(`/api/v1/attendance/leave-requests/${id}/review`, {
       method: 'PATCH',
@@ -321,6 +345,12 @@ export const adminApi = {
   },
   getConfig: () => apiRequest('/api/v1/admin/config'),
   updateConfig: (payload) => apiRequest('/api/v1/admin/config', { method: 'PATCH', body: payload }),
+};
+
+export const approvalsApi = {
+  list: () => apiRequest('/api/v1/admin/approvals'),
+  create: (payload) => apiRequest('/api/v1/admin/approvals', { method: 'POST', body: payload }),
+  process: (id, status, notes) => apiRequest(`/api/v1/admin/approvals/${id}`, { method: 'PATCH', body: { status, notes } }),
 };
 
 // Adapter for TypeScript analytics API modules.

@@ -1,13 +1,16 @@
-import {
+﻿import {
   BadRequestException,
+  InternalServerErrorException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import nodemailer from 'nodemailer';
 import {
   BillStatus,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
+  RoleName,
   SessionStatus,
   TableStatus,
 } from '../../generated/prisma/enums.js';
@@ -22,6 +25,49 @@ import { ProcessPaymentDto } from './dto/process-payment.dto.js';
 export class BillingService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private withBillHistoryDetails(bill: any) {
+    const rawTableNumber = String(bill.session?.table?.tableNumber || '');
+    const tableNumber = rawTableNumber.replace(/^T/i, '');
+    const tableCode = rawTableNumber
+      ? (/^T/i.test(rawTableNumber) ? rawTableNumber : `T${rawTableNumber.padStart(2, '0')}`)
+      : null;
+    const tableName = tableNumber ? `Table ${tableNumber.padStart(2, '0')}` : null;
+    const discountLabels = [bill.promotion?.name || bill.promotion?.code, bill.loyaltyCustomer ? 'Loyalty Member' : null]
+      .filter(Boolean);
+    const areaName = bill.session?.table?.floor != null ? `Floor ${bill.session.table.floor}` : null;
+    return {
+      ...bill,
+      tableCode,
+      tableName,
+      areaName,
+      zoneName: areaName,
+      discountLabel: discountLabels.join(' + ') || null,
+    };
+  }
+
+  async findCustomerMember(phone: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { phone: phone.trim() },
+      include: { role: true },
+    });
+    if (!user || user.role.name !== RoleName.CUSTOMER || !user.isActive) {
+      throw new NotFoundException('No active customer membership found for this phone number');
+    }
+    const tierDiscountPct: Record<string, number> = {
+      SILVER: 5, GOLD: 10, PLATINUM: 15, DIAMOND: 20,
+    };
+    return {
+      id: user.id,
+      name: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      loyaltyTier: user.loyaltyTier,
+      loyaltyPoints: user.loyaltyPoints,
+      tier: user.loyaltyTier,
+      tierDiscountPct: tierDiscountPct[user.loyaltyTier] || 0,
+    };
+  }
+
   /**
    * Generates a finalized Bill for a dining session.
    * Calculates subtotal from immutable order_items.unit_price snapshots,
@@ -32,6 +78,21 @@ export class BillingService {
       where: { id: dto.sessionId },
       include: {
         table: true,
+        bills: {
+          where: {
+            status: { in: [BillStatus.UNPAID, BillStatus.PARTIALLY_PAID] },
+          },
+          orderBy: { createdAt: 'desc' },
+          include: {
+            promotion: true,
+            session: {
+              include: {
+                table: true,
+              },
+            },
+            payments: true,
+          },
+        },
         orders: {
           where: { status: { not: OrderStatus.CANCELLED } },
           include: {
@@ -52,6 +113,18 @@ export class BillingService {
       throw new BadRequestException('Dining session is already closed');
     }
 
+    const existingBill = session.bills?.[0];
+    if (existingBill) {
+      const effectivePaid = (existingBill.payments || [])
+        .filter((p) => p.status === PaymentStatus.SUCCESS)
+        .reduce((sum, p) => sum + (Number(p.amountPaid) - Number(p.changeAmount)), 0);
+      const remainingBalance = Math.max(0, Number(existingBill.finalAmount) - effectivePaid);
+      return {
+        ...existingBill,
+        remainingBalance,
+      };
+    }
+
     // Collect all billable order items across non-cancelled orders
     const allItems = session.orders.flatMap((order) => order.orderItems);
 
@@ -69,6 +142,7 @@ export class BillingService {
 
     let promotionId: string | null = null;
     let discountAmount = 0;
+    let loyaltyDiscountAmount = 0;
 
     if (dto.promotionCode && dto.promotionCode.trim()) {
       const code = dto.promotionCode.trim().toUpperCase();
@@ -115,6 +189,25 @@ export class BillingService {
       promotionId = promotion.id;
     }
 
+    if (dto.customerId) {
+      const member = await this.prisma.user.findUnique({
+        where: { id: dto.customerId },
+        include: { role: true },
+      });
+      if (!member || !member.isActive || member.role.name !== RoleName.CUSTOMER) {
+        throw new BadRequestException('The selected loyalty customer is not valid');
+      }
+      const tierDiscountPct: Record<string, number> = {
+        SILVER: 5, GOLD: 10, PLATINUM: 15, DIAMOND: 20,
+      };
+      const remainingDiscountCap = Math.max(0, subtotal * 0.4 - discountAmount);
+      loyaltyDiscountAmount = Math.min(
+        subtotal * ((tierDiscountPct[member.loyaltyTier] || 0) / 100),
+        remainingDiscountCap,
+      );
+      discountAmount += loyaltyDiscountAmount;
+    }
+
     const finalAmount = Math.max(0, subtotal - discountAmount);
     const billCode = `HD-${Date.now().toString().slice(-8)}`;
 
@@ -124,8 +217,10 @@ export class BillingService {
         sessionId: session.id,
         cashierId,
         promotionId,
+        loyaltyCustomerId: dto.customerId || null,
         subtotalAmount: subtotal,
         discountAmount,
+        loyaltyDiscountAmount,
         finalAmount,
         status: BillStatus.UNPAID,
       },
@@ -163,27 +258,81 @@ export class BillingService {
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
-          session: {
-            include: { table: true },
-          },
+          session: { include: { table: true } },
           cashier: {
             select: { id: true, fullName: true, phone: true },
           },
           promotion: true,
-          payments: true,
+          loyaltyCustomer: { select: { id: true, fullName: true, loyaltyTier: true } },
+          payments: { orderBy: { createdAt: 'desc' }, include: { refunds: true } },
         },
       }),
       this.prisma.bill.count({ where }),
     ]);
 
     return {
-      data,
+      data: data.map((bill) => this.withBillHistoryDetails(bill)),
       meta: {
         page,
         limit,
         total,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+  async getCashierShiftSummary(cashierId: string) {
+    const now = new Date();
+    const dayStart = new Date(now);
+    dayStart.setHours(0, 0, 0, 0);
+    const assignments = await this.prisma.shiftAssignment.findMany({
+      where: { userId: cashierId, assignedDate: dayStart },
+      include: { shift: true },
+    });
+    const minuteOfDay = (time: string) => {
+      const [hours, minutes] = time.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+    const currentMinute = now.getHours() * 60 + now.getMinutes();
+    const activeAssignment = assignments.find(({ shift }) => {
+      const start = minuteOfDay(shift.startTime);
+      const end = minuteOfDay(shift.endTime);
+      return end < start
+        ? currentMinute >= start || currentMinute < end
+        : currentMinute >= start && currentMinute < end;
+    });
+    const shiftStart = new Date(dayStart);
+    if (activeAssignment) {
+      const [hours, minutes] = activeAssignment.shift.startTime.split(':').map(Number);
+      shiftStart.setHours(hours, minutes, 0, 0);
+      if (shiftStart > now) shiftStart.setDate(shiftStart.getDate() - 1);
+    }
+    const payments = await this.prisma.payment.findMany({
+        where: { cashierId, status: { in: [PaymentStatus.SUCCESS, PaymentStatus.REFUNDED] }, createdAt: { gte: shiftStart, lte: now } },
+        include: {
+          refunds: true,
+          bill: {
+            include: {
+              session: { include: { table: true } },
+              cashier: { select: { id: true, fullName: true } },
+              promotion: true,
+              loyaltyCustomer: { select: { id: true, fullName: true, loyaltyTier: true } },
+              payments: { orderBy: { createdAt: 'desc' }, include: { refunds: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+    const bills = Array.from(new Map(
+      payments
+        .filter((payment) => payment.bill.status === BillStatus.PAID || payment.bill.status === BillStatus.PARTIALLY_PAID || payment.bill.status === BillStatus.VOIDED)
+        .map((payment) => [payment.bill.id, payment.bill]),
+    ).values());
+    return {
+      shiftName: activeAssignment?.shift.name || 'Current day',
+      startsAt: shiftStart,
+      salesTotal: payments.reduce((sum, payment) => sum + Number(payment.amountPaid) - Number(payment.changeAmount) - payment.refunds.reduce((refundSum, refund) => refundSum + Number(refund.amount), 0), 0),
+      bills: bills.map((bill) => this.withBillHistoryDetails(bill)),
     };
   }
 
@@ -208,6 +357,9 @@ export class BillingService {
         },
         cashier: {
           select: { id: true, fullName: true, phone: true },
+        },
+        loyaltyCustomer: {
+          select: { id: true, fullName: true, email: true, loyaltyTier: true },
         },
         promotion: true,
         payments: {
@@ -248,6 +400,76 @@ export class BillingService {
         remainingBalance,
       },
     };
+  }
+
+  async sendEInvoice(id: string, recipientEmail: string) {
+    const host = process.env.SMTP_HOST?.trim();
+    const port = Number(process.env.SMTP_PORT);
+    const user = process.env.SMTP_USER?.trim();
+    const pass = process.env.SMTP_PASS;
+    if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !user || !pass) {
+      throw new BadRequestException(
+        'Email delivery is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS on the backend.',
+      );
+    }
+
+    const bill = await this.findOneBill(id);
+    const payments = bill.payments.filter((payment) => payment.status === PaymentStatus.SUCCESS);
+    const latestPayment = payments.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    const items = bill.session.orders.flatMap((order) =>
+      order.orderItems
+        .filter((item) => !['CANCELLED', 'VOIDED', 'REJECTED'].includes(String(item.itemStatus)))
+        .map((item) => ({
+          name: item.menuItem?.name || 'Menu item',
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+          total: Number(item.unitPrice) * item.quantity,
+        })),
+    );
+    const money = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)} VND`;
+    const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]!);
+    const lookupCode = `OP-${bill.billCode}`;
+    const issuedAt = bill.createdAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const itemRows = items.map((item) => `
+      <tr><td style="padding:12px 8px;border-bottom:1px solid #e2e8f0">${escapeHtml(item.name)}</td>
+      <td style="padding:12px 8px;border-bottom:1px solid #e2e8f0;text-align:center">${item.quantity}</td>
+      <td style="padding:12px 8px;border-bottom:1px solid #e2e8f0;text-align:right">${money(item.unitPrice)}</td>
+      <td style="padding:12px 8px;border-bottom:1px solid #e2e8f0;text-align:right">${money(item.total)}</td></tr>`).join('');
+    const discount = Number(bill.discountAmount);
+    const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#0f172a">
+      <div style="max-width:720px;margin:32px auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0">
+      <header style="padding:28px 32px;background:#0f766e;color:#fff"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase">Operly &#272;&#224; N&#7861;ng</div><h1 style="margin:8px 0 0;font-size:24px">Electronic invoice</h1></header>
+      <main style="padding:28px 32px"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div><div style="color:#64748b;font-size:12px">INVOICE NUMBER</div><strong style="font-size:18px">${escapeHtml(bill.billCode)}</strong></div>
+      <div style="text-align:right"><div style="color:#64748b;font-size:12px">ISSUED</div><strong>${escapeHtml(issuedAt)}</strong></div></div>
+      <p style="margin:18px 0 22px;color:#334155">Table: <strong>${escapeHtml(bill.session.table.tableNumber)}</strong></p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f8fafc;color:#475569;text-align:left"><th style="padding:10px 8px">Item</th><th style="padding:10px 8px;text-align:center">Qty</th><th style="padding:10px 8px;text-align:right">Unit price</th><th style="padding:10px 8px;text-align:right">Total</th></tr></thead><tbody>${itemRows || '<tr><td colspan="4" style="padding:14px 8px">No line items</td></tr>'}</tbody></table>
+      <div style="max-width:340px;margin:18px 0 0 auto;font-size:14px"><div style="display:flex;justify-content:space-between;padding:5px 0"><span>Subtotal</span><span>${money(Number(bill.subtotalAmount))}</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;color:#b91c1c"><span>Discount</span><span>-${money(discount)}</span></div><div style="display:flex;justify-content:space-between;padding:5px 0;color:#64748b"><span>VAT</span><span>Included in payable total</span></div><div style="display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;margin-top:8px;padding-top:12px;font-size:18px;font-weight:700"><span>Total</span><span>${money(Number(bill.finalAmount))}</span></div></div>
+      <section style="margin-top:26px;padding:16px;background:#f8fafc;border-radius:10px;font-size:14px;line-height:1.8"><div>Payment method: <strong>${escapeHtml(latestPayment?.paymentMethod || '—')}</strong></div><div>Transaction reference: <strong>${escapeHtml(latestPayment?.transactionCode || '—')}</strong></div><div>Invoice lookup code: <strong style="font-family:monospace">${escapeHtml(lookupCode)}</strong></div></section>
+      <p style="color:#64748b;font-size:12px;line-height:1.6;margin:22px 0 0">Please keep this invoice and its lookup code for your records.</p></main>
+      <footer style="padding:18px 32px;background:#f8fafc;color:#64748b;font-size:12px">Operly &#272;&#224; N&#7861;ng · Thank you for dining with us.</footer></div></body></html>`;
+
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+    });
+    try {
+      await transporter.sendMail({
+        from: { name: 'Operly \u0110\u00e0 N\u1eb5ng', address: user },
+        to: recipientEmail,
+        subject: `Operly e-invoice ${bill.billCode}`,
+        html,
+      });
+    } catch {
+      throw new InternalServerErrorException(
+        'Unable to send the e-invoice email. Verify SMTP settings and try again.',
+      );
+    }
+    return { billId: bill.id, billCode: bill.billCode, recipientEmail, lookupCode, sentAt: new Date().toISOString() };
   }
 
   /**
@@ -423,15 +645,55 @@ export class BillingService {
         });
       }
 
-      // Revert bill status to PARTIALLY_PAID or UNPAID if it was previously marked PAID
-      if (payment.bill.status === BillStatus.PAID) {
+      const billPayments = await tx.payment.findMany({ where: { billId: payment.billId }, include: { refunds: true } });
+      const remainingCollected = billPayments.reduce((sum, row) => {
+        const collected = row.status === PaymentStatus.SUCCESS || row.status === PaymentStatus.REFUNDED
+          ? Number(row.amountPaid) - Number(row.changeAmount)
+          : 0;
+        return sum + Math.max(0, collected - row.refunds.reduce((refundSum, refund) => refundSum + Number(refund.amount), 0));
+      }, 0);
+      const billStatus = remainingCollected <= 0 ? BillStatus.VOIDED : BillStatus.PARTIALLY_PAID;
+      if (payment.bill.status !== billStatus) {
         await tx.bill.update({
           where: { id: payment.billId },
-          data: { status: BillStatus.PARTIALLY_PAID },
+          data: { status: billStatus },
         });
       }
 
+      await tx.auditLog.create({
+        data: {
+          userId: managerId,
+          action: 'PAYMENT_REFUNDED',
+          entityName: 'Payment',
+          entityId: payment.id,
+          oldValues: { status: payment.status, billStatus: payment.bill.status },
+          newValues: { amount: dto.amount, reason: dto.reason.trim(), billStatus },
+        },
+      });
+
       return refund;
+    });
+  }
+
+  async voidBill(billId: string, actorId: string, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const bill = await tx.bill.findUnique({ where: { id: billId }, include: { payments: true } });
+      if (!bill) throw new NotFoundException(`Bill "${billId}" was not found`);
+      if (bill.status === BillStatus.VOIDED) throw new BadRequestException('Bill is already voided');
+      const hasSuccessfulPayment = bill.payments.some((payment) => payment.status === PaymentStatus.SUCCESS || payment.status === PaymentStatus.REFUNDED);
+      if (hasSuccessfulPayment) throw new BadRequestException('Paid bills must be refunded through the refund workflow before they can be voided');
+      const updated = await tx.bill.update({ where: { id: billId }, data: { status: BillStatus.VOIDED } });
+      await tx.auditLog.create({
+        data: {
+          userId: actorId,
+          action: 'BILL_VOIDED',
+          entityName: 'Bill',
+          entityId: billId,
+          oldValues: { status: bill.status },
+          newValues: { status: updated.status, reason: reason.trim() },
+        },
+      });
+      return updated;
     });
   }
 
@@ -500,3 +762,4 @@ export class BillingService {
     });
   }
 }
+
