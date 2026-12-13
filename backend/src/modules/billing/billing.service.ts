@@ -690,7 +690,7 @@ export class BillingService {
           });
         }
 
-        // Automatically close dining session and release table to CLEANING
+        // Automatically close dining session and release table (plus any merged group tables) to CLEANING
         await tx.diningSession.update({
           where: { id: bill.sessionId },
           data: {
@@ -700,10 +700,27 @@ export class BillingService {
           },
         });
 
-        await tx.table.update({
-          where: { id: bill.session.tableId },
-          data: { status: TableStatus.CLEANING },
-        });
+        const grpMatch = String(bill.session?.sessionCode || '').match(/__GRP:([A-Z0-9,_-]+)$/i);
+        const mergedTableNumbers = grpMatch
+          ? grpMatch[1].split(',').map((t) => t.trim()).filter(Boolean)
+          : [];
+
+        if (mergedTableNumbers.length > 0 && typeof (tx as any).table?.updateMany === 'function') {
+          await tx.table.updateMany({
+            where: {
+              OR: [
+                { id: bill.session.tableId },
+                { tableNumber: { in: mergedTableNumbers } },
+              ],
+            },
+            data: { status: TableStatus.CLEANING },
+          });
+        } else {
+          await tx.table.update({
+            where: { id: bill.session.tableId },
+            data: { status: TableStatus.CLEANING },
+          });
+        }
 
         sessionClosed = true;
       }

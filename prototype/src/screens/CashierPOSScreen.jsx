@@ -139,7 +139,7 @@ export const CashierPOSScreen = () => {
   // Tables awaiting settlement (Occupied, billRequested, or checkoutQueue)
   const settlementTables = useMemo(() => {
     return tables.filter(
-      (t) => t.status === 'Occupied' || t.checkoutQueue || t.billRequested
+      (t) => !t.isSecondaryMergedTable && (t.status === 'Occupied' || t.checkoutQueue || t.billRequested)
     );
   }, [tables]);
 

@@ -14,11 +14,23 @@ export const CustomerQRMenuScreen = () => {
   const {
     menuItems,
     categories: storeCategories,
+    tables,
+    activeTable,
+    selectedCustomerTableDbId,
+    setSelectedCustomerTableDbId,
     cartItems,
     addToCart,
     submitCustomerOrder,
     setCustomerScreen
   } = useMockStore();
+
+  const availableCustomerTables = useMemo(() => {
+    const list = tables.filter((tbl) => tbl.dbId && tbl.status === 'Available');
+    if (activeTable?.dbId && !list.some((tbl) => tbl.dbId === activeTable.dbId)) {
+      return [activeTable, ...list];
+    }
+    return list;
+  }, [tables, activeTable]);
   const {
     t,
     formatCurrency,
@@ -244,6 +256,65 @@ export const CustomerQRMenuScreen = () => {
             <span>{t('customer.hideUnavailable')}</span>
           </label>
         </div>
+      </div>
+
+      {/* Customer Available Table Selector Bar */}
+      <div
+        id="customer-table-selector"
+        style={{
+          padding: '10px 14px',
+          backgroundColor: activeTable?.dbId ? '#f0fdf4' : '#fffbeb',
+          borderBottom: `1px solid ${activeTable?.dbId ? '#bbf7d0' : '#fde68a'}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: activeTable?.dbId ? '#166534' : '#92400e' }}>
+            🪑 {t('customer.selectAvailableTableTitle')}
+          </span>
+          {!activeTable?.dbId && (
+            <span style={{ fontSize: '11px', color: '#b45309', fontWeight: 600 }}>
+              {t('customer.selectAvailableTableHint')}
+            </span>
+          )}
+        </div>
+        <select
+          aria-label={t('customer.selectAvailableTableTitle')}
+          value={activeTable?.dbId || selectedCustomerTableDbId || ''}
+          onChange={(e) => setSelectedCustomerTableDbId(e.target.value)}
+          style={{
+            minWidth: '240px',
+            flex: '1 1 240px',
+            maxWidth: '360px',
+            padding: '8px 10px',
+            borderRadius: '8px',
+            border: `1.5px solid ${activeTable?.dbId ? '#16a34a' : '#f59e0b'}`,
+            backgroundColor: '#ffffff',
+            color: '#0f172a',
+            fontSize: '12px',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          <option value="">
+            {availableCustomerTables.length > 0
+              ? `-- ${t('customer.selectTablePlaceholder')} --`
+              : t('customer.noOpenTablesNow')}
+          </option>
+          {availableCustomerTables.map((tbl) => (
+            <option key={tbl.dbId} value={tbl.dbId}>
+              {t('customer.selectAvailableTableOption', {
+                name: tbl.name,
+                floor: tbl.floor || 1,
+                seats: tbl.capacity || tbl.seats || 4,
+              })}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Category Filter Pills (Scrollable) */}

@@ -58,7 +58,7 @@ export class OrdersService {
           throw new NotFoundException(`Table with ID "${dto.tableId}" was not found`);
         }
 
-        // Find existing open session on this table
+        // Find existing open session on this table (or primary session if this table is a secondary member of a merged group)
         session = await tx.diningSession.findFirst({
           where: {
             tableId: dto.tableId,
@@ -66,6 +66,25 @@ export class OrdersService {
           },
           include: { table: true },
         });
+
+        if (!session) {
+          const tableCodeUpper = String(table.tableNumber || '').toUpperCase();
+          const candidateGroupSessions = await tx.diningSession.findMany({
+            where: {
+              status: { in: [SessionStatus.OPEN, SessionStatus.PAYING] },
+              sessionCode: { contains: '__GRP:' },
+            },
+            include: { table: true },
+          });
+          session =
+            candidateGroupSessions.find((s) => {
+              const grp = String(s.sessionCode || '').match(/__GRP:([A-Z0-9,_-]+)$/i)?.[1] || '';
+              return grp
+                .split(',')
+                .map((x) => x.trim().toUpperCase())
+                .includes(tableCodeUpper);
+            }) || null;
+        }
 
         // If none exists, automatically create a new dining session for the table
         if (!session) {

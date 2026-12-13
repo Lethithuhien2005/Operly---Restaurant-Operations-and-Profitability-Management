@@ -224,8 +224,8 @@ export const reservationsApi = {
     apiRequest(`/api/v1/reservations/${id}/status`, { method: 'PATCH', body: { status } }),
   cancelReservation: (id, reason) =>
     apiRequest(`/api/v1/reservations/${id}/cancel`, { method: 'PATCH', body: { reason } }),
-  confirmDeposit: (id) =>
-    apiRequest(`/api/v1/reservations/${id}/deposit/confirm`, { method: 'POST' }),
+  confirmDeposit: (id, payload = {}) =>
+    apiRequest(`/api/v1/reservations/${id}/deposit/confirm`, { method: 'POST', body: payload }),
 };
 
 export const inventoryApi = {

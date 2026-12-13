@@ -100,6 +100,10 @@ const mapApiTable = (table) => {
   sessionId: activeSession?.id,
   sessionStartTime: activeSession?.startTime || null,
   orderId: activeSession?.orders?.[0]?.orderCode,
+  mergeGroup: table.mergeGroup || null,
+  isPrimaryMergedTable: Boolean(table.mergeGroup?.isPrimary),
+  isSecondaryMergedTable: Boolean(table.mergeGroup && !table.mergeGroup.isPrimary),
+  mergedIntoTableNumber: table.mergeGroup?.mergedIntoTableNumber || null,
   billAmount: table.status === 'AVAILABLE' ? 0 : Number(table.activeBillTotal ?? activeSession?.orders?.reduce(
     (sum, order) => sum + Number(order.totalAmount || 0),
     0,
@@ -333,6 +337,30 @@ export const MockStoreProvider = ({ children }) => {
   const [tableSessionOverrides, setTableSessionOverrides] = useState({});
 
   // Tables State (SCR-WAIT-01)
+  const [selectedCustomerTableDbId, setSelectedCustomerTableDbIdState] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.sessionStorage.getItem('operly_customer_selected_table_db_id') || '';
+    } catch {
+      return '';
+    }
+  });
+  const setSelectedCustomerTableDbId = useCallback((dbId) => {
+    const nextVal = dbId ? String(dbId) : '';
+    setSelectedCustomerTableDbIdState(nextVal);
+    if (typeof window !== 'undefined') {
+      try {
+        if (nextVal) {
+          window.sessionStorage.setItem('operly_customer_selected_table_db_id', nextVal);
+        } else {
+          window.sessionStorage.removeItem('operly_customer_selected_table_db_id');
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
   const [tables, setTables] = useState([]);
   const activeTable = useMemo(() => {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
@@ -346,17 +374,19 @@ export const MockStoreProvider = ({ children }) => {
       const number = requestedNumber.match(/\d+/)?.[0];
       const normalized = number ? toUiTableId(number) : requestedNumber;
       matched = tables.find((table) => table.id === normalized);
+    } else if (selectedCustomerTableDbId) {
+      matched = tables.find((table) => table.dbId === selectedCustomerTableDbId) || null;
     } else {
-      matched = tables.find((table) => table.id === 'T05') || tables[0];
+      matched = null;
     }
     if (!matched) return matched;
     const overrideSessionId = tableSessionOverrides[matched.dbId];
     return overrideSessionId && !matched.sessionId
       ? { ...matched, status: 'OCCUPIED', sessionId: overrideSessionId }
       : matched;
-  }, [tables, tableSessionOverrides]);
+  }, [tables, tableSessionOverrides, selectedCustomerTableDbId]);
 
-  const activeCartStorageKey = `${CUSTOMER_CART_STORAGE_PREFIX}${activeTable?.dbId || initialCartScope || 'default'}`;
+  const activeCartStorageKey = `${CUSTOMER_CART_STORAGE_PREFIX}${activeTable?.dbId || selectedCustomerTableDbId || initialCartScope || 'default'}`;
   const loadedCartKeyRef = useRef(`${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`);
 
   useEffect(() => {
@@ -693,6 +723,7 @@ export const MockStoreProvider = ({ children }) => {
     }
     tokenStorage.clear();
     clearAllStoredCustomerCarts();
+    setSelectedCustomerTableDbId('');
     setCartItems([]);
     setTableSessionOverrides({});
     setCurrentUser(null);
@@ -798,10 +829,25 @@ export const MockStoreProvider = ({ children }) => {
     const isBillPaid = settledBill.status === 'PAID' || resolvedRemainingBalance <= 0 || Boolean(paymentResult.sessionClosed);
 
     if (isBillPaid) {
+      const mergedMemberNums = new Set(
+        (targetTable.mergeGroup?.memberTableNumbers || []).map((n) => String(n).toUpperCase()),
+      );
       setTables((prev) =>
         prev.map((t) =>
-          t.id === tableId
-            ? { ...t, status: 'Cleaning', sessionId: null, orderId: null, billAmount: 0, billRequested: false, checkoutQueue: false }
+          t.id === tableId || (mergedMemberNums.size > 0 && mergedMemberNums.has(String(t.id).toUpperCase()))
+            ? {
+                ...t,
+                status: 'Cleaning',
+                sessionId: null,
+                orderId: null,
+                billAmount: 0,
+                billRequested: false,
+                checkoutQueue: false,
+                mergeGroup: null,
+                isPrimaryMergedTable: false,
+                isSecondaryMergedTable: false,
+                mergedIntoTableNumber: null,
+              }
             : t,
         ),
       );
@@ -939,12 +985,16 @@ export const MockStoreProvider = ({ children }) => {
         customerId: currentUser.id,
         guestName: newRes.customerName || currentUser.fullName,
         guestPhone: newRes.phone || currentUser.phone,
+        ...(newRes.email ? { email: newRes.email } : {}),
         partySize: Number(newRes.partySize || 2),
         reservationTime: isoTime,
         tableId: newRes.tableDbId || undefined,
         specialRequest: newRes.specialRequest || undefined,
       });
-      const created = mapApiReservation(createdApi);
+      const created = {
+        ...mapApiReservation(createdApi),
+        email: createdApi.email || newRes.email || null,
+      };
       await refreshCustomerData();
       showToast({
         key: 'store.reservationConfirmed',
@@ -979,7 +1029,7 @@ export const MockStoreProvider = ({ children }) => {
     if (cartItems.length === 0) return;
 
     if (!activeTable?.dbId) {
-      showToast({ key: 'store.orderSubmissionFailed', rawText: 'No valid table QR context was found. Scan a table QR code and try again.' });
+      showToast('customer.selectTableRequiredToast');
       return;
     }
     try {
@@ -1348,6 +1398,8 @@ export const MockStoreProvider = ({ children }) => {
         tables,
         setTables,
         activeTable,
+        selectedCustomerTableDbId,
+        setSelectedCustomerTableDbId,
         customerOrders,
         refreshCustomerData,
         createCustomerServiceCall,

@@ -19,7 +19,10 @@ export const CustomerNavHeader = ({ activeTab, onSelectTab, cartItemCount, onOpe
     <header style={{ backgroundColor: '#263d1c', color: '#f8f4e8' }}>
       <div style={{ padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,.15)' }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 800, fontSize: 14 }}>{activeTable?.name || 'No table selected'}{activeTable?.floor ? ` · Floor ${activeTable.floor}` : ''}</div>
+          <div style={{ fontWeight: 800, fontSize: 14 }}>
+            {activeTable?.name || t('customer.noTableSelectedHeader')}
+            {activeTable?.floor ? ` · ${t('customer.floorShort', { floor: activeTable.floor })}` : ''}
+          </div>
           <div style={{ fontSize: 10, opacity: .85, marginTop: 2 }}>
             {isCustomer
               ? `${currentUser.fullName} · ${translateEnum('tier', activeMember?.tier || currentUser.loyaltyTier)} (${currentUser.loyaltyDiscountPercent || 0}% OFF)`

@@ -21,7 +21,7 @@ export const CashierBillQueue = ({
   // Tables requiring settlement: status === 'Occupied', checkoutQueue, or billRequested
   const settlementTables = useMemo(() => {
     return tables.filter(
-      (t) => t.status === 'Occupied' || t.checkoutQueue || t.billRequested
+      (t) => !t.isSecondaryMergedTable && (t.status === 'Occupied' || t.checkoutQueue || t.billRequested)
     );
   }, [tables]);
 
