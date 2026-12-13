@@ -85,12 +85,10 @@ export const RoleSwitcherBar = () => {
     : String(currentUser?.frontendRole || userRole).toLowerCase();
   const visibleRoleItems = !currentUser
     ? []
-    : accountRoleKey === 'admin'
-      ? ROLE_ITEMS
-      : ROLE_ITEMS.filter(({ key }) => key === accountRoleKey);
+    : ROLE_ITEMS.filter(({ key }) => key === accountRoleKey);
 
   const handleRoleChange = (role) => {
-    if (accountRoleKey !== 'admin' && role !== accountRoleKey) return;
+    if (role !== accountRoleKey) return;
     setActiveRole(role);
 
     if (currentRoute !== 'prototype') {

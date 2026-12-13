@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
-import { billingApi, ordersApi } from '../api/client';
+import { billingApi, ordersApi, approvalsApi } from '../api/client';
 
 const PAID_SPLIT_ITEMS_STORAGE_KEY = 'operly_cashier_paid_split_items_v1';
 
@@ -125,6 +125,7 @@ export const CashierPOSScreen = () => {
   const [isPreparingBill, setIsPreparingBill] = useState(false);
   const [sessionOrders, setSessionOrders] = useState([]);
   const [sessionBillsBySessionId, setSessionBillsBySessionId] = useState({});
+  const [approvals, setApprovals] = useState([]);
 
   useEffect(() => {
     const refresh = () => refreshWaiterFloorData().catch((error) => {
@@ -205,11 +206,22 @@ export const CashierPOSScreen = () => {
     setPendingBill(knownBill || null);
   }, [selectedTable?.sessionId, sessionBillsBySessionId]);
 
+  const refreshApprovals = useCallback(async () => {
+    try {
+      const res = await approvalsApi.list();
+      const list = Array.isArray(res) ? res : res?.data || res?.items || [];
+      setApprovals(list);
+    } catch {
+      // ignore approval polling error if offline
+    }
+  }, []);
+
   useEffect(() => {
     const sessionIds = new Set(activeSessionIds);
     setSessionOrders([]);
     if (sessionIds.size === 0) {
       setSessionBillsBySessionId({});
+      refreshApprovals();
       return undefined;
     }
     let cancelled = false;
@@ -220,6 +232,7 @@ export const CashierPOSScreen = () => {
             [...sessionIds].map((sessionId) => ordersApi.getOrders({ sessionId, limit: 100 })),
           ),
           refreshSessionBills().catch(() => null),
+          refreshApprovals().catch(() => null),
         ]);
         const orders = orderResponses.flatMap((response) =>
           Array.isArray(response) ? response : response?.data || [],
@@ -235,7 +248,7 @@ export const CashierPOSScreen = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [activeSessionKey, refreshSessionBills, showToast]);
+  }, [activeSessionKey, refreshSessionBills, refreshApprovals, showToast]);
 
   // Load billable line items from the active dining session's orders API.
   // The kitchen queue omits served items, so it is not a billing source.
@@ -282,24 +295,112 @@ export const CashierPOSScreen = () => {
     (item) => item.status === 'Cooking' || item.status === 'Pending'
   );
 
-  // Discount calculations (PRD Rule 7: 40% cap)
+  // Match Manager Approvals (Discount Override & Void Dish) strictly scoped to the selected active session
+  const selectedTableApprovals = useMemo(() => {
+    if (!selectedTable?.sessionId || !Array.isArray(approvals) || approvals.length === 0) return [];
+    const activeSessionId = String(selectedTable.sessionId).toLowerCase();
+    const targetCode = String(selectedTable.id || '').toUpperCase();
+    const targetDigits = targetCode.match(/\d+/)?.[0]?.padStart(2, '0');
+
+    const matchingSessionOrders = sessionOrders.filter((o) => o.sessionId === selectedTable.sessionId);
+    const earliestOrderMs = matchingSessionOrders.reduce((min, o) => {
+      const tMs = o.session?.startTime
+        ? new Date(o.session.startTime).getTime()
+        : o.createdAt
+          ? new Date(o.createdAt).getTime()
+          : Infinity;
+      return Number.isFinite(tMs) && tMs < min ? tMs : min;
+    }, Infinity);
+    const sessionStartMs = selectedTable.sessionStartTime
+      ? new Date(selectedTable.sessionStartTime).getTime()
+      : Number.isFinite(earliestOrderMs)
+        ? earliestOrderMs
+        : null;
+
+    return approvals
+      .filter((req) => {
+        if (req.sessionId) {
+          return String(req.sessionId).toLowerCase() === activeSessionId;
+        }
+
+        const ts = req.timestamp ? new Date(req.timestamp).getTime() : 0;
+        if (sessionStartMs !== null && Number.isFinite(ts) && ts < sessionStartMs) {
+          return false;
+        }
+
+        const reqCode = String(req.tableCode || '').toUpperCase();
+        if (reqCode && targetCode && reqCode === targetCode) return true;
+
+        const src = `${req.table || ''} ${req.title || ''}`.toUpperCase();
+        if (targetCode && src.includes(targetCode)) return true;
+        if (targetDigits) {
+          const parenMatch = src.match(/\(([^)]+)\)\s*$/);
+          const token = parenMatch ? parenMatch[1] : String(req.table || '');
+          const num = token.match(/\d+/)?.[0]?.padStart(2, '0');
+          return Boolean(num && num === targetDigits);
+        }
+        return false;
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.processedAt || b.timestamp || 0).getTime() -
+          new Date(a.processedAt || a.timestamp || 0).getTime(),
+      );
+  }, [approvals, selectedTable, sessionOrders]);
+
+  const discountApprovals = useMemo(
+    () => selectedTableApprovals.filter((r) => /discount|giảm giá/i.test(`${r.type || ''} ${r.title || ''}`)),
+    [selectedTableApprovals],
+  );
+  const voidApprovals = useMemo(
+    () => selectedTableApprovals.filter((r) => /void|hủy món/i.test(`${r.type || ''} ${r.title || ''}`)),
+    [selectedTableApprovals],
+  );
+
+  const latestDiscountApproval = discountApprovals[0] || null;
+  const approvedDiscountApproval =
+    discountApprovals.find((r) => String(r.status || '').toUpperCase() === 'APPROVED') || null;
+  const rejectedDiscountApproval =
+    latestDiscountApproval && String(latestDiscountApproval.status || '').toUpperCase() === 'REJECTED'
+      ? latestDiscountApproval
+      : null;
+
+  const latestVoidApproval = voidApprovals[0] || null;
+  const approvedVoidApproval =
+    latestVoidApproval && String(latestVoidApproval.status || '').toUpperCase() === 'APPROVED'
+      ? latestVoidApproval
+      : null;
+  const rejectedVoidApproval =
+    latestVoidApproval && String(latestVoidApproval.status || '').toUpperCase() === 'REJECTED'
+      ? latestVoidApproval
+      : null;
+
+  // Discount calculations (PRD Rule 7: 40% cap unless Manager Override approved)
   const memberDiscountPct = memberProfile ? memberProfile.tierDiscountPct : 0;
   const couponDiscountPct = appliedCoupon ? appliedCoupon.discountPct : 0;
   const rawTotalDiscountPct = memberDiscountPct + couponDiscountPct;
-  const effectiveDiscountPct = Math.min(rawTotalDiscountPct, 40);
-  const totalDiscountAmount = Math.round((subtotal * effectiveDiscountPct) / 100);
+  const overridePct = approvedDiscountApproval?.extractedDiscountPct ?? null;
+  const overrideFixedAmt = approvedDiscountApproval?.extractedDiscountAmount ?? null;
+  const hasManagerDiscountOverride = Boolean(approvedDiscountApproval);
+  const overrideDiscountAmount = hasManagerDiscountOverride
+    ? overridePct !== null
+      ? Math.round((subtotal * Math.min(100, Number(overridePct))) / 100)
+      : Math.min(subtotal, Math.round(Number(overrideFixedAmt || 0)))
+    : 0;
+  const effectiveDiscountPct = hasManagerDiscountOverride
+    ? overridePct !== null
+      ? Number(overridePct)
+      : subtotal > 0
+        ? Math.round((overrideDiscountAmount / subtotal) * 100)
+        : 0
+    : Math.min(rawTotalDiscountPct, 40);
+  const totalDiscountAmount = hasManagerDiscountOverride
+    ? overrideDiscountAmount
+    : Math.round((subtotal * effectiveDiscountPct) / 100);
   const totalPayable = Math.max(0, subtotal - totalDiscountAmount);
   const roundedPayable = Math.round(totalPayable / 1000) * 1000;
 
   const resolveOrCreateActiveBill = async (sessionId) => {
-    if (
-      pendingBill?.id &&
-      pendingBill.sessionId === sessionId &&
-      ['UNPAID', 'PARTIALLY_PAID'].includes(pendingBill.status)
-    ) {
-      return pendingBill;
-    }
-
     const existingRes = await billingApi.getBills({ sessionId });
     const existingList = Array.isArray(existingRes) ? existingRes : existingRes?.data || [];
     const activeBill = existingList.find((bill) => ['UNPAID', 'PARTIALLY_PAID'].includes(bill.status));
@@ -311,7 +412,7 @@ export const CashierPOSScreen = () => {
     }
 
     const eligibleCouponCode =
-      appliedCoupon?.code && subtotal >= Number(appliedCoupon.minOrder || 0)
+      !hasManagerDiscountOverride && appliedCoupon?.code && subtotal >= Number(appliedCoupon.minOrder || 0)
         ? appliedCoupon.code
         : undefined;
     const createdBill = summarizeBill(await billingApi.createBill({
@@ -337,9 +438,9 @@ export const CashierPOSScreen = () => {
     }
     setIsPreparingBill(true);
     try {
-      const bill = await resolveOrCreateActiveBill(sessionId);
+      await resolveOrCreateActiveBill(sessionId);
       setPendingSplitItemAllocation(null);
-      setPaymentTargetAmount(Number(bill.remainingBalance ?? bill.finalAmount));
+      setPaymentTargetAmount(computedPayableAmount);
       setIsPaymentModalOpen(true);
     } catch (error) {
       showToast(error?.message || t('cashier.couldNotCreateBillToast'));
@@ -368,9 +469,9 @@ export const CashierPOSScreen = () => {
   };
 
   const startSplitPayment = () => {
-    const billSubtotal = Number(pendingBill?.subtotalAmount || subtotal || 0);
-    const billDiscount = Number(pendingBill?.discountAmount || 0);
-    const balance = Number(pendingBill?.remainingBalance ?? pendingBill?.finalAmount ?? 0);
+    const billSubtotal = Number(subtotal || pendingBill?.subtotalAmount || 0);
+    const billDiscount = Number(totalDiscountAmount || 0);
+    const balance = Number(computedPayableAmount || 0);
     let amount = 0;
     if (splitMode === 'guests') {
       setPendingSplitItemAllocation(null);
@@ -403,7 +504,9 @@ export const CashierPOSScreen = () => {
   // Handler: Confirm Payment Settlement
   const handleConfirmPayment = async ({ method, amountPaid, cashReceived, changeDue, paymentRef }) => {
 
-    const discountDetail = memberProfile && appliedCoupon
+    const discountDetail = hasManagerDiscountOverride
+      ? `Manager Override (${effectiveDiscountPct}%)`
+      : memberProfile && appliedCoupon
       ? `${memberProfile.tier} (${memberDiscountPct}%) + ${appliedCoupon.code} (${couponDiscountPct}%) [Capped 40%]`
       : memberProfile
       ? `${memberProfile.tier} Member (${memberDiscountPct}%)`
@@ -429,7 +532,12 @@ export const CashierPOSScreen = () => {
       });
 
       setIsPaymentModalOpen(false);
-      if (newInvoice.remainingBalance > 0 && pendingBill) {
+      const isFullyPaid =
+        newInvoice.remainingBalance <= 0 ||
+        newInvoice.billStatus === 'PAID' ||
+        Boolean(newInvoice.sessionClosed);
+
+      if (!isFullyPaid && pendingBill) {
         if (pendingSplitItemAllocation?.billId === pendingBill.id) {
           const allocated = pendingSplitItemAllocation.quantities || {};
           setPaidItemQuantitiesByBillId((prev) => {
@@ -458,6 +566,7 @@ export const CashierPOSScreen = () => {
         }
       } else {
         const settledBillId = pendingBill?.id || pendingSplitItemAllocation?.billId;
+        const settledSessionId = pendingBill?.sessionId || selectedTable?.sessionId;
         if (settledBillId) {
           setPaidItemQuantitiesByBillId((prev) => {
             if (!prev[settledBillId]) return prev;
@@ -466,10 +575,22 @@ export const CashierPOSScreen = () => {
             return next;
           });
         }
+        if (settledSessionId) {
+          setSessionBillsBySessionId((prev) => {
+            if (!prev[settledSessionId]) return prev;
+            const next = { ...prev };
+            delete next[settledSessionId];
+            return next;
+          });
+          setSessionOrders((prev) => prev.filter((order) => order.sessionId !== settledSessionId));
+        }
         setPendingBill(null);
       }
       setPendingSplitItemAllocation(null);
-      refreshSessionBills().catch(() => null);
+      await Promise.allSettled([
+        refreshSessionBills(),
+        refreshWaiterFloorData(),
+      ]);
       setPaymentTargetAmount(null);
       setActiveReceiptData({
         ...newInvoice,
@@ -489,6 +610,7 @@ export const CashierPOSScreen = () => {
     setApprovalModalData({
       type: 'Void Dish',
       table: itemData.table || selectedTable.name,
+      sessionId: selectedTable?.sessionId,
       orderId: itemData.orderId || selectedTable.orderId,
       item: itemData.item
     });
@@ -500,6 +622,7 @@ export const CashierPOSScreen = () => {
     setApprovalModalData({
       type: 'Discount Override',
       table: overrideData.table || selectedTable.name,
+      sessionId: selectedTable?.sessionId,
       orderId: overrideData.orderId || selectedTable.orderId,
       subtotal: overrideData.subtotal || subtotal
     });
@@ -510,6 +633,7 @@ export const CashierPOSScreen = () => {
   const handleApprovalSubmit = async (payload) => {
     try {
       await requestCashierApproval(payload);
+      await refreshApprovals();
       setIsApprovalModalOpen(false);
     } catch (error) {
       showToast(error?.message || 'Could not send approval request.');
@@ -614,24 +738,23 @@ export const CashierPOSScreen = () => {
     return {
       status: summary.status,
       paidAmount: Number(summary.paidAmount || 0),
+      discountAmount: Number(summary.discountAmount || 0),
       remainingBalance: Number(summary.remainingBalance ?? summary.finalAmount ?? 0),
       finalAmount: Number(summary.finalAmount ?? 0),
     };
   };
 
   const selectedPaymentSummary = getTablePaymentSummary(activeTableId);
-  const hasPartialPaymentOnSelected =
-    Boolean(selectedPaymentSummary) &&
-    (selectedPaymentSummary.status === 'PARTIALLY_PAID' || selectedPaymentSummary.paidAmount > 0);
-  const splitModalRemainingBalance = Number(
-    pendingBill?.remainingBalance ??
-      selectedPaymentSummary?.remainingBalance ??
-      pendingBill?.finalAmount ??
-      roundedPayable,
-  );
-  const splitModalPaidAmount = Number(
-    pendingBill?.paidAmount ?? selectedPaymentSummary?.paidAmount ?? 0,
-  );
+  const alreadyPaidAmountOnSelected = Math.max(0, Number(selectedPaymentSummary?.paidAmount || 0));
+  const totalAfterDiscountOnSelected = Math.max(0, subtotal - totalDiscountAmount);
+  const rawPayableOnSelected = Math.max(0, totalAfterDiscountOnSelected - alreadyPaidAmountOnSelected);
+  const computedPayableAmount =
+    alreadyPaidAmountOnSelected > 0 || hasManagerDiscountOverride
+      ? Math.round(rawPayableOnSelected)
+      : Math.round(rawPayableOnSelected / 1000) * 1000;
+
+  const splitModalRemainingBalance = computedPayableAmount;
+  const splitModalPaidAmount = alreadyPaidAmountOnSelected;
 
   return (
     <div className="pos-screen-layout device-desktop">
@@ -661,14 +784,20 @@ export const CashierPOSScreen = () => {
           invoiceItems={invoiceItems}
           onRequestVoidDish={handleRequestVoidDish}
           onRequestDiscountOverride={handleRequestDiscountOverride}
+          approvedDiscountApproval={approvedDiscountApproval}
+          rejectedDiscountApproval={rejectedDiscountApproval}
+          approvedVoidApproval={approvedVoidApproval}
+          rejectedVoidApproval={rejectedVoidApproval}
         />
 
         {/* Column 3 (Right): Settlement, Member, Vouchers & Payment CTA */}
         <CashierSettlementPanel
           subtotal={subtotal}
           hasUnservedCooking={hasUnservedCooking}
-          paidAmount={hasPartialPaymentOnSelected ? selectedPaymentSummary.paidAmount : 0}
-          remainingBalance={hasPartialPaymentOnSelected ? selectedPaymentSummary.remainingBalance : null}
+          paidAmount={alreadyPaidAmountOnSelected}
+          remainingBalance={null}
+          approvedDiscountApproval={approvedDiscountApproval}
+          rejectedDiscountApproval={rejectedDiscountApproval}
           memberProfile={memberProfile}
           setMemberProfile={setMemberProfile}
           appliedCoupon={appliedCoupon}
@@ -773,7 +902,7 @@ export const CashierPOSScreen = () => {
           setPaymentTargetAmount(null);
           setPendingSplitItemAllocation(null);
         }}
-        totalPayable={paymentTargetAmount ?? (pendingBill ? Number(pendingBill.remainingBalance ?? pendingBill.finalAmount) : roundedPayable)}
+        totalPayable={paymentTargetAmount ?? computedPayableAmount}
         tableName={selectedTable.name}
         orderId={selectedTable.orderId || 'ORD-1045'}
         onConfirmPayment={handleConfirmPayment}

@@ -271,7 +271,10 @@ export const ManagerAIIntelligenceViews = ({ activeTab, onNavigateTab }) => {
 
   // 01. Revenue Analytics
   if (activeTab === 'fi-revenue-analytics') {
-    const top3 = (revBreakdown?.dishSales?.topSellers || []).slice(0, 3);
+    const sortedByRevenueDesc = [...(revBreakdown?.dishSales?.topSellers?.length ? revBreakdown.dishSales.topSellers : allRevDishes)].sort(
+      (a, b) => Number(b.grossRevenue || 0) - Number(a.grossRevenue || 0) || Number(b.quantitySold || 0) - Number(a.quantitySold || 0),
+    );
+    const top3 = sortedByRevenueDesc.slice(0, 3);
     const bottom3 = (revBreakdown?.dishSales?.bottomSellers || []).slice(0, 3);
     const totalRevenueVal = Number(
       revOverview?.collected?.netCollectedRevenue ||

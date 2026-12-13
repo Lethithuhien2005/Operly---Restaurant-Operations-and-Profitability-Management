@@ -128,7 +128,7 @@ export class AdminController {
   }
 
   @Get('approvals')
-  @Roles(RoleName.MANAGER, RoleName.ADMIN)
+  @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
   listApprovalRequests() {
     return this.adminService.listApprovalRequests();
   }
@@ -137,7 +137,18 @@ export class AdminController {
   @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
   createApprovalRequest(
     @CurrentUser() actor: AuthenticatedUser,
-    @Body() body: { type: string; category?: string; urgency?: string; title: string; table?: string; amount?: number; reason: string; details?: string },
+    @Body() body: {
+      type: string;
+      category?: string;
+      urgency?: string;
+      title: string;
+      table?: string;
+      sessionId?: string;
+      amount?: number;
+      discountPercent?: number;
+      reason: string;
+      details?: string;
+    },
   ) {
     return this.adminService.createApprovalRequest(actor.id, body);
   }

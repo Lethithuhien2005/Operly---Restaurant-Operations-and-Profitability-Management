@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 import { PaymentMethod } from '../../../generated/prisma/enums.js';
 
 export class ProcessPaymentDto {
@@ -15,10 +15,10 @@ export class ProcessPaymentDto {
   @ApiProperty({
     description: 'Amount paid by customer',
     example: 250000,
-    minimum: 1,
+    minimum: 0,
   })
   @IsNumber()
-  @IsPositive()
+  @Min(0)
   @IsNotEmpty()
   amountPaid!: number;
 

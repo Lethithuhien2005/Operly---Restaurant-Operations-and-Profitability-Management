@@ -103,7 +103,7 @@ export class ReservationsService {
           select: { id: true, tableNumber: true, floor: true, capacity: true },
         },
       },
-      orderBy: { reservationTime: 'asc' },
+      orderBy: [{ createdAt: 'desc' }, { reservationTime: 'desc' }],
     });
   }
 

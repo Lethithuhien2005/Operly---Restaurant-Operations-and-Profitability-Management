@@ -152,7 +152,11 @@ export const CashierBillQueue = ({
             const hasPartialPayments =
               Boolean(paymentSummary) &&
               (paymentSummary.status === 'PARTIALLY_PAID' || Number(paymentSummary.paidAmount || 0) > 0);
-            const displayAmount = hasPartialPayments ? paymentSummary.remainingBalance : subtotal;
+            const displayAmount = hasPartialPayments
+              ? paymentSummary.remainingBalance
+              : paymentSummary && paymentSummary.finalAmount > 0 && paymentSummary.discountAmount > 0
+                ? paymentSummary.finalAmount
+                : subtotal;
 
             return (
               <div

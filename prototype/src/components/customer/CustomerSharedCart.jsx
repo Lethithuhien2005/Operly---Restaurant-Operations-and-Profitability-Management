@@ -96,18 +96,6 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                     <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
                       {translateDishName(item.name)}
                     </span>
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: 700,
-                        backgroundColor: item.addedBy.includes('Guest-A') ? '#e0f2fe' : '#fef3c7',
-                        color: item.addedBy.includes('Guest-A') ? '#0284c7' : '#b45309',
-                        padding: '1px 5px',
-                        borderRadius: '4px'
-                      }}
-                    >
-                      {item.addedBy.includes('Guest-A') ? t('customer.guestAYourself') : t('customer.guestB')}
-                    </span>
                   </div>
 
                   <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>

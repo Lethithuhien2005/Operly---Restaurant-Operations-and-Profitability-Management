@@ -18,6 +18,50 @@ const normalizeList = (response) => Array.isArray(response)
   ? response
   : response?.items || response?.data?.items || response?.data || [];
 
+const CUSTOMER_CART_STORAGE_PREFIX = 'operly_customer_cart_v1_';
+
+const getUrlCartTableScope = () => {
+  if (typeof window === 'undefined') return 'default';
+  const params = new URLSearchParams(window.location.search);
+  return (
+    params.get('tableId') ||
+    params.get('qrToken') ||
+    params.get('qr') ||
+    params.get('token') ||
+    params.get('table') ||
+    params.get('tableNumber') ||
+    'default'
+  );
+};
+
+const readStoredCustomerCart = (key) => {
+  if (typeof window === 'undefined' || !key) return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const clearAllStoredCustomerCarts = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToDelete = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(CUSTOMER_CART_STORAGE_PREFIX)) {
+        keysToDelete.push(k);
+      }
+    }
+    keysToDelete.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+};
+
 const deduplicateServiceCalls = (calls) => {
   const seenIds = new Set();
   const seenMinuteKeys = new Set();
@@ -54,6 +98,7 @@ const mapApiTable = (table) => {
       : table.status === 'RESERVED' ? 'Reserved' : 'Cleaning',
   guests: activeSession?.customerCount || 0,
   sessionId: activeSession?.id,
+  sessionStartTime: activeSession?.startTime || null,
   orderId: activeSession?.orders?.[0]?.orderCode,
   billAmount: table.status === 'AVAILABLE' ? 0 : Number(table.activeBillTotal ?? activeSession?.orders?.reduce(
     (sum, order) => sum + Number(order.totalAmount || 0),
@@ -282,8 +327,10 @@ export const MockStoreProvider = ({ children }) => {
   const [staffAccounts, setStaffAccounts] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
 
-  // Shared Customer Cart (SCR-CUST-03)
-  const [cartItems, setCartItems] = useState([]);
+  // Shared Customer Cart (SCR-CUST-03) persisted per table in localStorage
+  const initialCartScope = getUrlCartTableScope();
+  const [cartItems, setCartItems] = useState(() => readStoredCustomerCart(`${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`));
+  const [tableSessionOverrides, setTableSessionOverrides] = useState({});
 
   // Tables State (SCR-WAIT-01)
   const [tables, setTables] = useState([]);
@@ -292,18 +339,60 @@ export const MockStoreProvider = ({ children }) => {
     const requestedId = params.get('tableId');
     const requestedToken = params.get('qrToken') || params.get('qr') || params.get('token');
     const requestedNumber = params.get('table') || params.get('tableNumber');
-    if (requestedId) return tables.find((table) => table.dbId === requestedId);
-    if (requestedToken) {
-      const tokenMatch = tables.find((table) => table.qrCodeToken === requestedToken);
-      return tokenMatch;
-    }
-    if (requestedNumber) {
+    let matched = null;
+    if (requestedId) matched = tables.find((table) => table.dbId === requestedId);
+    else if (requestedToken) matched = tables.find((table) => table.qrCodeToken === requestedToken);
+    else if (requestedNumber) {
       const number = requestedNumber.match(/\d+/)?.[0];
       const normalized = number ? toUiTableId(number) : requestedNumber;
-      return tables.find((table) => table.id === normalized);
+      matched = tables.find((table) => table.id === normalized);
+    } else {
+      matched = tables.find((table) => table.id === 'T05') || tables[0];
     }
-    return tables.find((table) => table.id === 'T05') || tables[0];
-  }, [tables]);
+    if (!matched) return matched;
+    const overrideSessionId = tableSessionOverrides[matched.dbId];
+    return overrideSessionId && !matched.sessionId
+      ? { ...matched, status: 'OCCUPIED', sessionId: overrideSessionId }
+      : matched;
+  }, [tables, tableSessionOverrides]);
+
+  const activeCartStorageKey = `${CUSTOMER_CART_STORAGE_PREFIX}${activeTable?.dbId || initialCartScope || 'default'}`;
+  const loadedCartKeyRef = useRef(`${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (loadedCartKeyRef.current !== activeCartStorageKey) {
+      const prevKey = loadedCartKeyRef.current;
+      const savedForNewTable = readStoredCustomerCart(activeCartStorageKey);
+      const isInitialFallbackKey = prevKey === `${CUSTOMER_CART_STORAGE_PREFIX}default` || prevKey === `${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`;
+      if (savedForNewTable.length > 0) {
+        setCartItems(savedForNewTable);
+      } else if (isInitialFallbackKey && cartItems.length > 0) {
+        try {
+          window.localStorage.setItem(activeCartStorageKey, JSON.stringify(cartItems));
+          if (prevKey !== activeCartStorageKey) window.localStorage.removeItem(prevKey);
+        } catch {
+          // ignore storage errors
+        }
+      } else {
+        setCartItems([]);
+      }
+      loadedCartKeyRef.current = activeCartStorageKey;
+    }
+  }, [activeCartStorageKey, initialCartScope]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (cartItems.length > 0) {
+        window.localStorage.setItem(activeCartStorageKey, JSON.stringify(cartItems));
+      } else {
+        window.localStorage.removeItem(activeCartStorageKey);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cartItems, activeCartStorageKey]);
 
   // KDS Tickets (SCR-KDS-01)
   const [kdsTickets, setKdsTickets] = useState([]);
@@ -603,6 +692,9 @@ export const MockStoreProvider = ({ children }) => {
       // ignore network error on logout
     }
     tokenStorage.clear();
+    clearAllStoredCustomerCarts();
+    setCartItems([]);
+    setTableSessionOverrides({});
     setCurrentUser(null);
     setActiveRoleState('customer');
     setCustomerScreen('menu');
@@ -613,16 +705,20 @@ export const MockStoreProvider = ({ children }) => {
   // Service Call Actions (Customer -> Waiter)
   const refreshCustomerData = useCallback(async () => {
     if (!currentUser || currentUser.role !== 'CUSTOMER') return;
-    const [reservationResult, orderResult, serviceCallResult, profileResult] = await Promise.all([
+    const [reservationResult, orderResult, serviceCallResult, profileResult, tableResult] = await Promise.all([
       reservationsApi.getReservations({ customerId: currentUser.id }),
       ordersApi.getOrders({ customerId: currentUser.id }),
       serviceCallsApi.getServiceCalls(),
       authApi.getMe(),
+      tablesApi.getTables().catch(() => null),
     ]);
     setReservations(normalizeList(reservationResult).map(mapApiReservation));
     setCustomerOrders(normalizeList(orderResult).map(mapApiOrder));
     setServiceCalls(deduplicateServiceCalls(normalizeList(serviceCallResult).map(mapApiServiceCall)));
     setCurrentUser(profileResult);
+    if (tableResult) {
+      setTables(normalizeList(tableResult).map(mapApiTable));
+    }
   }, [currentUser]);
 
   const createCustomerServiceCall = async (type, note) => {
@@ -687,17 +783,35 @@ export const MockStoreProvider = ({ children }) => {
     const mappedMethod = paymentMethod === 'Cash' ? 'CASH'
       : paymentMethod === 'MoMo' ? 'MOMO'
       : paymentMethod === 'VNPay' ? 'VNPAY' : 'BANK_TRANSFER';
+    const amountToPay =
+      paymentMethod === 'Cash'
+        ? Number(cashReceived !== undefined && cashReceived !== null ? cashReceived : finalTotal ?? invoiceBill.finalAmount)
+        : Number(finalTotal !== undefined && finalTotal !== null ? finalTotal : invoiceBill.finalAmount);
+
     const paymentResult = await billingApi.processPayment(invoiceBill.id, {
       paymentMethod: mappedMethod,
-      amountPaid: paymentMethod === 'Cash'
-        ? Number(cashReceived || finalTotal)
-        : Number(finalTotal || invoiceBill.finalAmount),
+      amountPaid: Math.max(0, amountToPay),
       transactionCode: paymentRef || undefined,
     });
     const settledBill = { ...invoiceBill, ...(paymentResult.bill || {}) };
+    const resolvedRemainingBalance = Math.max(0, Number(paymentResult.remainingBalance || 0));
+    const isBillPaid = settledBill.status === 'PAID' || resolvedRemainingBalance <= 0 || Boolean(paymentResult.sessionClosed);
+
+    if (isBillPaid) {
+      setTables((prev) =>
+        prev.map((t) =>
+          t.id === tableId
+            ? { ...t, status: 'Cleaning', sessionId: null, orderId: null, billAmount: 0, billRequested: false, checkoutQueue: false }
+            : t,
+        ),
+      );
+    }
+
     const newInvoice = {
       billId: settledBill.id,
       invoiceId: settledBill.billCode,
+      billStatus: settledBill.status || (isBillPaid ? 'PAID' : 'PARTIALLY_PAID'),
+      sessionClosed: Boolean(paymentResult.sessionClosed || isBillPaid),
       orderId,
       tableName: tableName || targetTable.tableNumber,
       area: targetTable.area || 'Main Hall',
@@ -710,7 +824,7 @@ export const MockStoreProvider = ({ children }) => {
       paymentMethod,
       itemsCount,
       paymentRef: paymentRef || paymentResult.payment?.transactionCode || '',
-      remainingBalance: Number(paymentResult.remainingBalance || 0),
+      remainingBalance: resolvedRemainingBalance,
     };
 
     const [tableResult, shiftResult] = await Promise.allSettled([
@@ -805,6 +919,14 @@ export const MockStoreProvider = ({ children }) => {
 
   const clearCart = () => {
     setCartItems([]);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(activeCartStorageKey);
+        window.localStorage.removeItem(`${CUSTOMER_CART_STORAGE_PREFIX}default`);
+      } catch {
+        // ignore storage errors
+      }
+    }
   };
 
   // Table Reservation Actions (SCR-CUST-01 & SCR-CUST-02)
@@ -869,13 +991,35 @@ export const MockStoreProvider = ({ children }) => {
           notes: [item.modifier, item.specialNotes].filter((value) => value && value !== 'Default').join(' | ') || undefined,
         })),
       });
-      const [orders, profile] = await Promise.all([
+      const newSessionId = createdOrder?.sessionId || createdOrder?.session?.id || null;
+      if (newSessionId) {
+        setTableSessionOverrides((prev) => ({ ...prev, [activeTable.dbId]: newSessionId }));
+        setTables((prev) =>
+          prev.map((table) =>
+            table.dbId === activeTable.dbId
+              ? { ...table, status: 'OCCUPIED', sessionId: newSessionId }
+              : table,
+          ),
+        );
+      }
+      const [orders, profile, tableListResult] = await Promise.all([
         ordersApi.getOrders({ customerId: currentUser.id }),
         authApi.getMe(),
+        tablesApi.getTables().catch(() => null),
       ]);
       setCustomerOrders(normalizeList(orders).map(mapApiOrder));
       setCurrentUser(profile);
-      setCartItems([]);
+      if (tableListResult) {
+        const mappedTables = normalizeList(tableListResult).map((tbl) => {
+          const mapped = mapApiTable(tbl);
+          if (mapped.dbId === activeTable.dbId && !mapped.sessionId && newSessionId) {
+            return { ...mapped, status: 'OCCUPIED', sessionId: newSessionId };
+          }
+          return mapped;
+        });
+        setTables(mappedTables);
+      }
+      clearCart();
       showToast({ key: 'store.orderSentToKitchen', params: { orderId: createdOrder.orderCode } });
       setCustomerScreen('progress');
     } catch (err) {

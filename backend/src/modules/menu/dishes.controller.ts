@@ -64,6 +64,14 @@ export class DishesController {
     return this.dishesService.recommendationsForCustomer(user?.id);
   }
 
+  @Get('best-sellers')
+  @Public()
+  @ApiOperation({ summary: 'Return top best-selling available dishes ranked by actual order item sales' })
+  bestSellers(@Query('limit') limit?: string) {
+    const parsedLimit = limit ? Math.min(20, Math.max(1, Number(limit) || 6)) : 6;
+    return this.dishesService.getBestSellers(parsedLimit);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get dish details by UUID with BOM and category' })
   @ApiParam({ name: 'id', description: 'Dish UUID', format: 'uuid' })

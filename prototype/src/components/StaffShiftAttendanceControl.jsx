@@ -15,9 +15,10 @@ export const StaffShiftAttendanceControl = () => {
   const { t, formatDateTime, translateEnum } = useLanguage();
   const [assignment, setAssignment] = useState(null);
   const [attendance, setAttendance] = useState(null);
+  const [status, setStatus] = useState('NOT_CLOCKED_IN');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const fetchStatus = useCallback(async () => {
     if (!currentUser?.id) return;
     const date = localDateString();
     const [statusResult, scheduleResult, attendanceResult] = await Promise.all([
@@ -30,28 +31,33 @@ export const StaffShiftAttendanceControl = () => {
       const active = statusResult.activeAttendance || null;
       setAssignment(statusResult.currentAssignment || active?.shiftAssignment || null);
       setAttendance(active);
+      setStatus(active ? 'CLOCKED_IN' : 'NOT_CLOCKED_IN');
       return;
     }
 
     const shifts = unwrap(scheduleResult);
     const todayAssignment = shifts.find((item) => localDateStringFor(item.assignedDate) === date) || null;
     const records = unwrap(attendanceResult);
-    const currentPunch = records.find((item) => !item.checkOutTime) || null;
+    const currentPunch = statusResult ? null : (records.find((item) => !item.checkOutTime) || null);
     const resolvedAssignment = statusResult?.currentAssignment || currentPunch?.shiftAssignment || todayAssignment || null;
+    const openAttendance = currentPunch || (!statusResult ? resolvedAssignment?.attendances?.find((item) => !item.checkOutTime) : null) || null;
     setAssignment(resolvedAssignment);
-    setAttendance(currentPunch || resolvedAssignment?.attendances?.find((item) => !item.checkOutTime) || null);
+    setAttendance(openAttendance);
+    setStatus(openAttendance ? 'CLOCKED_IN' : 'NOT_CLOCKED_IN');
   }, [currentUser?.id]);
 
   useEffect(() => {
-    load().catch((error) => showToast(error?.message || t('attendance.loadFailed')));
-  }, [load, showToast, t]);
+    fetchStatus().catch((error) => showToast(error?.message || t('attendance.loadFailed')));
+  }, [fetchStatus, showToast, t]);
 
   const handleClick = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      if (attendance) {
+      if (status === 'CLOCKED_IN' && attendance) {
         await attendanceApi.clockOut(attendance.id, { posTerminalOverride: true, locationSource: 'POS_TERMINAL' });
+        setStatus('NOT_CLOCKED_IN');
+        setAttendance(null);
         showToast(t('attendance.checkedOut'));
       } else {
         const position = navigator.geolocation
@@ -69,10 +75,10 @@ export const StaffShiftAttendanceControl = () => {
         });
         showToast(t('attendance.checkedIn'));
       }
-      await load();
+      await fetchStatus();
     } catch (error) {
       if (error?.status === 409 || /already been clocked in/i.test(error?.message || '')) {
-        await load().catch(() => null);
+        await fetchStatus().catch(() => null);
         showToast(t('attendance.alreadyClockedInSynced'));
       } else {
         showToast(error?.message || t('attendance.updateFailed'));

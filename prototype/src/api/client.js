@@ -144,6 +144,7 @@ export const menuApi = {
     return apiRequest(`/api/v1/dishes?${qs}`, { auth: false });
   },
   getRecommendations: () => apiRequest('/api/v1/dishes/recommendations'),
+  getBestSellers: (limit = 6) => apiRequest(`/api/v1/dishes/best-sellers?limit=${limit}`, { auth: false }),
   createDish: (payload) => apiRequest('/api/v1/dishes', { method: 'POST', body: payload }),
   updateDish: (id, payload) => apiRequest(`/api/v1/dishes/${id}`, { method: 'PATCH', body: payload }),
   toggleAvailability: (id, isAvailable) =>

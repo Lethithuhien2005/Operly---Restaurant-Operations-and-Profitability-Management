@@ -14,6 +14,8 @@ export const CashierSettlementPanel = ({
   hasUnservedCooking = false,
   paidAmount = 0,
   remainingBalance = null,
+  approvedDiscountApproval = null,
+  rejectedDiscountApproval = null,
   memberProfile,
   setMemberProfile,
   appliedCoupon,
@@ -29,21 +31,41 @@ export const CashierSettlementPanel = ({
   const [memberErrorKey, setMemberErrorKey] = useState('');
   const [couponErrorKey, setCouponErrorKey] = useState('');
 
-  // Discount calculations enforcing PRD Rule 7 (max 40% cumulative cap)
+  // Discount calculations enforcing PRD Rule 7 (max 40% cumulative cap unless Manager Override approved)
   const memberDiscountPct = memberProfile ? memberProfile.tierDiscountPct : 0;
   const couponDiscountPct = appliedCoupon ? appliedCoupon.discountPct : 0;
   const rawTotalDiscountPct = memberDiscountPct + couponDiscountPct;
-  const effectiveDiscountPct = Math.min(rawTotalDiscountPct, 40);
-  const isDiscountCapped = rawTotalDiscountPct > 40;
+  const overridePct = approvedDiscountApproval?.extractedDiscountPct ?? null;
+  const overrideFixedAmt = approvedDiscountApproval?.extractedDiscountAmount ?? null;
+  const hasManagerOverride = Boolean(approvedDiscountApproval);
+  const overrideDiscountAmount = hasManagerOverride
+    ? overridePct !== null
+      ? Math.round((subtotal * Math.min(100, Number(overridePct))) / 100)
+      : Math.min(subtotal, Math.round(Number(overrideFixedAmt || 0)))
+    : 0;
+  const effectiveDiscountPct = hasManagerOverride
+    ? overridePct !== null
+      ? Number(overridePct)
+      : subtotal > 0
+        ? Math.round((overrideDiscountAmount / subtotal) * 100)
+        : 0
+    : Math.min(rawTotalDiscountPct, 40);
+  const isDiscountCapped = !hasManagerOverride && rawTotalDiscountPct > 40;
 
-  const totalDiscountAmount = Math.round((subtotal * effectiveDiscountPct) / 100);
-  const totalPayable = Math.max(0, subtotal - totalDiscountAmount);
+  const totalDiscountAmount = hasManagerOverride
+    ? overrideDiscountAmount
+    : Math.round((subtotal * effectiveDiscountPct) / 100);
+  const totalAfterDiscount = Math.max(0, subtotal - totalDiscountAmount);
+  const alreadyPaidAmount = Math.max(0, Number(paidAmount || 0));
+  const payableAmount = Math.max(0, totalAfterDiscount - alreadyPaidAmount);
 
-  // Cash rounding to nearest 1,000 VND
-  const roundedPayable = Math.round(totalPayable / 1000) * 1000;
-  const hasPartialPaid = Number(paidAmount || 0) > 0 || remainingBalance !== null;
-  const finalDisplayPayable =
-    remainingBalance !== null ? Math.max(0, Number(remainingBalance)) : roundedPayable;
+  // Preserve exact dong remainder when partial payments or manager override apply; otherwise round cash to 1,000 VND
+  const hasPartialPaid = alreadyPaidAmount > 0;
+  const roundedPayable =
+    hasPartialPaid || hasManagerOverride
+      ? Math.round(payableAmount)
+      : Math.round(payableAmount / 1000) * 1000;
+  const finalDisplayPayable = roundedPayable;
 
   const handleVerifyPhone = async (phoneToTest) => {
     const target = (phoneToTest || phoneInput).trim();
@@ -360,6 +382,27 @@ export const CashierSettlementPanel = ({
           </div>
         )}
 
+        {/* Manager Override Approval / Rejection Badge */}
+        {(hasManagerOverride || rejectedDiscountApproval) && (
+          <div
+            style={{
+              backgroundColor: hasManagerOverride ? '#f0fdf4' : '#fef2f2',
+              border: `1px solid ${hasManagerOverride ? '#86efac' : '#fecaca'}`,
+              borderRadius: '8px',
+              padding: '10px 12px',
+              fontSize: '12px',
+              fontWeight: 800,
+              color: hasManagerOverride ? '#166534' : '#991b1b',
+            }}
+          >
+            {hasManagerOverride
+              ? overridePct !== null
+                ? t('cashier.managerApprovedDiscountPctBadge', { pct: overridePct })
+                : t('cashier.managerApprovedDiscountAmtBadge', { amount: formatCurrency(overrideDiscountAmount) })
+              : t('cashier.managerRejectedDiscountBadge')}
+          </div>
+        )}
+
         {/* Section 3: Financial Calculations Breakdown */}
         <div
           style={{
@@ -377,23 +420,36 @@ export const CashierSettlementPanel = ({
             <span style={{ fontWeight: 600, color: '#0f172a' }}>{formatCurrency(subtotal)}</span>
           </div>
 
-          {memberProfile && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#0f766e' }}>
+          {hasManagerOverride ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#166534', fontWeight: 700 }}>
               <span>
-                {t('cashier.loyaltyDiscountLine', {
-                  tier: translateEnum('tier', memberProfile.tier),
-                  pct: memberDiscountPct,
+                {t('cashier.overrideDiscountLine', {
+                  label: overridePct !== null ? `${overridePct}%` : formatCurrency(overrideDiscountAmount),
                 })}
               </span>
-              <span>-{formatCurrency(Math.round((subtotal * memberDiscountPct) / 100))}</span>
+              <span>-{formatCurrency(overrideDiscountAmount)}</span>
             </div>
-          )}
+          ) : (
+            <>
+              {memberProfile && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#0f766e' }}>
+                  <span>
+                    {t('cashier.loyaltyDiscountLine', {
+                      tier: translateEnum('tier', memberProfile.tier),
+                      pct: memberDiscountPct,
+                    })}
+                  </span>
+                  <span>-{formatCurrency(Math.round((subtotal * memberDiscountPct) / 100))}</span>
+                </div>
+              )}
 
-          {appliedCoupon && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#0369a1' }}>
-              <span>{t('cashier.promoVoucherLine', { code: appliedCoupon.code, pct: couponDiscountPct })}</span>
-              <span>-{formatCurrency(Math.round((subtotal * couponDiscountPct) / 100))}</span>
-            </div>
+              {appliedCoupon && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#0369a1' }}>
+                  <span>{t('cashier.promoVoucherLine', { code: appliedCoupon.code, pct: couponDiscountPct })}</span>
+                  <span>-{formatCurrency(Math.round((subtotal * couponDiscountPct) / 100))}</span>
+                </div>
+              )}
+            </>
           )}
 
           {effectiveDiscountPct > 0 && (

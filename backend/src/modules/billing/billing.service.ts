@@ -25,6 +25,83 @@ import { ProcessPaymentDto } from './dto/process-payment.dto.js';
 export class BillingService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async resolveApprovedOverrideDiscountForSession(
+    dbClient: any,
+    session: { id?: string | null; table?: { tableNumber?: string | null } | null; startTime?: Date | null } | null | undefined,
+    subtotal: number,
+  ): Promise<number> {
+    if (
+      typeof dbClient?.approvalRequest?.findMany !== 'function' ||
+      !session?.table?.tableNumber ||
+      subtotal <= 0
+    ) {
+      return 0;
+    }
+
+    const tableNumUpper = String(session.table.tableNumber).toUpperCase();
+    const digits = tableNumUpper.match(/\d+/)?.[0];
+    const sessionStartDate = session.startTime ? new Date(session.startTime) : null;
+
+    const approvedOverrides = await dbClient.approvalRequest.findMany({
+      where: {
+        status: 'APPROVED',
+        ...(sessionStartDate ? { createdAt: { gte: sessionStartDate } } : {}),
+      },
+      orderBy: [{ processedAt: 'desc' }, { createdAt: 'desc' }],
+    });
+
+    const matchedOverride = approvedOverrides.find((req: any) => {
+      if (!/discount|giảm giá/i.test(`${req.type} ${req.title}`)) return false;
+
+      // Strictly respect explicit [SESSION:uuid] tag when present so old sessions never leak
+      const tagMatch = String(req.details || '').match(/\[SESSION:([0-9a-f-]{36})\]/i);
+      if (tagMatch) {
+        return Boolean(session.id && tagMatch[1].toLowerCase() === String(session.id).toLowerCase());
+      }
+
+      if (sessionStartDate) {
+        const reqTime = new Date(req.createdAt).getTime();
+        if (Number.isFinite(reqTime) && reqTime < sessionStartDate.getTime()) {
+          return false;
+        }
+      }
+
+      const src = `${req.tableName || ''} ${req.title || ''}`.toUpperCase();
+      if (src.includes(tableNumUpper)) return true;
+      if (digits) {
+        const srcNums = src.match(/\d+/g) || [];
+        return srcNums.some((n: string) => n.padStart(2, '0') === digits.padStart(2, '0'));
+      }
+      return false;
+    });
+
+    if (!matchedOverride) return 0;
+
+    const sources = [matchedOverride.notes, matchedOverride.details, matchedOverride.reason, matchedOverride.title]
+      .filter(Boolean)
+      .map((s) => String(s));
+    let overridePct: number | null = null;
+    for (const text of sources) {
+      const matches = [...text.matchAll(/(\d+(?:\.\d+)?)\s*%/g)];
+      if (matches.length > 0) {
+        const val = Number(matches[matches.length - 1][1]);
+        if (Number.isFinite(val) && val > 0 && val <= 100) {
+          overridePct = val;
+          break;
+        }
+      }
+    }
+    const overrideFixed =
+      overridePct === null && matchedOverride.amount && Number(matchedOverride.amount) < subtotal
+        ? Number(matchedOverride.amount)
+        : null;
+    return overridePct !== null
+      ? Math.round((subtotal * overridePct) / 100)
+      : overrideFixed !== null
+        ? Math.min(subtotal, Math.round(overrideFixed))
+        : Math.round((subtotal * 40) / 100);
+  }
+
   private withBillHistoryDetails(bill: any) {
     const rawTableNumber = String(bill.session?.table?.tableNumber || '');
     const tableNumber = rawTableNumber.replace(/^T/i, '');
@@ -206,6 +283,16 @@ export class BillingService {
         remainingDiscountCap,
       );
       discountAmount += loyaltyDiscountAmount;
+    }
+
+    // Check if Manager has approved an exceptional Discount Override for this table's active session
+    const overrideAmount = await this.resolveApprovedOverrideDiscountForSession(
+      this.prisma,
+      session,
+      subtotal,
+    );
+    if (overrideAmount > discountAmount) {
+      discountAmount = overrideAmount;
     }
 
     const finalAmount = Math.max(0, subtotal - discountAmount);
@@ -503,51 +590,82 @@ export class BillingService {
         throw new BadRequestException('Cannot process payment on a VOIDED bill');
       }
 
+      // Recalculate discount & finalAmount if Manager approved an exceptional Discount Override
+      const billSubtotal = Number(bill.subtotalAmount || 0);
+      const approvedOverrideDiscount = await this.resolveApprovedOverrideDiscountForSession(
+        tx,
+        bill.session,
+        billSubtotal,
+      );
+      const existingDiscount = Number(bill.discountAmount || 0);
+      const hasHigherOverride = approvedOverrideDiscount > existingDiscount;
+      const effectiveDiscountAmount = hasHigherOverride
+        ? Math.min(billSubtotal, approvedOverrideDiscount)
+        : existingDiscount;
+      const effectiveFinalAmount = hasHigherOverride
+        ? Math.max(0, billSubtotal - effectiveDiscountAmount)
+        : Number(bill.finalAmount);
+
       // Calculate outstanding balance
       const alreadySettled = bill.payments.reduce(
         (sum, p) => sum + (Number(p.amountPaid) - Number(p.changeAmount)),
         0,
       );
-      const remainingBalance = Number(bill.finalAmount) - alreadySettled;
+      const remainingBalance = effectiveFinalAmount - alreadySettled;
 
-      if (remainingBalance <= 0) {
+      if (remainingBalance > 0 && dto.amountPaid <= 0) {
+        throw new BadRequestException('Payment amount must be greater than zero while balance remains');
+      }
+
+      if (remainingBalance <= 0 && !hasHigherOverride && dto.amountPaid > 0) {
         throw new BadRequestException('No outstanding balance remaining on this bill');
       }
 
       let changeAmount = 0;
+      let payment: any = null;
+      let newRemaining = Math.max(0, remainingBalance);
 
-      if (dto.amountPaid >= remainingBalance) {
-        if (dto.paymentMethod === PaymentMethod.CASH) {
-          changeAmount = dto.amountPaid - remainingBalance;
-        } else if (dto.amountPaid > remainingBalance) {
-          throw new BadRequestException(
-            `Non-cash payment amount (${dto.amountPaid.toLocaleString()} VND) cannot exceed remaining balance (${remainingBalance.toLocaleString()} VND)`,
-          );
+      if (remainingBalance > 0) {
+        if (dto.amountPaid >= remainingBalance) {
+          if (dto.paymentMethod === PaymentMethod.CASH) {
+            changeAmount = dto.amountPaid - remainingBalance;
+          } else if (dto.amountPaid > remainingBalance) {
+            throw new BadRequestException(
+              `Non-cash payment amount (${dto.amountPaid.toLocaleString()} VND) cannot exceed remaining balance (${remainingBalance.toLocaleString()} VND)`,
+            );
+          }
         }
+
+        payment = await tx.payment.create({
+          data: {
+            billId: bill.id,
+            cashierId,
+            paymentMethod: dto.paymentMethod,
+            amountPaid: dto.amountPaid,
+            changeAmount,
+            transactionCode: dto.transactionCode?.trim() || null,
+            status: PaymentStatus.SUCCESS,
+          },
+        });
+
+        const netApplied = dto.amountPaid - changeAmount;
+        newRemaining = remainingBalance - netApplied;
       }
-
-      // Record payment
-      const payment = await tx.payment.create({
-        data: {
-          billId: bill.id,
-          cashierId,
-          paymentMethod: dto.paymentMethod,
-          amountPaid: dto.amountPaid,
-          changeAmount,
-          transactionCode: dto.transactionCode?.trim() || null,
-          status: PaymentStatus.SUCCESS,
-        },
-      });
-
-      const netApplied = dto.amountPaid - changeAmount;
-      const newRemaining = remainingBalance - netApplied;
 
       const updatedBillStatus =
         newRemaining <= 0 ? BillStatus.PAID : BillStatus.PARTIALLY_PAID;
 
       const updatedBill = await tx.bill.update({
         where: { id: bill.id },
-        data: { status: updatedBillStatus },
+        data: {
+          status: updatedBillStatus,
+          ...(hasHigherOverride
+            ? {
+                discountAmount: effectiveDiscountAmount,
+                finalAmount: effectiveFinalAmount,
+              }
+            : {}),
+        },
       });
 
       // Check whether ALL bills for this dining session are now fully paid
@@ -562,6 +680,16 @@ export class BillingService {
       let sessionClosed = false;
 
       if (allBillsSettled) {
+        if (typeof (tx as any).order?.updateMany === 'function') {
+          await tx.order.updateMany({
+            where: {
+              sessionId: bill.sessionId,
+              status: { not: OrderStatus.CANCELLED },
+            },
+            data: { status: OrderStatus.COMPLETED },
+          });
+        }
+
         // Automatically close dining session and release table to CLEANING
         await tx.diningSession.update({
           where: { id: bill.sessionId },

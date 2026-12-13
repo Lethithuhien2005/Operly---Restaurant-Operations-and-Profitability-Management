@@ -953,11 +953,13 @@ export class RevenueAnalyticsService {
     }
     const totalGross = round2(totalGrossDecimal.toNumber());
 
-    // Build sorted dish array (by quantitySold desc)
+    // Build sorted dish array (by grossRevenue desc, then quantitySold desc)
     const allDishes: DishSalesItemDto[] = [];
     let globalRank = 1;
     const sortedEntries = [...dishMap.entries()].sort(
-      (a, b) => b[1].quantitySold - a[1].quantitySold,
+      (a, b) =>
+        b[1].grossRevenueDecimal.sub(a[1].grossRevenueDecimal).toNumber() ||
+        b[1].quantitySold - a[1].quantitySold,
     );
 
     for (const [menuItemId, agg] of sortedEntries) {

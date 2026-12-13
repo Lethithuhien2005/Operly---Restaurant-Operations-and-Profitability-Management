@@ -38,6 +38,7 @@ const CashierApprovalRequestModalContent = ({
   const [urgency, setUrgency] = useState('High');
   const [targetTable, setTargetTable] = useState(initialData.table || 'Table 08');
   const [dishName, setDishName] = useState(initialData.item?.name || 'Seafood Spicy Hotpot');
+  const [discountPercent, setDiscountPercent] = useState(() => Number(initialData.requestedDiscountPct || 40));
   const [amount, setAmount] = useState(
     initialData.item ? initialData.item.price * initialData.item.quantity : initialData.subtotal || 280000
   );
@@ -48,6 +49,8 @@ const CashierApprovalRequestModalContent = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const effectiveNotes = notes.trim();
+    const pctTag = requestType === 'Discount Override' && discountPercent > 0 ? ` (${discountPercent}%)` : '';
     const payload = {
       type: requestType,
       category: requestType === 'Void Dish' ? 'Billing' : 'Policy',
@@ -57,11 +60,13 @@ const CashierApprovalRequestModalContent = ({
           ? `Void Dish: ${dishName} (${targetTable})`
           : `Discount Override (${targetTable})`,
       table: targetTable,
+      ...(initialData.sessionId ? { sessionId: initialData.sessionId } : {}),
       amount: Number(amount),
+      ...(requestType === 'Discount Override' ? { discountPercent: Number(discountPercent) } : {}),
       reason: reasonCategory,
-      details: notes.trim()
-        ? `${reasonCategory}. Additional details: ${notes.trim()}`
-        : `${reasonCategory}. Dispatched from POS Terminal 01 by Cashier Mai Le.`
+      details: effectiveNotes
+        ? `${reasonCategory}${pctTag}. Additional details: ${effectiveNotes}`
+        : `${reasonCategory}${pctTag}. Dispatched from POS Terminal 01 by Cashier Mai Le.`
     };
 
     if (onSubmitApproval) await onSubmitApproval(payload);
@@ -196,8 +201,8 @@ const CashierApprovalRequestModalContent = ({
             </div>
           </div>
 
-          {/* Dish Name (if Void) */}
-          {requestType === 'Void Dish' && (
+          {/* Dish Name (if Void) or Requested Discount % (if Discount Override) */}
+          {requestType === 'Void Dish' ? (
             <div>
               <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
                 {t('cashier.dishToVoidLabel')}
@@ -206,6 +211,27 @@ const CashierApprovalRequestModalContent = ({
                 type="text"
                 value={dishName}
                 onChange={(e) => setDishName(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '13px',
+                  marginTop: '4px'
+                }}
+              />
+            </div>
+          ) : (
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+                {t('cashier.requestedDiscountPctLabel')}
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="100"
+                value={discountPercent}
+                onChange={(e) => setDiscountPercent(Math.max(1, Math.min(100, Number(e.target.value) || 0)))}
                 style={{
                   width: '100%',
                   padding: '8px 10px',

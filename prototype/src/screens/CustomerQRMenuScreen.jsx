@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, SlidersHorizontal, ArrowUpDown, Filter } from 'lucide-react';
+import { Search, SlidersHorizontal, ArrowUpDown, Filter, Plus, Flame } from 'lucide-react';
+import { menuApi } from '../api/client';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
@@ -20,6 +21,7 @@ export const CustomerQRMenuScreen = () => {
   } = useMockStore();
   const {
     t,
+    formatCurrency,
     translateCategory,
     translateDishName,
     translateDishDescription,
@@ -95,6 +97,39 @@ export const CustomerQRMenuScreen = () => {
         return 0; // 'featured' retains natural menu ordering
       });
   }, [menuItems, selectedCategory, searchQuery, sortOrder, hide86, translateDishName, translateDishDescription]);
+
+  const [dbBestSellers, setDbBestSellers] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    menuApi.getBestSellers(6)
+      .then((response) => {
+        const list = Array.isArray(response) ? response : response?.items || response?.data || [];
+        if (active) setDbBestSellers(list);
+      })
+      .catch(() => {
+        if (active) setDbBestSellers([]);
+      });
+    return () => { active = false; };
+  }, [menuItems.length]);
+
+  const bestSellerDishes = useMemo(() => {
+    const menuById = new Map(menuItems.map((item) => [item.id, item]));
+    return dbBestSellers
+      .map((dish) => {
+        const liveItem = menuById.get(dish.id);
+        const isStillAvailable = liveItem ? (!liveItem.is86 && liveItem.isAvailable !== false) : dish.isAvailable !== false;
+        if (!isStillAvailable || Number(dish.totalSold || 0) <= 0) return null;
+        return {
+          ...(liveItem || {}),
+          ...dish,
+          price: Number(liveItem?.price ?? dish.price ?? 0),
+          totalSold: Number(dish.totalSold || 0),
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 6);
+  }, [dbBestSellers, menuItems]);
 
   const handleQuickAdd = (dish) => {
     addToCart(dish, dish.modifiers?.[0]?.name || 'Default', 'Guest-A (You)', 1, '');
@@ -251,6 +286,90 @@ export const CustomerQRMenuScreen = () => {
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
         {/* Apriori AI Recommender Carousel (FR-004) */}
         <CustomerAIRecommendations onQuickAddDish={handleQuickAdd} />
+
+        {/* Best Sellers Recommendations Section */}
+        {bestSellerDishes.length > 0 && (
+          <section style={{ background: '#fff7ed', border: '1.5px solid #fed7aa', borderRadius: 12, padding: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 800, color: '#9a3412', textTransform: 'uppercase', marginBottom: 8 }}>
+              <Flame size={14} color="#ea580c" />
+              <span>{t('customer.bestSellersBanner')}</span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
+              {bestSellerDishes.map((dish) => (
+                <article
+                  key={`bestseller-${dish.id}`}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #ffedd5',
+                    borderRadius: 10,
+                    padding: 10,
+                    minWidth: 195,
+                    maxWidth: 225,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    flexShrink: 0,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b' }}>
+                        {translateDishName(dish.name)}
+                      </div>
+                      <span
+                        style={{
+                          background: '#ffedd5',
+                          color: '#c2410c',
+                          fontSize: 9,
+                          fontWeight: 800,
+                          padding: '2px 6px',
+                          borderRadius: 9999,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {t('customer.bestSellerBadge')}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#ea580c' }}>
+                        {formatCurrency(Number(dish.price))}
+                      </span>
+                      {dish.totalSold > 0 && (
+                        <span style={{ fontSize: 10, fontWeight: 700, color: '#64748b' }}>
+                          {t('customer.soldCountTag', { count: dish.totalSold })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickAdd(dish)}
+                    title={t('customer.quickAddTitle')}
+                    style={{
+                      background: '#ea580c',
+                      color: '#ffffff',
+                      padding: '6px 10px',
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 4,
+                      width: '100%',
+                      border: 'none',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Plus size={12} strokeWidth={3} />
+                    <span>{t('customer.quickAddBtn')}</span>
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Dishes List */}
         {filteredDishes.length > 0 ? (

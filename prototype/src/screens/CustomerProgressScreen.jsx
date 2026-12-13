@@ -23,11 +23,21 @@ export const CustomerProgressScreen = () => {
       return;
     }
     try {
+      const orderQuery = activeTable.sessionId
+        ? { sessionId: activeTable.sessionId }
+        : { tableId: activeTable.dbId };
       const [orderResponse, serviceCallResponse] = await Promise.all([
-        activeTable.sessionId ? ordersApi.getOrders({ sessionId: activeTable.sessionId }) : Promise.resolve([]),
+        ordersApi.getOrders(orderQuery),
         serviceCallsApi.getServiceCalls({ tableId: activeTable.dbId }),
       ]);
-      setOrders(asList(orderResponse).filter((order) => !['CANCELLED', 'VOIDED'].includes(order.status)));
+      const rawOrders = asList(orderResponse).filter((order) => {
+        if (['CANCELLED', 'VOIDED'].includes(order.status)) return false;
+        if (!activeTable.sessionId && order.session?.status && ['CLOSED', 'CANCELLED'].includes(order.session.status)) {
+          return false;
+        }
+        return true;
+      });
+      setOrders(rawOrders);
       setServiceCalls(asList(serviceCallResponse));
       setLoadError(null);
     } catch (error) {

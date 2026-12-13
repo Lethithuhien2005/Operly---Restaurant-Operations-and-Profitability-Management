@@ -138,6 +138,49 @@ export class DishesService {
       .slice(0, 8);
   }
 
+  async getBestSellers(limit = 6) {
+    const [menu, orderItems] = await Promise.all([
+      this.prisma.menuItem.findMany({
+        where: { isAvailable: true },
+        include: { category: { select: { id: true, name: true } } },
+      }),
+      this.prisma.orderItem.findMany({
+        where: {
+          itemStatus: { not: 'REJECTED' },
+          order: { status: { not: 'CANCELLED' } },
+        },
+        select: {
+          menuItemId: true,
+          quantity: true,
+          unitPrice: true,
+        },
+      }),
+    ]);
+
+    const statsMap = new Map<string, { totalSold: number; totalRevenue: number }>();
+    for (const oi of orderItems) {
+      const prev = statsMap.get(oi.menuItemId) || { totalSold: 0, totalRevenue: 0 };
+      const qty = Number(oi.quantity || 0);
+      prev.totalSold += qty;
+      prev.totalRevenue += Number(oi.unitPrice || 0) * qty;
+      statsMap.set(oi.menuItemId, prev);
+    }
+
+    return menu
+      .map((dish) => {
+        const stats = statsMap.get(dish.id) || { totalSold: 0, totalRevenue: 0 };
+        return {
+          ...dish,
+          price: Number(dish.price),
+          totalSold: stats.totalSold,
+          totalRevenue: stats.totalRevenue,
+        };
+      })
+      .filter((dish) => dish.totalSold > 0)
+      .sort((a, b) => b.totalSold - a.totalSold || b.totalRevenue - a.totalRevenue)
+      .slice(0, limit);
+  }
+
   async findByCategory(categoryId: string) {
     const category = await this.prisma.category.findUnique({
       where: { id: categoryId },

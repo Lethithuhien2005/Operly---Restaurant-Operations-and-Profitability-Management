@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   menuApi,
   inventoryApi,
@@ -27,6 +27,119 @@ const THEME = {
 
 const normalizeApiList = (res) =>
   Array.isArray(res) ? res : res?.items || res?.data?.items || res?.data || [];
+
+export const usePaginatedList = (items = [], defaultPageSize = 10) => {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(defaultPageSize);
+  const total = Array.isArray(items) ? items.length : 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const pageItems = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return (items || []).slice(start, start + pageSize);
+  }, [items, safePage, pageSize]);
+
+  return {
+    page: safePage,
+    setPage,
+    pageSize,
+    setPageSize: (nextSize) => {
+      setPageSize(nextSize);
+      setPage(1);
+    },
+    total,
+    totalPages,
+    pageItems,
+  };
+};
+
+export const ManagerTablePagination = ({ pagination }) => {
+  const { t } = useLanguage();
+  if (!pagination || pagination.total === 0) return null;
+  const { page, setPage, pageSize, setPageSize, total, totalPages } = pagination;
+  const start = (page - 1) * pageSize + 1;
+  const end = Math.min(total, page * pageSize);
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 10,
+        marginTop: 12,
+        paddingTop: 10,
+        borderTop: `1px solid ${THEME.cream}`,
+        fontSize: 12,
+        color: THEME.muted,
+      }}
+    >
+      <span style={{ fontWeight: 600 }}>
+        {t('managerPortal.pageSummary', { start, end, total, page, totalPages })}
+      </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 600 }}>
+          <span>{t('managerPortal.rowsPerPage')}:</span>
+          <select
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value) || 10)}
+            style={{
+              padding: '4px 8px',
+              borderRadius: 6,
+              border: `1px solid ${THEME.border}`,
+              backgroundColor: '#ffffff',
+              color: THEME.green,
+              fontWeight: 700,
+              fontSize: 12,
+            }}
+          >
+            {[10, 20, 50].map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => setPage(Math.max(1, page - 1))}
+          style={{
+            padding: '5px 10px',
+            borderRadius: 6,
+            border: `1px solid ${THEME.border}`,
+            backgroundColor: page <= 1 ? '#f3f4f6' : THEME.cream,
+            color: page <= 1 ? '#9ca3af' : THEME.green,
+            fontWeight: 700,
+            cursor: page <= 1 ? 'not-allowed' : 'pointer',
+          }}
+        >
+          ← {t('managerPortal.prevPageBtn')}
+        </button>
+        <button
+          type="button"
+          disabled={page >= totalPages}
+          onClick={() => setPage(Math.min(totalPages, page + 1))}
+          style={{
+            padding: '5px 10px',
+            borderRadius: 6,
+            border: `1px solid ${THEME.border}`,
+            backgroundColor: page >= totalPages ? '#f3f4f6' : THEME.cream,
+            color: page >= totalPages ? '#9ca3af' : THEME.green,
+            fontWeight: 700,
+            cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+          }}
+        >
+          {t('managerPortal.nextPageBtn')} →
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export const ManagerDashboardView = ({ onNavigateTab }) => {
   const { t, formatCurrency, translateDishName, translateInventoryItem, translateUnit } = useLanguage();
@@ -231,9 +344,9 @@ export const ManagerMenuPricingView = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ name: '', categoryId: '', price: '', costPrice: '', description: '' });
-  const [editingId, setEditingId] = useState(null);
-  const [editPrice, setEditPrice] = useState('');
-  const [editCost, setEditCost] = useState('');
+  const [editingDish, setEditingDish] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const menuPagination = usePaginatedList(dishes, 10);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -285,14 +398,26 @@ export const ManagerMenuPricingView = () => {
     }
   };
 
-  const handleSavePrice = async (id) => {
+  const handleSaveEditDish = async (e) => {
+    e.preventDefault();
+    if (!editingDish || savingEdit) return;
+    setSavingEdit(true);
     try {
-      await menuApi.updateDish(id, {
-        price: Number(editPrice),
-        ...(editCost ? { costPrice: Number(editCost) } : {}),
+      const payload = {
+        name: String(editingDish.name || '').trim(),
+        categoryId: editingDish.categoryId,
+        price: Number(editingDish.price || 0),
+        costPrice: editingDish.costPrice !== '' && editingDish.costPrice !== null && editingDish.costPrice !== undefined
+          ? Number(editingDish.costPrice)
+          : undefined,
+        isAvailable: Boolean(editingDish.isAvailable),
+      };
+      await menuApi.updateDish(editingDish.id, payload);
+      showToast({
+        key: 'managerPortal.dishUpdatedToast',
+        resolveParams: (l) => ({ name: l.translateDishName(payload.name) }),
       });
-      setEditingId(null);
-      showToast('managerPortal.updatedPricingToast');
+      setEditingDish(null);
       await loadData();
       await loadPublicMenu();
     } catch (err) {
@@ -300,6 +425,8 @@ export const ManagerMenuPricingView = () => {
         key: 'managerPortal.updateFailedToast',
         resolveParams: (l) => ({ error: l.translateApiError(err) }),
       });
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -403,6 +530,7 @@ export const ManagerMenuPricingView = () => {
         {loading ? (
           <div style={{ color: THEME.muted }}>{t('managerPortal.loadingMenuItems')}</div>
         ) : (
+          <>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
@@ -415,7 +543,7 @@ export const ManagerMenuPricingView = () => {
               </tr>
             </thead>
             <tbody>
-              {dishes.map((d) => {
+              {menuPagination.pageItems.map((d) => {
                 const isRecentlyCreated =
                   d.createdAt && Date.now() - new Date(d.createdAt).getTime() <= 86400000;
                 return (
@@ -440,28 +568,10 @@ export const ManagerMenuPricingView = () => {
                   </td>
                   <td style={{ padding: 8 }}>{translateCategory(d.category?.name || 'General')}</td>
                   <td style={{ padding: 8 }}>
-                    {editingId === d.id ? (
-                      <input
-                        type="number"
-                        value={editPrice}
-                        onChange={(e) => setEditPrice(e.target.value)}
-                        style={{ width: 100, padding: '4px 6px', border: `1px solid ${THEME.green}`, borderRadius: 4 }}
-                      />
-                    ) : (
-                      <strong>{formatCurrency(d.price)}</strong>
-                    )}
+                    <strong>{formatCurrency(d.price)}</strong>
                   </td>
                   <td style={{ padding: 8 }}>
-                    {editingId === d.id ? (
-                      <input
-                        type="number"
-                        value={editCost}
-                        onChange={(e) => setEditCost(e.target.value)}
-                        style={{ width: 100, padding: '4px 6px', border: `1px solid ${THEME.green}`, borderRadius: 4 }}
-                      />
-                    ) : (
-                      formatCurrency(d.costPrice || 0)
-                    )}
+                    {formatCurrency(d.costPrice || 0)}
                   </td>
                   <td style={{ padding: 8 }}>
                     <span
@@ -478,25 +588,22 @@ export const ManagerMenuPricingView = () => {
                     </span>
                   </td>
                   <td style={{ padding: 8, display: 'flex', gap: 6 }}>
-                    {editingId === d.id ? (
-                      <button
-                        onClick={() => handleSavePrice(d.id)}
-                        style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}
-                      >
-                        {t('common.save')}
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setEditingId(d.id);
-                          setEditPrice(String(Number(d.price)));
-                          setEditCost(String(Number(d.costPrice || 0)));
-                        }}
-                        style={{ backgroundColor: THEME.gold, color: THEME.green, padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}
-                      >
-                        {t('managerPortal.editPriceBtn')}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingDish({
+                          id: d.id,
+                          name: d.name || '',
+                          categoryId: d.categoryId || d.category?.id || categories[0]?.id || '',
+                          price: String(Number(d.price || 0)),
+                          costPrice: d.costPrice !== null && d.costPrice !== undefined ? String(Number(d.costPrice)) : '',
+                          isAvailable: d.isAvailable !== false,
+                        });
+                      }}
+                      style={{ backgroundColor: THEME.gold, color: THEME.green, padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {t('managerPortal.editDishBtn')}
+                    </button>
                     <button
                       onClick={() => handleToggleAvail(d)}
                       style={{ backgroundColor: THEME.cream, border: `1px solid ${THEME.border}`, color: THEME.green, padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}
@@ -530,8 +637,121 @@ export const ManagerMenuPricingView = () => {
               })}
             </tbody>
           </table>
+          <ManagerTablePagination pagination={menuPagination} />
+          </>
         )}
       </div>
+
+      {/* Edit Dish Modal */}
+      {editingDish && (
+        <div
+          className="modal-overlay"
+          style={{ zIndex: 1350 }}
+          onClick={() => setEditingDish(null)}
+        >
+          <div
+            className="modal-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: 'min(500px, 94vw)', padding: 20, backgroundColor: THEME.card, borderRadius: 12, border: `1px solid ${THEME.border}` }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h3 style={{ fontSize: 16, fontWeight: 900, color: THEME.green, margin: 0 }}>
+                {t('managerPortal.editDishModalTitle')}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingDish(null)}
+                style={{ fontSize: 16, color: THEME.muted, cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditDish} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: THEME.muted }}>
+                  {t('managerPortal.dishNameReq')}
+                </label>
+                <input
+                  required
+                  value={editingDish.name}
+                  onChange={(e) => setEditingDish({ ...editingDish, name: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${THEME.border}`, marginTop: 4 }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: THEME.muted }}>
+                  {t('managerPortal.categoryReq')}
+                </label>
+                <select
+                  value={editingDish.categoryId}
+                  onChange={(e) => setEditingDish({ ...editingDish, categoryId: e.target.value })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${THEME.border}`, marginTop: 4, backgroundColor: '#ffffff' }}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{translateCategory(c.name)}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: THEME.muted }}>
+                    {t('managerPortal.sellingPriceReq')}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={editingDish.price}
+                    onChange={(e) => setEditingDish({ ...editingDish, price: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${THEME.border}`, marginTop: 4 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: THEME.muted }}>
+                    {t('managerPortal.costPriceLabel')}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editingDish.costPrice}
+                    onChange={(e) => setEditingDish({ ...editingDish, costPrice: e.target.value })}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${THEME.border}`, marginTop: 4 }}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: THEME.muted }}>
+                  {t('managerPortal.availabilityLabel')}
+                </label>
+                <select
+                  value={editingDish.isAvailable ? 'true' : 'false'}
+                  onChange={(e) => setEditingDish({ ...editingDish, isAvailable: e.target.value === 'true' })}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: `1px solid ${THEME.border}`, marginTop: 4, backgroundColor: '#ffffff' }}
+                >
+                  <option value="true">{t('managerPortal.statusAvailable')}</option>
+                  <option value="false">{t('managerPortal.statusOutOfStock')}</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingDish(null)}
+                  style={{ padding: '8px 14px', borderRadius: 8, backgroundColor: '#f3f4f6', color: '#374151', fontWeight: 700, fontSize: 12 }}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  style={{ padding: '8px 16px', borderRadius: 8, backgroundColor: THEME.green, color: THEME.cream, fontWeight: 800, fontSize: 12 }}
+                >
+                  {savingEdit ? '...' : t('common.save')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -547,6 +767,7 @@ export const ManagerInventoryView = () => {
   const [savingBom, setSavingBom] = useState(false);
   const [newItem, setNewItem] = useState({ itemName: '', unit: 'kg', currentStock: '', minAlertThreshold: '' });
   const [receiptForm, setReceiptForm] = useState({ inventoryItemId: '', quantity: '', unitPrice: '', supplierName: '' });
+  const invPagination = usePaginatedList(items, 10);
 
   const loadData = useCallback(async () => {
     try {
@@ -739,7 +960,7 @@ export const ManagerInventoryView = () => {
             </tr>
           </thead>
           <tbody>
-            {items.map((i) => {
+            {invPagination.pageItems.map((i) => {
               const isLow = Number(i.currentStock) <= Number(i.minAlertThreshold);
               return (
                 <tr key={i.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
@@ -757,6 +978,7 @@ export const ManagerInventoryView = () => {
             })}
           </tbody>
         </table>
+        <ManagerTablePagination pagination={invPagination} />
       </div>
 
       <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -865,6 +1087,9 @@ export const ManagerStaffShiftsView = () => {
   const [attendance, setAttendance] = useState([]);
   const [leaves, setLeaves] = useState([]);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
+  const staffPagination = usePaginatedList(staff, 10);
+  const attPagination = usePaginatedList(attendance, 10);
+  const leavePagination = usePaginatedList(leaves, 10);
 
   const loadData = useCallback(async () => {
     try {
@@ -939,7 +1164,7 @@ export const ManagerStaffShiftsView = () => {
             </tr>
           </thead>
           <tbody>
-            {staff.map((s) => {
+            {staffPagination.pageItems.map((s) => {
               const isSelectedStaff = selectedSchedule?.id === s.id;
               return (
               <tr
@@ -976,6 +1201,7 @@ export const ManagerStaffShiftsView = () => {
             })}
           </tbody>
         </table>
+        <ManagerTablePagination pagination={staffPagination} />
         {selectedSchedule && (
           <div style={{ marginTop: 12, padding: 12, backgroundColor: THEME.cream, borderRadius: 8, border: `1px solid ${THEME.border}` }}>
             <strong style={{ color: THEME.green }}>{t('managerPortal.scheduleForTitle', { name: selectedSchedule.name })}</strong>{' '}
@@ -1002,13 +1228,16 @@ export const ManagerStaffShiftsView = () => {
         {attendance.length === 0 ? (
           <div style={{ fontSize: 13, color: THEME.muted }}>{t('managerPortal.noAttendanceYet')}</div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {attendance.slice(0, 10).map((att) => (
-              <div key={att.id} style={{ fontSize: 12, padding: '6px 10px', backgroundColor: THEME.cream, borderRadius: 6 }}>
-                <strong>{att.user?.fullName || t('managerPortal.staffFallback')}</strong> • {translateStatus(att.status, 'attendanceStatus')} • {t('managerPortal.checkInPrefix')} {att.checkInTime ? formatDateTime(att.checkInTime) : '—'}
-              </div>
-            ))}
-          </div>
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {attPagination.pageItems.map((att) => (
+                <div key={att.id} style={{ fontSize: 12, padding: '6px 10px', backgroundColor: THEME.cream, borderRadius: 6 }}>
+                  <strong>{att.user?.fullName || t('managerPortal.staffFallback')}</strong> • {translateStatus(att.status, 'attendanceStatus')} • {t('managerPortal.checkInPrefix')} {att.checkInTime ? formatDateTime(att.checkInTime) : '—'}
+                </div>
+              ))}
+            </div>
+            <ManagerTablePagination pagination={attPagination} />
+          </>
         )}
       </div>
 
@@ -1022,7 +1251,7 @@ export const ManagerStaffShiftsView = () => {
               {t('managerPortal.noLeaveOrSwapRequests')}
             </div>
           )}
-          {leaves.map((l) => (
+          {leavePagination.pageItems.map((l) => (
             <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderBottom: `1px solid ${THEME.cream}` }}>
               <div>
                 <strong>{l.user?.fullName || t('managerPortal.staffFallback')}</strong> • {formatDate(l.startDate)} → {formatDate(l.endDate)}
@@ -1051,6 +1280,7 @@ export const ManagerStaffShiftsView = () => {
               )}
             </div>
           ))}
+          <ManagerTablePagination pagination={leavePagination} />
         </div>
       )}
     </div>
@@ -1061,6 +1291,7 @@ export const ManagerPromotionsView = () => {
   const { showToast } = useMockStore();
   const { t, formatCurrency, formatDate, translateBackendText } = useLanguage();
   const [promos, setPromos] = useState([]);
+  const promoPagination = usePaginatedList(promos, 10);
   const [form, setForm] = useState({
     code: '',
     description: '',
@@ -1196,7 +1427,7 @@ export const ManagerPromotionsView = () => {
             </tr>
           </thead>
           <tbody>
-            {promos.map((p) => (
+            {promoPagination.pageItems.map((p) => (
               <tr key={p.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
                 <td style={{ padding: 8, fontWeight: 800, color: THEME.green }}>{p.code}</td>
                 <td style={{ padding: 8 }}>{p.description ? translateBackendText(p.description) : '—'}</td>
@@ -1216,6 +1447,7 @@ export const ManagerPromotionsView = () => {
             ))}
           </tbody>
         </table>
+        <ManagerTablePagination pagination={promoPagination} />
       </div>
     </div>
   );
@@ -1229,7 +1461,15 @@ export const ManagerReservationsView = () => {
   const loadData = useCallback(async () => {
     try {
       const res = await reservationsApi.getReservations();
-      setList(Array.isArray(res) ? res : res?.data || []);
+      const rawList = Array.isArray(res) ? res : res?.data || [];
+      const sorted = [...rawList].sort(
+        (a, b) =>
+          new Date(b.createdAt || b.reservationTime || 0).getTime() -
+            new Date(a.createdAt || a.reservationTime || 0).getTime() ||
+          new Date(b.reservationTime || 0).getTime() -
+            new Date(a.reservationTime || 0).getTime(),
+      );
+      setList(sorted);
     } catch (err) {
       showToast({
         key: 'managerPortal.failedLoadReservations',
@@ -1237,6 +1477,8 @@ export const ManagerReservationsView = () => {
       });
     }
   }, [showToast]);
+
+  const resPagination = usePaginatedList(list, 10);
 
   useEffect(() => {
     loadData();
@@ -1274,7 +1516,7 @@ export const ManagerReservationsView = () => {
           </tr>
         </thead>
         <tbody>
-          {list.map((r) => (
+          {resPagination.pageItems.map((r) => (
             <tr key={r.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
               <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{r.guestName}</td>
               <td style={{ padding: 8 }}>{r.guestPhone}</td>
@@ -1300,6 +1542,7 @@ export const ManagerReservationsView = () => {
           ))}
         </tbody>
       </table>
+      <ManagerTablePagination pagination={resPagination} />
     </div>
   );
 };
@@ -1308,6 +1551,7 @@ export const ManagerOrdersView = () => {
   const { showToast } = useMockStore();
   const { t, formatCurrency, formatDateTime, translateAreaOrFloor, translateDishName, translateStatus } = useLanguage();
   const [orders, setOrders] = useState([]);
+  const ordersPagination = usePaginatedList(orders, 10);
 
   const loadData = useCallback(async () => {
     try {
@@ -1357,7 +1601,7 @@ export const ManagerOrdersView = () => {
           </tr>
         </thead>
         <tbody>
-          {orders.map((o) => (
+          {ordersPagination.pageItems.map((o) => (
             <tr key={o.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
               <td style={{ padding: 8, fontWeight: 800, color: THEME.green }}>{o.orderCode}</td>
               <td style={{ padding: 8 }}>
@@ -1376,16 +1620,32 @@ export const ManagerOrdersView = () => {
               </td>
               <td style={{ padding: 8, fontSize: 12 }}>{formatDateTime(o.createdAt)}</td>
               <td style={{ padding: 8 }}>
-                {o.status !== 'COMPLETED' && o.status !== 'CANCELLED' && (
+                {o.status === 'COMPLETED' ? (
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      backgroundColor: '#dcfce7',
+                      color: '#166534',
+                      padding: '3px 10px',
+                      borderRadius: 9999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {t('managerPortal.orderCompletedTag')}
+                  </span>
+                ) : o.status !== 'CANCELLED' ? (
                   <button onClick={() => handleStatus(o.id, 'COMPLETED')} style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
                     {t('managerPortal.markCompletedBtn')}
                   </button>
-                )}
+                ) : null}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <ManagerTablePagination pagination={ordersPagination} />
     </div>
   );
 };

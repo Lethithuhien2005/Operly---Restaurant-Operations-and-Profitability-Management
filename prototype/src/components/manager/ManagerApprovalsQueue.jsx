@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useMockStore } from '../../store/mockStore';
 import { useLanguage } from '../../context/LanguageContext';
 import { ManagerEmptyState } from './ManagerEmptyState';
+import { usePaginatedList, ManagerTablePagination } from './ManagerOperationsViews';
 
 export const ManagerApprovalsQueue = () => {
   const {
@@ -36,6 +37,8 @@ export const ManagerApprovalsQueue = () => {
   if (selectedCategory !== 'ALL') {
     displayItems = displayItems.filter((a) => a.category === selectedCategory);
   }
+
+  const approvalsPagination = usePaginatedList(displayItems, 10);
 
   const renderUrgencyTag = (urgency) => {
     switch (urgency) {
@@ -219,7 +222,7 @@ export const ManagerApprovalsQueue = () => {
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {displayItems.map((item) => {
+          {approvalsPagination.pageItems.map((item) => {
             const isPending = item.status === 'Pending';
             const isApproved = item.status === 'Approved';
 
@@ -392,6 +395,7 @@ export const ManagerApprovalsQueue = () => {
               </div>
             );
           })}
+          <ManagerTablePagination pagination={approvalsPagination} />
         </div>
       )}
     </div>

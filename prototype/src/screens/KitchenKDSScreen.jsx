@@ -150,6 +150,8 @@ export const KitchenKDSScreen = () => {
         stations={stations}
         selectedStation={selectedStation}
         onSelectStation={setSelectedStation}
+        activeStatusFilter={activeStatusFilter}
+        onSelectStatusFilter={setActiveStatusFilter}
         tickets={kdsTickets}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}

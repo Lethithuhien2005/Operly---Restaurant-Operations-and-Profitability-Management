@@ -231,10 +231,11 @@ export class AttendanceService {
       throw new BadRequestException('Attendance has already been clocked out');
     }
 
-    return this.prisma.attendance.update({
+    const checkOutNow = new Date();
+    const updatedRecord = await this.prisma.attendance.update({
       where: { id: attendance.id },
       data: {
-        checkOutTime: new Date(),
+        checkOutTime: checkOutNow,
       },
       include: {
         shiftAssignment: {
@@ -242,6 +243,20 @@ export class AttendanceService {
         },
       },
     });
+
+    if (typeof this.prisma.attendance.updateMany === 'function') {
+      await this.prisma.attendance.updateMany({
+        where: {
+          userId,
+          checkOutTime: null,
+        },
+        data: {
+          checkOutTime: checkOutNow,
+        },
+      });
+    }
+
+    return updatedRecord;
   }
 
   /**
