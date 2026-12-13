@@ -25,7 +25,7 @@ export const ManagerPortalScreen = () => {
     { id: 'staff', label: t('managerPortal.navStaff'), icon: '👥' },
     { id: 'promotions', label: t('managerPortal.navPromotions'), icon: '🏷️' },
     { id: 'reservations', label: t('managerPortal.navReservations'), icon: '📅' },
-    { id: 'approvals', label: 'Approval Queue', icon: 'AP' },
+    { id: 'approvals', label: t('managerPortal.navApprovals'), icon: '✅' },
     { id: 'orders', label: t('managerPortal.navOrders'), icon: '🧾' },
   ];
 
@@ -53,10 +53,12 @@ export const ManagerPortalScreen = () => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px 24px',
           borderBottom: '2px solid #ead196',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 18, fontWeight: 900, color: '#ead196' }}>
             {t('managerPortal.title')}
           </span>
@@ -64,28 +66,16 @@ export const ManagerPortalScreen = () => {
             {t('managerPortal.headerSub')}
           </span>
         </div>
-        <div style={{ fontSize: 12, color: '#ead196', fontWeight: 700 }}>
+        <div style={{ fontSize: 12, color: '#ead196', fontWeight: 700, marginLeft: 'auto', paddingLeft: 16 }}>
           {t('managerPortal.managerPrefix', {
             name: currentUser?.fullName || t('managerPortal.defaultManagerName'),
           })}
         </div>
       </header>
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="manager-shell-body">
         {/* Sidebar */}
-        <aside
-          style={{
-            width: 250,
-            backgroundColor: '#263d1c',
-            color: '#f8f4e8',
-            padding: '16px 10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 18,
-            flexShrink: 0,
-            borderRight: '1px solid rgba(234,209,150,0.25)',
-          }}
-        >
+        <aside className="manager-sidebar">
           <div>
             <div style={{ fontSize: 10, fontWeight: 800, color: '#ead196', padding: '0 8px 6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               {t('managerPortal.sectionOps')}

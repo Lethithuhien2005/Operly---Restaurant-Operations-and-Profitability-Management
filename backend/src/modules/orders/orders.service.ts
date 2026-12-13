@@ -186,6 +186,25 @@ export class OrdersService {
     });
   }
 
+  private enrichOrderTableFields<
+    T extends { session?: { table?: { tableNumber?: string; floor?: number } | null } | null },
+  >(order: T) {
+    const table = order.session?.table || null;
+    const rawTableNum = table?.tableNumber || 'T01';
+    const areaName = table
+      ? /^V/i.test(rawTableNum)
+        ? 'VIP'
+        : /^P/i.test(rawTableNum)
+          ? 'Garden Terrace Patio'
+          : `Floor ${table.floor}`
+      : 'Main Hall';
+    return {
+      ...order,
+      tableName: rawTableNum,
+      areaName,
+    };
+  }
+
   async findAll(query?: OrderQueryDto) {
     let dateFilter: any = undefined;
     if (query?.date) {
@@ -197,7 +216,7 @@ export class OrdersService {
       };
     }
 
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       skip: ((query?.page ?? 1) - 1) * (query?.limit ?? 100),
       take: query?.limit ?? 100,
       where: {
@@ -226,6 +245,8 @@ export class OrdersService {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    return orders.map((order) => this.enrichOrderTableFields(order));
   }
 
   async findOne(id: string) {
@@ -254,7 +275,7 @@ export class OrdersService {
       throw new NotFoundException(`Order with ID "${id}" was not found`);
     }
 
-    return order;
+    return this.enrichOrderTableFields(order);
   }
 
   async update(id: string, dto: UpdateOrderDto) {

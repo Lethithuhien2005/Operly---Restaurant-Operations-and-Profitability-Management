@@ -213,7 +213,13 @@ export const MockStoreProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
 
   // Routing & Navigation State (Auth routes: /login, /signup, or / prototype)
-  const [currentRoute, setCurrentRoute] = useState(getInitialRoute);
+  const [currentRoute, setCurrentRoute] = useState(() => {
+    const initial = getInitialRoute();
+    if (initial === 'prototype' && !tokenStorage.getAccess()) {
+      return 'login';
+    }
+    return initial;
+  });
 
   const navigate = (route) => {
     const safeRoute = currentUser && route !== 'prototype' ? 'prototype' : route;
@@ -531,6 +537,7 @@ export const MockStoreProvider = ({ children }) => {
           if (mounted) {
             setCurrentUser(null);
             setActiveRoleState('customer');
+            if (getInitialRoute() === 'prototype') setCurrentRoute('login');
           }
         }
       }
@@ -599,7 +606,7 @@ export const MockStoreProvider = ({ children }) => {
     setCurrentUser(null);
     setActiveRoleState('customer');
     setCustomerScreen('menu');
-    navigate('prototype');
+    navigate('login');
     showToast('store.loggedOut');
   };
 

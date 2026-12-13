@@ -218,13 +218,7 @@ export const WaiterFloorScreen = () => {
           </div>
         )}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '12px'
-          }}
-        >
+        <div className="waiter-table-grid">
           {tables.map((tbl) => {
             const badge = getStatusBadge(tbl.status);
             const isSelected = tbl.id === selectedTableId;

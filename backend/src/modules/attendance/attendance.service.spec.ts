@@ -14,6 +14,7 @@ describe('AttendanceService', () => {
         findUnique: vi.fn(),
       },
       attendance: {
+        findFirst: vi.fn().mockResolvedValue(null),
         findUnique: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),

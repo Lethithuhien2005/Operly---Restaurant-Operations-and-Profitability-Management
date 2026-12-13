@@ -111,7 +111,7 @@ export const RoleSwitcherBar = () => {
     <header className="proto-eval-harness">
       <div
         className="proto-brand-tag"
-        onClick={() => navigate('prototype')}
+        onClick={() => navigate(currentUser ? 'prototype' : 'login')}
         style={{ cursor: 'pointer' }}
         title={t('nav.brandTitle')}
       >
@@ -270,7 +270,12 @@ export const RoleSwitcherBar = () => {
               className="proto-role-btn"
               onClick={logoutUser}
               title={t('nav.signOutTitle')}
-              style={{ color: '#f87171' }}
+              style={{
+                color: '#fecaca',
+                backgroundColor: 'rgba(239, 68, 68, 0.16)',
+                border: '1px solid rgba(248, 113, 113, 0.45)',
+                fontWeight: 700,
+              }}
             >
               <LogOut size={14} />
               <span>{t('nav.signOut')}</span>

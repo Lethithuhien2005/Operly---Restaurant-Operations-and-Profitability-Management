@@ -254,7 +254,7 @@ export const CustomerQRMenuScreen = () => {
 
         {/* Dishes List */}
         {filteredDishes.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="customer-menu-grid">
             {filteredDishes.map((dish) => (
               <CustomerDishCard
                 key={dish.id}

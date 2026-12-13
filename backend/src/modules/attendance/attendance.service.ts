@@ -43,10 +43,47 @@ export class AttendanceService {
     private readonly configService: ConfigService,
   ) {}
 
+  private async allocateAdHocShiftAssignment(userId: string) {
+    const now = new Date();
+    const assignedDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const shiftName = attempt === 1 ? 'Ad-hoc Check-in' : `Ad-hoc Check-in #${attempt}`;
+      let adHocShift = await this.prisma.shift.findFirst({
+        where: { name: shiftName, startTime: '00:00', endTime: '23:59' },
+      });
+      if (!adHocShift) {
+        adHocShift = await this.prisma.shift.create({
+          data: { name: shiftName, startTime: '00:00', endTime: '23:59' },
+        });
+      }
+      const candidate = await this.prisma.shiftAssignment.upsert({
+        where: { userId_shiftId_assignedDate: { userId, shiftId: adHocShift.id, assignedDate } },
+        update: {},
+        create: { userId, shiftId: adHocShift.id, assignedDate },
+        include: { shift: true, attendances: true },
+      });
+      if (candidate.attendances.length === 0) {
+        return candidate;
+      }
+    }
+    throw new ConflictException('Maximum daily ad-hoc shifts reached');
+  }
+
   /**
    * Clock-in for an assigned shift with Geofence GPS verification and Wi-Fi BSSID fallback
    */
   async clockIn(userId: string, dto: ClockInDto) {
+    const existingOpen = typeof this.prisma.attendance.findFirst === 'function'
+      ? await this.prisma.attendance.findFirst({
+          where: { userId, checkOutTime: null },
+        })
+      : null;
+    if (existingOpen) {
+      throw new ConflictException(
+        'Attendance has already been clocked in for this shift assignment',
+      );
+    }
+
     let assignment = dto.shiftAssignmentId
       ? await this.prisma.shiftAssignment.findUnique({
           where: { id: dto.shiftAssignmentId },
@@ -55,22 +92,7 @@ export class AttendanceService {
       : null;
 
     if (!assignment && !dto.shiftAssignmentId) {
-      const now = new Date();
-      const assignedDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-      let adHocShift = await this.prisma.shift.findFirst({
-        where: { name: 'Ad-hoc Check-in', startTime: '00:00', endTime: '23:59' },
-      });
-      if (!adHocShift) {
-        adHocShift = await this.prisma.shift.create({
-          data: { name: 'Ad-hoc Check-in', startTime: '00:00', endTime: '23:59' },
-        });
-      }
-      assignment = await this.prisma.shiftAssignment.upsert({
-        where: { userId_shiftId_assignedDate: { userId, shiftId: adHocShift.id, assignedDate } },
-        update: {},
-        create: { userId, shiftId: adHocShift.id, assignedDate },
-        include: { shift: true, attendances: true },
-      });
+      assignment = await this.allocateAdHocShiftAssignment(userId);
     }
 
     if (!assignment) {
@@ -82,9 +104,13 @@ export class AttendanceService {
     }
 
     if (assignment.attendances.length > 0) {
-      throw new ConflictException(
-        'Attendance has already been clocked in for this shift assignment',
-      );
+      const hasOpenOnAssignment = assignment.attendances.some((att) => !att.checkOutTime);
+      if (hasOpenOnAssignment) {
+        throw new ConflictException(
+          'Attendance has already been clocked in for this shift assignment',
+        );
+      }
+      assignment = await this.allocateAdHocShiftAssignment(userId);
     }
 
     // Geofence / location verification using ConfigService for single-restaurant architecture
@@ -283,6 +309,54 @@ export class AttendanceService {
   }
 
   /**
+   * Return current active shift attendance status & today's scheduled assignment for logged-in user
+   */
+  async getMyStatus(userId: string) {
+    const now = new Date();
+    const startOfDayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const endOfDayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+
+    const [activeAttendance, todayAssignments, todayAttendances] = await Promise.all([
+      this.prisma.attendance.findFirst({
+        where: { userId, checkOutTime: null },
+        orderBy: { checkInTime: 'desc' },
+        include: {
+          shiftAssignment: { include: { shift: true } },
+        },
+      }),
+      this.prisma.shiftAssignment.findMany({
+        where: {
+          userId,
+          assignedDate: { gte: startOfDayUtc, lt: endOfDayUtc },
+        },
+        include: { shift: true, attendances: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.attendance.findMany({
+        where: {
+          userId,
+          checkInTime: { gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) },
+        },
+        orderBy: { checkInTime: 'desc' },
+        include: { shiftAssignment: { include: { shift: true } } },
+      }),
+    ]);
+
+    const nextScheduledAssignment =
+      todayAssignments.find((a) => !a.attendances || a.attendances.length === 0) ||
+      todayAssignments[0] ||
+      null;
+
+    return {
+      status: activeAttendance ? 'CLOCKED_IN' : 'NOT_CLOCKED_IN',
+      isClockedIn: Boolean(activeAttendance),
+      activeAttendance: activeAttendance || null,
+      currentAssignment: activeAttendance?.shiftAssignment || nextScheduledAssignment,
+      todayAttendances,
+    };
+  }
+
+  /**
    * Submit a new Leave Request
    * Validates startDate <= endDate and prevents overlapping requests
    */
@@ -432,7 +506,7 @@ export class AttendanceService {
         user: {
           select: { id: true, fullName: true, phone: true },
         },
-        reviewer: {
+        reviewedBy: {
           select: { id: true, fullName: true },
         },
         requestedShiftAssignment: { include: { shift: true, user: { select: { id: true, fullName: true } } } },

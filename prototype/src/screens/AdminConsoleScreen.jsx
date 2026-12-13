@@ -3,8 +3,6 @@ import { adminApi } from '../api/client';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
 
-import { ManagerAIIntelligenceViews } from '../components/manager/ManagerAIIntelligenceViews';
-
 const THEME = {
   green: '#263d1c',
   cream: '#f8f4e8',
@@ -17,7 +15,7 @@ const THEME = {
 const ROLES = ['ADMIN', 'MANAGER', 'CASHIER', 'CHEF', 'WAITER', 'CUSTOMER'];
 
 export const AdminConsoleScreen = () => {
-  const { currentUser, adminTab = 'fi-dashboard', setAdminTab, showToast } = useMockStore();
+  const { currentUser, adminTab = 'users', setAdminTab, showToast } = useMockStore();
   const {
     t,
     formatDateTime,
@@ -173,18 +171,6 @@ export const AdminConsoleScreen = () => {
     }
   };
 
-  const navItemsFinancial = [
-    { id: 'fi-dashboard', label: t('adminConsole.fiDashboard'), icon: 'FI' },
-    { id: 'fi-revenue-analytics', label: t('adminConsole.fiRevenueAnalytics'), icon: 'RA' },
-    { id: 'fi-revenue-forecasting', label: t('adminConsole.fiRevenueForecasting'), icon: 'RF' },
-    { id: 'fi-menu-demand', label: t('adminConsole.fiMenuDemand'), icon: 'MD' },
-    { id: 'fi-menu-profitability', label: t('adminConsole.fiMenuProfitability'), icon: 'MP' },
-    { id: 'fi-ingredient-demand', label: t('adminConsole.fiIngredientDemand'), icon: 'ID' },
-    { id: 'fi-inventory-opt', label: t('adminConsole.fiInventoryOpt'), icon: 'IO' },
-    { id: 'fi-anomalies', label: t('adminConsole.fiAnomalies'), icon: 'AL' },
-    { id: 'fi-recommendations', label: t('adminConsole.fiRecommendations'), icon: 'RE' },
-  ];
-
   const navItemsAdministration = [
     { id: 'users', label: t('adminConsole.navUsers'), icon: 'US' },
     { id: 'config', label: t('adminConsole.navConfig'), icon: 'SC' },
@@ -196,14 +182,13 @@ export const AdminConsoleScreen = () => {
   ];
 
   const navGroups = [
-    { id: 'financial', label: t('adminConsole.sectionFinancial'), items: navItemsFinancial },
     { id: 'administration', label: t('adminConsole.sectionAdmin'), items: navItemsAdministration },
     { id: 'governance', label: t('adminConsole.sectionGovernance'), items: navItemsGovernance },
   ];
 
   const validTab = navGroups.some((group) =>
     group.items.some((item) => item.id === adminTab)
-  ) ? adminTab : 'fi-dashboard';
+  ) ? adminTab : 'users';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 54px)', backgroundColor: THEME.cream }}>
@@ -233,20 +218,8 @@ export const AdminConsoleScreen = () => {
         </div>
       </header>
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <aside
-          style={{
-            width: 240,
-            backgroundColor: THEME.green,
-            color: THEME.cream,
-            padding: '16px 10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
-            flexShrink: 0,
-            borderRight: '1px solid rgba(234,209,150,0.25)',
-          }}
-        >
+      <div className="manager-shell-body">
+        <aside className="manager-sidebar">
           {navGroups.map((group) => (
             <div key={group.id} style={{ marginBottom: 14 }}>
               <div
@@ -294,10 +267,6 @@ export const AdminConsoleScreen = () => {
         </aside>
 
         <main style={{ flex: 1, padding: 20, overflowY: 'auto' }}>
-          {validTab.startsWith('fi-') && (
-            <ManagerAIIntelligenceViews activeTab={validTab} onNavigateTab={setAdminTab} />
-          )}
-
           {/* 1. User Accounts */}
           {validTab === 'users' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

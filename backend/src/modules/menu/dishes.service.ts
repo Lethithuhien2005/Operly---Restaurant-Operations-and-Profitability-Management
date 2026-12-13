@@ -71,8 +71,11 @@ export class DishesService {
           category: {
             select: { id: true, name: true },
           },
+          _count: {
+            select: { recipes: true },
+          },
         },
-        orderBy: [{ category: { displayOrder: 'asc' } }, { name: 'asc' }],
+        orderBy: [{ createdAt: 'desc' }, { name: 'asc' }],
       }),
       this.prisma.menuItem.count({ where }),
     ]);
@@ -99,7 +102,7 @@ export class DishesService {
       this.prisma.menuItem.findMany({
         where: { isAvailable: true },
         include: { category: { select: { id: true, name: true } } },
-        orderBy: [{ category: { displayOrder: 'asc' } }, { name: 'asc' }],
+        orderBy: [{ createdAt: 'desc' }, { name: 'asc' }],
       }),
       this.prisma.orderItem.findMany({
         select: { menuItemId: true, quantity: true },

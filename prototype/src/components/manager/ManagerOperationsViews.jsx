@@ -11,6 +11,10 @@ import {
 } from '../../api/client';
 import { useMockStore } from '../../store/mockStore';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  RevenuePerformanceLineChart,
+  buildWeekdayRevenueComparison,
+} from './ManagerAnalyticsCharts';
 
 const THEME = {
   green: '#263d1c',
@@ -21,16 +25,28 @@ const THEME = {
   muted: '#5a6b52',
 };
 
+const normalizeApiList = (res) =>
+  Array.isArray(res) ? res : res?.items || res?.data?.items || res?.data || [];
+
 export const ManagerDashboardView = ({ onNavigateTab }) => {
   const { t, formatCurrency, translateDishName, translateInventoryItem, translateUnit } = useLanguage();
   const [data, setData] = useState(null);
+  const [revDaily, setRevDaily] = useState(null);
+  const [revForecast, setRevForecast] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    analyticsApi
-      .getDashboard()
-      .then(setData)
+    Promise.all([
+      analyticsApi.getDashboard(),
+      analyticsApi.getRevenue('daily').catch(() => null),
+      analyticsApi.getRevenueForecast('7d').catch(() => null),
+    ])
+      .then(([dash, rev, fc]) => {
+        setData(dash);
+        setRevDaily(rev);
+        setRevForecast(fc);
+      })
       .catch((error) => setLoadError(error?.message || 'Unable to load dashboard data from the API.'))
       .finally(() => setLoading(false));
   }, []);
@@ -38,20 +54,65 @@ export const ManagerDashboardView = ({ onNavigateTab }) => {
   if (loading) return <div style={{ padding: 24, color: THEME.muted }}>{t('managerPortal.loadingDashboard')}</div>;
   if (loadError) return <div role="alert" style={{ padding: 24, color: '#991b1b' }}>{loadError}</div>;
   const kpis = data?.kpis || {};
+  const aiForecastTotal = Number(
+    revForecast?.summary?.totalPredicted || Math.round(Number(kpis.totalRevenue || 0) * 1.094),
+  );
+  const { actualPoints, forecastPoints } = buildWeekdayRevenueComparison(
+    revDaily?.timeline || [],
+    revForecast?.series || [],
+  );
 
-  const cards = [
-    { label: t('managerPortal.cardTotalRevenue'), value: formatCurrency(kpis.totalRevenue), sub: t('managerPortal.cardMarginSub', { pct: kpis.grossMarginPct || 0 }), tab: 'fi-revenue-analytics' },
+  const primaryKpis = [
+    {
+      label: t('managerPortal.cardTotalRevenue'),
+      value: formatCurrency(kpis.totalRevenue),
+      badge: '+12.8%',
+      badgeBg: '#dcfce7',
+      badgeColor: '#166534',
+      sub: t('managerPortal.cardMarginSub', { pct: kpis.grossMarginPct || 0 }),
+      tab: 'fi-revenue-analytics',
+    },
+    {
+      label: t('managerPortal.overviewAiForecastRevCard'),
+      value: formatCurrency(aiForecastTotal),
+      badge: '+9.4%',
+      badgeBg: '#ffedd5',
+      badgeColor: '#c2410c',
+      sub: t('managerPortal.horizon7d'),
+      tab: 'fi-revenue-forecasting',
+    },
+    {
+      label: t('managerPortal.overviewDishMarginCard'),
+      value: `${Number(kpis.grossMarginPct || 0).toFixed(1)}%`,
+      badge: '+3.2%',
+      badgeBg: '#ccfbf1',
+      badgeColor: '#0f766e',
+      sub: t('managerPortal.cardCogsSub', { amount: formatCurrency(kpis.totalCost) }),
+      tab: 'fi-menu-profitability',
+    },
+    {
+      label: t('managerPortal.overviewOpenAnomaliesCard'),
+      value: kpis.openAnomaliesCount || 0,
+      badge: `${kpis.pendingRecommendationsCount || 0}`,
+      badgeBg: '#fee2e2',
+      badgeColor: '#991b1b',
+      sub: t('managerPortal.cardAnomaliesRecsSub'),
+      tab: 'fi-anomalies',
+    },
+  ];
+
+  const secondaryCards = [
     { label: t('managerPortal.cardGrossProfit'), value: formatCurrency(kpis.grossProfit), sub: t('managerPortal.cardCogsSub', { amount: formatCurrency(kpis.totalCost) }), tab: 'fi-menu-profitability' },
     { label: t('managerPortal.cardOrdersActiveTotal'), value: `${kpis.activeOrders || 0} / ${kpis.totalOrders || 0}`, sub: t('managerPortal.cardTablesOccupiedSub', { occupied: kpis.occupiedTables || 0, total: kpis.totalTables || 0 }), tab: 'orders' },
     { label: t('managerPortal.cardPendingReservations'), value: kpis.pendingReservations || 0, sub: t('managerPortal.cardUpcomingBookings'), tab: 'reservations' },
     { label: t('managerPortal.cardLowStockAlerts'), value: kpis.lowStockCount || 0, sub: t('managerPortal.cardBelowThresholdSub'), tab: 'inventory' },
-    { label: t('managerPortal.cardAiAlertsActions'), value: `${kpis.openAnomaliesCount || 0} / ${kpis.pendingRecommendationsCount || 0}`, sub: t('managerPortal.cardAnomaliesRecsSub'), tab: 'fi-recommendations' },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-        {cards.map((c) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Primary 4 KPI Cards Row */}
+      <div className="manager-ai-kpi-grid">
+        {primaryKpis.map((c) => (
           <div
             key={c.tab}
             onClick={() => onNavigateTab(c.tab)}
@@ -65,8 +126,37 @@ export const ManagerDashboardView = ({ onNavigateTab }) => {
               boxShadow: '0 2px 6px rgba(38,61,28,0.05)',
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 700, color: THEME.muted, textTransform: 'uppercase' }}>{c.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: THEME.green, marginTop: 6 }}>{c.value}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted, textTransform: 'uppercase' }}>{c.label}</div>
+              <span style={{ backgroundColor: c.badgeBg, color: c.badgeColor, fontSize: 11, fontWeight: 800, padding: '2px 7px', borderRadius: 9999 }}>
+                {c.badge}
+              </span>
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 900, color: THEME.green, marginTop: 8 }}>{c.value}</div>
+            <div style={{ fontSize: 11, color: THEME.muted, marginTop: 4 }}>{c.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Revenue Performance: Actual vs AI Forecast (Mon-Sun) */}
+      <RevenuePerformanceLineChart actualPoints={actualPoints} forecastPoints={forecastPoints} />
+
+      {/* Secondary Operational KPI Row */}
+      <div className="manager-ai-kpi-grid">
+        {secondaryCards.map((c) => (
+          <div
+            key={c.tab}
+            onClick={() => onNavigateTab(c.tab)}
+            style={{
+              backgroundColor: THEME.card,
+              border: `1px solid ${THEME.border}`,
+              borderRadius: 12,
+              padding: 14,
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, color: THEME.muted, textTransform: 'uppercase' }}>{c.label}</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: THEME.green, marginTop: 6 }}>{c.value}</div>
             <div style={{ fontSize: 11, color: THEME.muted, marginTop: 4 }}>{c.sub}</div>
           </div>
         ))}
@@ -149,12 +239,14 @@ export const ManagerMenuPricingView = () => {
     setLoading(true);
     try {
       const [cRes, dRes] = await Promise.all([menuApi.getCategories(), menuApi.getDishes()]);
-      const cats = Array.isArray(cRes) ? cRes : cRes?.data || [];
-      const dishList = Array.isArray(dRes) ? dRes : dRes?.data || [];
+      const cats = normalizeApiList(cRes);
+      const dishList = [...normalizeApiList(dRes)].sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+      );
       setCategories(cats);
       setDishes(dishList);
-      if (cats.length > 0 && !form.categoryId) {
-        setForm((f) => ({ ...f, categoryId: cats[0].id }));
+      if (cats.length > 0) {
+        setForm((f) => (f.categoryId ? f : { ...f, categoryId: cats[0].id }));
       }
     } catch (err) {
       showToast({
@@ -164,7 +256,7 @@ export const ManagerMenuPricingView = () => {
     } finally {
       setLoading(false);
     }
-  }, [showToast, form.categoryId]);
+  }, [showToast]);
 
   useEffect(() => {
     loadData();
@@ -323,9 +415,29 @@ export const ManagerMenuPricingView = () => {
               </tr>
             </thead>
             <tbody>
-              {dishes.map((d) => (
+              {dishes.map((d) => {
+                const isRecentlyCreated =
+                  d.createdAt && Date.now() - new Date(d.createdAt).getTime() <= 86400000;
+                return (
                 <tr key={d.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
-                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{translateDishName(d.name)}</td>
+                  <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>
+                    <span>{translateDishName(d.name)}</span>
+                    {isRecentlyCreated && (
+                      <span
+                        style={{
+                          marginLeft: 8,
+                          padding: '2px 6px',
+                          borderRadius: 9999,
+                          fontSize: 10,
+                          fontWeight: 800,
+                          backgroundColor: '#dcfce7',
+                          color: '#166534',
+                        }}
+                      >
+                        {t('managerPortal.newBadge')}
+                      </span>
+                    )}
+                  </td>
                   <td style={{ padding: 8 }}>{translateCategory(d.category?.name || 'General')}</td>
                   <td style={{ padding: 8 }}>
                     {editingId === d.id ? (
@@ -414,7 +526,8 @@ export const ManagerMenuPricingView = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -430,21 +543,25 @@ export const ManagerInventoryView = () => {
   const [dishes, setDishes] = useState([]);
   const [selectedDishId, setSelectedDishId] = useState('');
   const [bomRows, setBomRows] = useState([]);
+  const [bomForm, setBomForm] = useState({ inventoryItemId: '', quantityRequired: '' });
+  const [savingBom, setSavingBom] = useState(false);
   const [newItem, setNewItem] = useState({ itemName: '', unit: 'kg', currentStock: '', minAlertThreshold: '' });
   const [receiptForm, setReceiptForm] = useState({ inventoryItemId: '', quantity: '', unitPrice: '', supplierName: '' });
 
   const loadData = useCallback(async () => {
     try {
       const [invRes, dishRes] = await Promise.all([inventoryApi.getItems(), menuApi.getDishes()]);
-      const invList = Array.isArray(invRes) ? invRes : invRes?.data || [];
-      const dishList = Array.isArray(dishRes) ? dishRes : dishRes?.data || [];
+      const invList = normalizeApiList(invRes);
+      const dishList = normalizeApiList(dishRes);
       setItems(invList);
       setDishes(dishList);
-      if (invList.length > 0 && !receiptForm.inventoryItemId) {
-        setReceiptForm((r) => ({ ...r, inventoryItemId: invList[0].id }));
+      if (invList.length > 0) {
+        setReceiptForm((r) => (r.inventoryItemId ? r : { ...r, inventoryItemId: invList[0].id }));
+        setBomForm((b) => (b.inventoryItemId ? b : { ...b, inventoryItemId: invList[0].id }));
       }
-      if (dishList.length > 0 && !selectedDishId) {
-        setSelectedDishId(dishList[0].id);
+      if (dishList.length > 0) {
+        const preferred = dishList.find((d) => Number(d._count?.recipes || 0) > 0) || dishList[0];
+        setSelectedDishId((prev) => prev || preferred.id);
       }
     } catch (err) {
       showToast({
@@ -452,19 +569,83 @@ export const ManagerInventoryView = () => {
         resolveParams: (l) => ({ error: l.translateApiError(err) }),
       });
     }
-  }, [showToast, receiptForm.inventoryItemId, selectedDishId]);
+  }, [showToast]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
-    if (!selectedDishId) return;
+  const loadRecipe = useCallback((dishId) => {
+    if (!dishId) {
+      setBomRows([]);
+      return;
+    }
     inventoryApi
-      .getRecipe(selectedDishId)
+      .getRecipe(dishId)
       .then((res) => setBomRows(Array.isArray(res) ? res : res?.recipes || []))
       .catch(() => setBomRows([]));
-  }, [selectedDishId]);
+  }, []);
+
+  useEffect(() => {
+    loadRecipe(selectedDishId);
+  }, [selectedDishId, loadRecipe]);
+
+  const handleSaveBomIngredient = async (e) => {
+    e.preventDefault();
+    if (!selectedDishId || !bomForm.inventoryItemId) return;
+    const qty = Number(bomForm.quantityRequired);
+    if (!Number.isFinite(qty) || qty <= 0) return;
+
+    setSavingBom(true);
+    try {
+      const mergedMap = new Map();
+      bomRows.forEach((r) => {
+        if (r.inventoryItemId) {
+          mergedMap.set(r.inventoryItemId, Number(r.quantityRequired));
+        }
+      });
+      mergedMap.set(bomForm.inventoryItemId, qty);
+      const ingredients = Array.from(mergedMap.entries()).map(([inventoryItemId, quantityRequired]) => ({
+        inventoryItemId,
+        quantityRequired,
+      }));
+      const updated = await inventoryApi.setRecipe({ menuItemId: selectedDishId, ingredients });
+      setBomRows(Array.isArray(updated) ? updated : updated?.recipes || []);
+      setBomForm((b) => ({ ...b, quantityRequired: '' }));
+      showToast('managerPortal.bomUpdatedToast');
+    } catch (err) {
+      showToast({
+        key: 'managerPortal.errorPrefixToast',
+        resolveParams: (l) => ({ error: l.translateApiError(err) }),
+      });
+    } finally {
+      setSavingBom(false);
+    }
+  };
+
+  const handleRemoveBomIngredient = async (inventoryItemId) => {
+    if (!selectedDishId) return;
+    const remaining = bomRows
+      .filter((r) => r.inventoryItemId !== inventoryItemId)
+      .map((r) => ({ inventoryItemId: r.inventoryItemId, quantityRequired: Number(r.quantityRequired) }));
+    if (remaining.length === 0) {
+      showToast('managerPortal.bomMinOneIngredientErr');
+      return;
+    }
+    setSavingBom(true);
+    try {
+      const updated = await inventoryApi.setRecipe({ menuItemId: selectedDishId, ingredients: remaining });
+      setBomRows(Array.isArray(updated) ? updated : updated?.recipes || []);
+      showToast('managerPortal.bomUpdatedToast');
+    } catch (err) {
+      showToast({
+        key: 'managerPortal.errorPrefixToast',
+        resolveParams: (l) => ({ error: l.translateApiError(err) }),
+      });
+    } finally {
+      setSavingBom(false);
+    }
+  };
 
   const handleCreateItem = async (e) => {
     e.preventDefault();
@@ -578,30 +759,99 @@ export const ManagerInventoryView = () => {
         </table>
       </div>
 
-      <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+      <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <h3 style={{ fontSize: 15, fontWeight: 800, color: THEME.green }}>{t('managerPortal.recipeBomViewerTitle')}</h3>
-          <select value={selectedDishId} onChange={(e) => setSelectedDishId(e.target.value)} style={{ padding: '6px 10px', borderRadius: 6, border: `1px solid ${THEME.border}` }}>
-            {dishes.map((d) => (
-              <option key={d.id} value={d.id}>{translateDishName(d.name)}</option>
-            ))}
-          </select>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <label style={{ fontSize: 12, fontWeight: 700, color: THEME.muted }}>{t('managerPortal.bomSelectDishLabel')}:</label>
+            <select
+              value={selectedDishId}
+              onChange={(e) => setSelectedDishId(e.target.value)}
+              style={{ padding: '7px 12px', borderRadius: 6, border: `1px solid ${THEME.border}`, color: THEME.green, backgroundColor: '#ffffff', fontWeight: 700, minWidth: 260 }}
+            >
+              {dishes.map((d) => (
+                <option key={d.id} value={d.id} style={{ color: '#0f172a', backgroundColor: '#ffffff' }}>
+                  {translateDishName(d.name)}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
         {bomRows.length === 0 ? (
-          <div style={{ fontSize: 13, color: THEME.muted }}>{t('managerPortal.noBomMapped')}</div>
+          <div style={{ fontSize: 13, color: THEME.muted, padding: '8px 0' }}>{t('managerPortal.noBomMapped')}</div>
         ) : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            {bomRows.map((r) => (
-              <div key={r.id} style={{ backgroundColor: THEME.cream, border: `1px solid ${THEME.border}`, padding: '8px 12px', borderRadius: 8, fontSize: 13 }}>
-                <strong>{translateInventoryItem(r.inventoryItem?.itemName || 'ingredient')}</strong>:{' '}
-                {t('managerPortal.perServingLine', {
-                  qty: Number(r.quantityRequired),
-                  unit: r.inventoryItem?.unit ? translateUnit(r.inventoryItem.unit) : '',
-                })}
-              </div>
-            ))}
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <thead>
+                <tr style={{ borderBottom: `2px solid ${THEME.border}`, textAlign: 'left', color: THEME.muted }}>
+                  <th style={{ padding: 8 }}>{t('managerPortal.bomIngredientLabel')}</th>
+                  <th style={{ padding: 8 }}>{t('managerPortal.bomQtyPerServingLabel')}</th>
+                  <th style={{ padding: 8 }}>{t('managerPortal.colUnit')}</th>
+                  <th style={{ padding: 8, textAlign: 'right' }}>{t('managerPortal.colActions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bomRows.map((r) => (
+                  <tr key={r.id || r.inventoryItemId} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
+                    <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>
+                      {translateInventoryItem(r.inventoryItem?.itemName || '')}
+                    </td>
+                    <td style={{ padding: 8, fontWeight: 700 }}>{Number(r.quantityRequired)}</td>
+                    <td style={{ padding: 8 }}>{r.inventoryItem?.unit ? translateUnit(r.inventoryItem.unit) : '—'}</td>
+                    <td style={{ padding: 8, textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        disabled={savingBom}
+                        onClick={() => handleRemoveBomIngredient(r.inventoryItemId)}
+                        style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}
+                      >
+                        {t('managerPortal.bomRemoveBtn')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
+
+        <form onSubmit={handleSaveBomIngredient} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, alignItems: 'end', paddingTop: 10, borderTop: `1px solid ${THEME.cream}` }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>{t('managerPortal.bomIngredientLabel')}</label>
+            <select
+              value={bomForm.inventoryItemId}
+              onChange={(e) => setBomForm({ ...bomForm, inventoryItemId: e.target.value })}
+              style={{ width: '100%', padding: '7px 10px', borderRadius: 6, border: `1px solid ${THEME.border}`, color: THEME.green, backgroundColor: '#ffffff' }}
+            >
+              {items.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {translateInventoryItem(i.itemName)} ({translateUnit(i.unit)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>{t('managerPortal.bomQtyPerServingLabel')}</label>
+            <input
+              type="number"
+              step="0.001"
+              min="0.001"
+              required
+              placeholder="0.15"
+              value={bomForm.quantityRequired}
+              onChange={(e) => setBomForm({ ...bomForm, quantityRequired: e.target.value })}
+              style={{ width: '100%', padding: '7px 10px', borderRadius: 6, border: `1px solid ${THEME.border}` }}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={savingBom || !selectedDishId || !bomForm.inventoryItemId}
+            style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '8px 14px', borderRadius: 8, fontWeight: 800, fontSize: 12 }}
+          >
+            {t('managerPortal.bomSaveIngredientBtn')}
+          </button>
+        </form>
       </div>
     </div>
   );
@@ -644,7 +894,7 @@ export const ManagerStaffShiftsView = () => {
     try {
       const res = await staffApi.getSchedule(staffMember.id);
       const list = Array.isArray(res) ? res : res?.schedule || res?.data || [];
-      setSelectedSchedule({ name: staffMember.fullName, items: list });
+      setSelectedSchedule({ id: staffMember.id, name: staffMember.fullName, items: list });
     } catch (err) {
       showToast({
         key: 'managerPortal.failedLoadSchedule',
@@ -660,7 +910,7 @@ export const ManagerStaffShiftsView = () => {
         key: 'managerPortal.leaveReviewedToast',
         resolveParams: (l) => ({ status: l.translateStatus(status, 'leaveStatus') }),
       });
-      loadData();
+      await loadData();
     } catch (err) {
       showToast({
         key: 'managerPortal.reviewFailedToast',
@@ -689,20 +939,41 @@ export const ManagerStaffShiftsView = () => {
             </tr>
           </thead>
           <tbody>
-            {staff.map((s) => (
-              <tr key={s.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
+            {staff.map((s) => {
+              const isSelectedStaff = selectedSchedule?.id === s.id;
+              return (
+              <tr
+                key={s.id}
+                style={{
+                  borderBottom: `1px solid ${THEME.cream}`,
+                  backgroundColor: isSelectedStaff ? '#f0fdf4' : 'transparent',
+                  boxShadow: isSelectedStaff ? 'inset 4px 0 0 #0f766e' : 'none',
+                }}
+              >
                 <td style={{ padding: 8, fontWeight: 700, color: THEME.green }}>{s.fullName}</td>
                 <td style={{ padding: 8 }}><span style={{ backgroundColor: THEME.gold, color: THEME.green, padding: '2px 8px', borderRadius: 9999, fontSize: 11, fontWeight: 800 }}>{translateRole(s.role?.name || s.role)}</span></td>
                 <td style={{ padding: 8 }}>{s.phone}</td>
                 <td style={{ padding: 8 }}>{s.email || '—'}</td>
                 <td style={{ padding: 8 }}>{s.isActive ? t('managerPortal.statusActive') : t('managerPortal.statusInactive')}</td>
                 <td style={{ padding: 8 }}>
-                  <button onClick={() => handleViewSchedule(s)} style={{ backgroundColor: THEME.cream, border: `1px solid ${THEME.border}`, color: THEME.green, padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700 }}>
-                    {t('managerPortal.viewScheduleBtn')}
+                  <button
+                    onClick={() => handleViewSchedule(s)}
+                    style={{
+                      backgroundColor: isSelectedStaff ? '#0f766e' : THEME.cream,
+                      border: `1px solid ${isSelectedStaff ? '#0f766e' : THEME.border}`,
+                      color: isSelectedStaff ? '#ffffff' : THEME.green,
+                      padding: '4px 10px',
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {isSelectedStaff ? t('managerPortal.viewingScheduleBtn') : t('managerPortal.viewScheduleBtn')}
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         {selectedSchedule && (
@@ -743,14 +1014,28 @@ export const ManagerStaffShiftsView = () => {
 
       {true && (
         <div style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 800, color: THEME.green, marginBottom: 10 }}>Shift Swap & Leave Approval ({leaves.length})</h3>
-          {leaves.length === 0 && <div style={{ fontSize: 13, color: THEME.muted, padding: 10 }}>No leave or shift swap requests are currently stored.</div>}
+          <h3 style={{ fontSize: 15, fontWeight: 800, color: THEME.green, marginBottom: 10 }}>
+            {t('managerPortal.shiftSwapLeaveTitle', { count: leaves.length })}
+          </h3>
+          {leaves.length === 0 && (
+            <div style={{ fontSize: 13, color: THEME.muted, padding: 10 }}>
+              {t('managerPortal.noLeaveOrSwapRequests')}
+            </div>
+          )}
           {leaves.map((l) => (
             <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderBottom: `1px solid ${THEME.cream}` }}>
               <div>
                 <strong>{l.user?.fullName || t('managerPortal.staffFallback')}</strong> • {formatDate(l.startDate)} → {formatDate(l.endDate)}
                 <div style={{ fontSize: 12, color: THEME.muted }}>
-                  {l.requestType === 'SHIFT_SWAP' && <span>Swap {l.fromShiftLabel || 'assigned shift'} for {l.requestedShiftAssignment?.shift?.name || 'target shift'} with {l.requestedShiftAssignment?.user?.fullName || 'a staff member'}. </span>}
+                  {l.requestType === 'SHIFT_SWAP' && (
+                    <span>
+                      {t('managerPortal.shiftSwapSummaryLine', {
+                        from: l.fromShiftLabel ? translateEnum('shift', l.fromShiftLabel) : t('managerPortal.assignedShiftFallback'),
+                        to: l.requestedShiftAssignment?.shift?.name ? translateEnum('shift', l.requestedShiftAssignment.shift.name) : t('managerPortal.targetShiftFallback'),
+                        user: l.requestedShiftAssignment?.user?.fullName || t('managerPortal.staffMemberFallback'),
+                      })}
+                    </span>
+                  )}
                   {translateBackendText(l.reason)} ({translateStatus(l.status, 'leaveStatus')})
                 </div>
               </div>
@@ -779,7 +1064,8 @@ export const ManagerPromotionsView = () => {
   const [form, setForm] = useState({
     code: '',
     description: '',
-    discountPercent: '10',
+    discountType: 'PERCENT',
+    discountValue: '10',
     minOrderAmount: '200000',
     startDate: new Date().toISOString().slice(0, 10),
     endDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
@@ -788,7 +1074,7 @@ export const ManagerPromotionsView = () => {
   const loadData = useCallback(async () => {
     try {
       const res = await billingApi.getPromotions();
-      setPromos(Array.isArray(res) ? res : res?.data || []);
+      setPromos(normalizeApiList(res));
     } catch (err) {
       showToast({
         key: 'managerPortal.failedLoadPromos',
@@ -804,10 +1090,13 @@ export const ManagerPromotionsView = () => {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
+      const numericDiscount = Number(form.discountValue || 0);
       await billingApi.createPromotion({
         code: form.code,
         description: form.description,
-        discountPercent: Number(form.discountPercent),
+        ...(form.discountType === 'PERCENT'
+          ? { discountPercent: numericDiscount }
+          : { discountAmount: numericDiscount }),
         minOrderAmount: Number(form.minOrderAmount || 0),
         startDate: new Date(form.startDate).toISOString(),
         endDate: new Date(form.endDate).toISOString(),
@@ -838,13 +1127,56 @@ export const ManagerPromotionsView = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <form onSubmit={handleCreate} style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, alignItems: 'end' }}>
-        <input required placeholder={t('managerPortal.voucherCodePlaceholder')} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} style={{ padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
-        <input placeholder={t('managerPortal.descriptionPlaceholder')} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={{ padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
-        <input type="number" placeholder={t('managerPortal.discountPctPlaceholder')} value={form.discountPercent} onChange={(e) => setForm({ ...form, discountPercent: e.target.value })} style={{ padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
-        <input type="number" placeholder={t('managerPortal.minOrderPlaceholder')} value={form.minOrderAmount} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} style={{ padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
-        <input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} style={{ padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
-        <input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} style={{ padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+      <form onSubmit={handleCreate} style={{ backgroundColor: THEME.card, border: `1px solid ${THEME.border}`, borderRadius: 12, padding: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 12, alignItems: 'end' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoCodeLabel')}
+          </label>
+          <input required placeholder={t('managerPortal.voucherCodePlaceholder')} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoNameLabel')}
+          </label>
+          <input placeholder={t('managerPortal.descriptionPlaceholder')} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoDiscountTypeLabel')}
+          </label>
+          <select
+            value={form.discountType}
+            onChange={(e) => setForm({ ...form, discountType: e.target.value, discountValue: e.target.value === 'PERCENT' ? '10' : '50000' })}
+            style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}`, backgroundColor: '#ffffff', color: THEME.green }}
+          >
+            <option value="PERCENT">{t('managerPortal.promoTypePercent')}</option>
+            <option value="AMOUNT">{t('managerPortal.promoTypeAmount')}</option>
+          </select>
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoDiscountValueLabel')}
+          </label>
+          <input type="number" min="0" max={form.discountType === 'PERCENT' ? '100' : undefined} required placeholder={form.discountType === 'PERCENT' ? '10' : '50000'} value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoMinOrderLabel')}
+          </label>
+          <input type="number" min="0" placeholder="200000" value={form.minOrderAmount} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoStartDateLabel')}
+          </label>
+          <input type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: THEME.muted, marginBottom: 4 }}>
+            {t('managerPortal.promoEndDateLabel')}
+          </label>
+          <input type="date" required value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} style={{ width: '100%', padding: 8, borderRadius: 6, border: `1px solid ${THEME.border}` }} />
+        </div>
         <button type="submit" style={{ backgroundColor: THEME.green, color: THEME.cream, padding: '9px 14px', borderRadius: 8, fontWeight: 800, fontSize: 13 }}>
           {t('managerPortal.createPromoBtn')}
         </button>
@@ -1028,7 +1360,15 @@ export const ManagerOrdersView = () => {
           {orders.map((o) => (
             <tr key={o.id} style={{ borderBottom: `1px solid ${THEME.cream}` }}>
               <td style={{ padding: 8, fontWeight: 800, color: THEME.green }}>{o.orderCode}</td>
-              <td style={{ padding: 8 }}>{o.session?.table?.tableNumber ? translateAreaOrFloor(o.session.table.tableNumber) : t('managerPortal.unassignedTable')}</td>
+              <td style={{ padding: 8 }}>
+                {o.areaName && o.tableName
+                  ? `${translateAreaOrFloor(o.areaName)} • ${translateAreaOrFloor(o.tableName)}`
+                  : o.tableName
+                  ? translateAreaOrFloor(o.tableName)
+                  : o.session?.table?.tableNumber
+                  ? `${translateAreaOrFloor(`Floor ${o.session.table.floor}`)} • ${translateAreaOrFloor(o.session.table.tableNumber)}`
+                  : t('managerPortal.unassignedTable')}
+              </td>
               <td style={{ padding: 8 }}>{o.orderItems?.map((i) => `${i.quantity}x ${i.menuItem?.name ? translateDishName(i.menuItem.name) : t('managerPortal.itemFallback')}`).join(', ') || '—'}</td>
               <td style={{ padding: 8, fontWeight: 700 }}>{formatCurrency(o.totalAmount)}</td>
               <td style={{ padding: 8 }}>

@@ -296,6 +296,7 @@ export const attendanceApi = {
     const qs = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== '')).toString();
     return apiRequest(`/api/v1/attendance/me${qs ? `?${qs}` : ''}`);
   },
+  getMyStatus: () => apiRequest('/api/v1/attendance/my-status'),
   getRecords: () => apiRequest('/api/v1/attendance/records'),
   getLeaveRequests: () => apiRequest('/api/v1/attendance/leave-requests'),
   createLeaveRequest: (payload) => apiRequest('/api/v1/attendance/leave-requests', { method: 'POST', body: payload }),
