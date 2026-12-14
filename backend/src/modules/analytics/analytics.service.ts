@@ -1,18 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
-  AnomalySeverity,
   AnomalyStatus,
-  AnomalyType,
-  ForecastType,
-  RecommendationPriority,
   RecommendationStatus,
-  RecommendationType,
 } from '../../generated/prisma/enums.js';
+import { ForecastTrainerService } from './ml/forecast-trainer.service.js';
+import { AnomalyDetectorService } from './ml/anomaly-detector.service.js';
+import { RecommendationEngineService } from './ml/recommendation-engine.service.js';
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly forecastTrainer: ForecastTrainerService,
+    private readonly anomalyDetector: AnomalyDetectorService,
+    private readonly recommendationEngine: RecommendationEngineService,
+  ) {}
 
   async getDashboardSummary() {
     const [
@@ -191,140 +194,11 @@ export class AnalyticsService {
   }
 
   async getRevenueForecast(horizon: '7d' | '4w' | '3m' = '7d') {
-    const [forecasts, orders] = await Promise.all([
-      this.prisma.aiForecast.findMany({
-        where: { forecastType: ForecastType.REVENUE },
-        orderBy: { targetDate: 'asc' },
-      }),
-      this.prisma.order.findMany({
-        where: { status: { not: 'CANCELLED' } },
-        orderBy: { createdAt: 'asc' },
-      }),
-    ]);
-
-    const totalHistorical = orders.reduce((s, o) => s + Number(o.totalAmount), 0);
-    const avgDailyBase = orders.length > 0 ? Math.max(totalHistorical / Math.max(1, orders.length), 2500000) : 8500000;
-
-    // Build timeline combining DB forecasts + ML horizon projections
-    const dbSeries = forecasts.map((f) => ({
-      id: f.id,
-      date: f.targetDate.toISOString().slice(0, 10),
-      predictedValue: Number(f.predictedValue),
-      actualValue: f.actualValue ? Number(f.actualValue) : null,
-      lowerBound: Math.round(Number(f.predictedValue) * 0.9),
-      upperBound: Math.round(Number(f.predictedValue) * 1.1),
-      modelVersion: f.modelVersion,
-      source: 'db_model',
-    }));
-
-    const steps = horizon === '7d' ? 7 : horizon === '4w' ? 4 : 3;
-    const generatedSeries = [];
-    const now = new Date();
-    for (let i = 1; i <= steps; i++) {
-      const target = new Date(now);
-      let label = '';
-      let multiplier = 1;
-      if (horizon === '7d') {
-        target.setDate(now.getDate() + i);
-        label = target.toISOString().slice(0, 10);
-        const day = target.getDay();
-        multiplier = day === 0 || day === 6 ? 1.25 : 0.95 + (i % 3) * 0.05;
-      } else if (horizon === '4w') {
-        target.setDate(now.getDate() + i * 7);
-        label = `Week +${i}`;
-        multiplier = 7 * (1 + i * 0.03);
-      } else {
-        target.setMonth(now.getMonth() + i);
-        label = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`;
-        multiplier = 30 * (1 + i * 0.04);
-      }
-
-      const predicted = Math.round(avgDailyBase * multiplier);
-      generatedSeries.push({
-        id: `baseline-${horizon}-${i}`,
-        date: label,
-        predictedValue: predicted,
-        actualValue: null,
-        lowerBound: Math.round(predicted * 0.88),
-        upperBound: Math.round(predicted * 1.12),
-        modelVersion: 'Statistical-Baseline-v1',
-        source: 'statistical_baseline',
-      });
-    }
-
-    const totalPredicted = generatedSeries.reduce((s, p) => s + p.predictedValue, 0);
-
-    return {
-      horizon,
-      modelInfo: {
-        algorithm: 'Statistical Baseline Projection (Historical Moving Average)',
-        hasTrainedMlModel: dbSeries.length > 0,
-        version: dbSeries[0]?.modelVersion || 'Statistical-Baseline-v1',
-        confidenceLevel: '±12% Heuristic Band',
-      },
-      summary: {
-        totalPredicted,
-        historicalBaseline: totalHistorical,
-        peakPeriod: generatedSeries.reduce((max, p) => (p.predictedValue > max.predictedValue ? p : max), generatedSeries[0]),
-      },
-      dbForecasts: dbSeries,
-      series: generatedSeries,
-    };
+    return this.forecastTrainer.generateRevenueForecast(horizon);
   }
 
   async getDemandForecast(days = 7) {
-    const [menuItems, orderItems, dbDemand] = await Promise.all([
-      this.prisma.menuItem.findMany({ include: { category: true } }),
-      this.prisma.orderItem.findMany(),
-      this.prisma.aiForecast.findMany({
-        where: { forecastType: ForecastType.DEMAND },
-        orderBy: { targetDate: 'asc' },
-      }),
-    ]);
-
-    const soldByMenu = new Map<string, number>();
-    for (const oi of orderItems) {
-      if (oi.itemStatus === 'REJECTED') continue;
-      soldByMenu.set(oi.menuItemId, (soldByMenu.get(oi.menuItemId) || 0) + oi.quantity);
-    }
-
-    const items = menuItems.map((m, idx) => {
-      const recentSold = soldByMenu.get(m.id) || 0;
-      const dailyRate = recentSold > 0 ? Math.max(recentSold / 7, 2) : 4 + (idx % 5) * 2;
-      const predictedQty = Math.round(dailyRate * days * (m.isRecommendable ? 1.15 : 0.95));
-      const expectedRevenue = predictedQty * Number(m.price);
-      const demandLevel = predictedQty >= days * 7 ? 'HIGH' : predictedQty >= days * 3 ? 'MODERATE' : 'LOW';
-
-      return {
-        menuItemId: m.id,
-        name: m.name,
-        category: m.category?.name || 'General',
-        price: Number(m.price),
-        recentSold,
-        predictedQty,
-        expectedRevenue,
-        demandLevel,
-        isAvailable: m.isAvailable,
-      };
-    });
-
-    items.sort((a, b) => b.predictedQty - a.predictedQty);
-
-    return {
-      days,
-      modelInfo: {
-        algorithm: 'Statistical Baseline Projection (Order Velocity)',
-        hasTrainedMlModel: dbDemand.length > 0,
-        dbRecordsCount: dbDemand.length,
-      },
-      summary: {
-        totalPredictedServings: items.reduce((s, i) => s + i.predictedQty, 0),
-        totalExpectedRevenue: items.reduce((s, i) => s + i.expectedRevenue, 0),
-        highDemandCount: items.filter((i) => i.demandLevel === 'HIGH').length,
-        lowDemandCount: items.filter((i) => i.demandLevel === 'LOW').length,
-      },
-      items,
-    };
+    return this.forecastTrainer.generateDishDemandForecast(days);
   }
 
   async getProfitabilityAnalysis() {
@@ -532,145 +406,36 @@ export class AnalyticsService {
   }
 
   async getAnomalies() {
-    const anomalies = await this.prisma.aiAnomaly.findMany({
-      orderBy: { detectedAt: 'desc' },
-    });
-
-    return {
-      summary: {
-        total: anomalies.length,
-        critical: anomalies.filter((a) => a.severity === AnomalySeverity.CRITICAL).length,
-        high: anomalies.filter((a) => a.severity === AnomalySeverity.HIGH).length,
-        open: anomalies.filter((a) => a.status === AnomalyStatus.OPEN || a.status === AnomalyStatus.INVESTIGATING).length,
-      },
-      items: anomalies.map((a) => ({
-        ...a,
-        detectedValue: Number(a.detectedValue),
-        expectedValue: Number(a.expectedValue),
-      })),
-    };
+    return this.anomalyDetector.getAnomaliesReport();
   }
 
   async runAnomalyScan() {
-    const [inventoryItems, movements] = await Promise.all([
-      this.prisma.inventoryItem.findMany(),
-      this.prisma.stockMovement.findMany({
-        where: { movementType: 'WASTE_SPOILED' },
-        include: { inventoryItem: true },
-        orderBy: { createdAt: 'desc' },
-        take: 10,
-      }),
-    ]);
-
-    const created = [];
-    for (const inv of inventoryItems) {
-      if (Number(inv.currentStock) < 0 || Number(inv.currentStock) <= Number(inv.minAlertThreshold) * 0.25) {
-        const existing = await this.prisma.aiAnomaly.findFirst({
-          where: {
-            anomalyType: AnomalyType.INVENTORY,
-            status: AnomalyStatus.OPEN,
-            description: { contains: inv.itemName },
-          },
-        });
-        if (!existing) {
-          const item = await this.prisma.aiAnomaly.create({
-            data: {
-              anomalyType: AnomalyType.INVENTORY,
-              description: `Severe stock depletion detected for ${inv.itemName}: current stock ${Number(inv.currentStock)} ${inv.unit} vs threshold ${Number(inv.minAlertThreshold)} ${inv.unit}`,
-              severity: Number(inv.currentStock) <= 0 ? AnomalySeverity.CRITICAL : AnomalySeverity.HIGH,
-              detectedValue: inv.currentStock,
-              expectedValue: inv.minAlertThreshold,
-              status: AnomalyStatus.OPEN,
-            },
-          });
-          created.push(item);
-        }
-      }
-    }
-
-    for (const m of movements) {
-      if (Math.abs(Number(m.quantity)) > 5) {
-        const desc = `Elevated spoilage movement for ${m.inventoryItem?.itemName || 'ingredient'}: ${Number(m.quantity)} ${m.inventoryItem?.unit || ''}`;
-        const existing = await this.prisma.aiAnomaly.findFirst({
-          where: { description: desc, status: AnomalyStatus.OPEN },
-        });
-        if (!existing) {
-          const item = await this.prisma.aiAnomaly.create({
-            data: {
-              anomalyType: AnomalyType.CONSUMPTION,
-              description: desc,
-              severity: AnomalySeverity.MEDIUM,
-              detectedValue: Math.abs(Number(m.quantity)),
-              expectedValue: 1,
-              status: AnomalyStatus.OPEN,
-            },
-          });
-          created.push(item);
-        }
-      }
-    }
-
-    return {
-      scannedAt: new Date().toISOString(),
-      newAnomaliesDetected: created.length,
-      created,
-    };
+    return this.anomalyDetector.scanAndPersistAnomalies();
   }
 
   async updateAnomalyStatus(id: string, status: AnomalyStatus) {
-    const existing = await this.prisma.aiAnomaly.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Anomaly ${id} not found`);
-
-    return this.prisma.aiAnomaly.update({
-      where: { id },
-      data: { status },
-    });
+    return this.anomalyDetector.updateAnomalyStatus(id, status);
   }
 
   async getRecommendations() {
-    const [dbRecs, invIntel] = await Promise.all([
-      this.prisma.aiRecommendation.findMany({ orderBy: { createdAt: 'desc' } }),
-      this.getInventoryIntelligence(7),
-    ]);
-
-    // Auto-generate rule-based recommendations if none exist for critical ROP breaches
-    for (const item of invIntel.items) {
-      if (item.status === 'Critical Low' && item.recommendedOrderQty > 0) {
-        const exists = dbRecs.some((r) => r.relatedEntityId === item.id && r.status === RecommendationStatus.PENDING);
-        if (!exists) {
-          const created = await this.prisma.aiRecommendation.create({
-            data: {
-              recommendationType: RecommendationType.INVENTORY,
-              title: `Restock ${item.itemName} immediately`,
-              description: `Stock (${item.currentStock} ${item.unit}) is below Safety Stock (${item.safetyStock} ${item.unit}) & ROP (${item.reorderPoint} ${item.unit}). Recommended purchase order: ${item.recommendedOrderQty} ${item.unit}.`,
-              priority: RecommendationPriority.CRITICAL,
-              relatedEntityId: item.id,
-              status: RecommendationStatus.PENDING,
-            },
-          });
-          dbRecs.unshift(created);
-        }
-      }
-    }
-
-    return {
-      summary: {
-        total: dbRecs.length,
-        pending: dbRecs.filter((r) => r.status === RecommendationStatus.PENDING).length,
-        accepted: dbRecs.filter((r) => r.status === RecommendationStatus.ACCEPTED).length,
-        completed: dbRecs.filter((r) => r.status === RecommendationStatus.COMPLETED).length,
-      },
-      items: dbRecs,
-    };
+    return this.recommendationEngine.getRecommendations();
   }
 
-  async updateRecommendationStatus(id: string, status: RecommendationStatus) {
-    const existing = await this.prisma.aiRecommendation.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`Recommendation ${id} not found`);
+  async updateRecommendationStatus(id: string, status: RecommendationStatus | string) {
+    return this.recommendationEngine.updateRecommendationStatus(id, status);
+  }
 
-    return this.prisma.aiRecommendation.update({
-      where: { id },
-      data: { status },
-    });
+  async trainAndRefreshMlInsights() {
+    const [forecastTrain, anomalyScan, recs] = await Promise.all([
+      this.forecastTrainer.persistTrainedForecasts(),
+      this.anomalyDetector.scanAndPersistAnomalies(),
+      this.recommendationEngine.getRecommendations(),
+    ]);
+    return {
+      trainedAt: new Date().toISOString(),
+      forecastTrain,
+      anomalyScan,
+      recommendationsTotal: recs.summary.total,
+    };
   }
 }

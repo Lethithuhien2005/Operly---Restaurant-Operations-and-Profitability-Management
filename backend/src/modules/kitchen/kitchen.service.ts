@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { OrderItemStatus, OrderStatus } from '../../generated/prisma/enums.js';
+import { OrderItemStatus, OrderStatus, SessionStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { KitchenQueryDto } from './dto/kitchen-query.dto.js';
@@ -29,6 +29,9 @@ export class KitchenService {
     const orders = await this.prisma.order.findMany({
       where: {
         status: { in: [OrderStatus.CREATED, OrderStatus.CONFIRMED, OrderStatus.IN_PROGRESS] },
+        session: {
+          status: { in: [SessionStatus.OPEN, SessionStatus.PAYING] },
+        },
         orderItems: {
           some: {
             itemStatus: { in: activeStatuses },
@@ -97,6 +100,7 @@ export class KitchenService {
           unitPrice: item.unitPrice,
           costPrice: item.costPrice,
           rejectionReason: item.rejectionReason,
+          isPriority: item.isPriority,
           createdAt: item.createdAt,
         })),
       };

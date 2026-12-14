@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
+import { StaffShiftAttendanceControl } from '../components/StaffShiftAttendanceControl';
+import { tablesApi } from '../api/client';
 
 export const WaiterFloorScreen = () => {
   const {
     currentUser,
     tables,
+    kdsTickets,
     readyDishesList,
     markItemServed,
     resetTableToAvailable,
@@ -28,6 +31,12 @@ export const WaiterFloorScreen = () => {
   const [selectedTableId, setSelectedTableId] = useState('T05');
   const [isAlertDrawerOpen, setIsAlertDrawerOpen] = useState(false);
   const [confirmCleanModal, setConfirmCleanModal] = useState(false);
+  const [tableOperation, setTableOperation] = useState(null);
+  const [targetTableDbId, setTargetTableDbId] = useState('');
+  const [mergeSelectedIds, setMergeSelectedIds] = useState([]);
+  const [mergePrimaryId, setMergePrimaryId] = useState('');
+  const [splitQuantities, setSplitQuantities] = useState({});
+  const [isSavingTableOperation, setIsSavingTableOperation] = useState(false);
 
   useEffect(() => {
     if (currentUser?.frontendRole !== 'waiter') return undefined;
@@ -39,6 +48,56 @@ export const WaiterFloorScreen = () => {
   }, [currentUser?.frontendRole, refreshWaiterFloorData, showToast]);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId) || tables[0];
+  const selectedTableItems = kdsTickets
+    .filter((ticket) => (
+      selectedTable?.sessionId && ticket.sessionId
+        ? ticket.sessionId === selectedTable.sessionId
+        : selectedTable?.dbId && ticket.tableDbId
+          ? ticket.tableDbId === selectedTable.dbId
+          : ticket.tableId === selectedTable?.id
+    ))
+    .flatMap((ticket) => (ticket.items || []).map((item) => ({
+      ...item,
+      orderDbId: ticket.orderDbId || ticket.dbId,
+      orderCode: ticket.orderId || ticket.ticketId,
+    })))
+    .filter((item) => item.id && !['spoiled', 'cancelled', 'rejected'].includes(String(item.status || '').toLowerCase()));
+
+  const submitTableOperation = async () => {
+    if (!selectedTable?.dbId) return;
+    setIsSavingTableOperation(true);
+    try {
+      if (tableOperation === 'merge') {
+        const uniqueIds = [...new Set(mergeSelectedIds)].filter(Boolean);
+        if (uniqueIds.length < 2) {
+          throw new Error(t('waiter.minTwoTablesError'));
+        }
+        const primaryId = uniqueIds.includes(mergePrimaryId) ? mergePrimaryId : uniqueIds[0];
+        await tablesApi.mergeTables({
+          primaryTableId: primaryId,
+          memberTableIds: uniqueIds,
+        });
+        showToast(t('waiter.mergeTablesSuccess'));
+      } else {
+        if (!targetTableDbId) return;
+        const items = selectedTableItems.filter((item) => Number(splitQuantities[item.id] || 0) > 0)
+          .map((item) => ({ orderItemId: item.id, quantity: Number(splitQuantities[item.id]) }));
+        if (!items.length) throw new Error(t('waiter.splitItemsError'));
+        await tablesApi.splitTable({ sourceTableId: selectedTable.dbId, targetTableId: targetTableDbId, items });
+        showToast(t('waiter.splitItemsSuccess'));
+      }
+      await refreshWaiterFloorData();
+      setTableOperation(null);
+      setTargetTableDbId('');
+      setMergeSelectedIds([]);
+      setMergePrimaryId('');
+      setSplitQuantities({});
+    } catch (error) {
+      showToast(error?.message || t('waiter.tableOperationError'));
+    } finally {
+      setIsSavingTableOperation(false);
+    }
+  };
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -67,6 +126,8 @@ export const WaiterFloorScreen = () => {
             </div>
           </div>
 
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <StaffShiftAttendanceControl />
           <button
             onClick={() => setIsAlertDrawerOpen(true)}
             style={{
@@ -84,6 +145,7 @@ export const WaiterFloorScreen = () => {
             <span>🔔</span>
             <span>{t('waiter.alertsBtn', { count: readyDishesList.length })}</span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -169,13 +231,7 @@ export const WaiterFloorScreen = () => {
           </div>
         )}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: '12px'
-          }}
-        >
+        <div className="waiter-table-grid">
           {tables.map((tbl) => {
             const badge = getStatusBadge(tbl.status);
             const isSelected = tbl.id === selectedTableId;
@@ -245,6 +301,30 @@ export const WaiterFloorScreen = () => {
                   {t('waiter.seatsCount', { count: tbl.seats || tbl.capacity })}
                 </div>
 
+                {tbl.mergeGroup && (
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      padding: '4px 7px',
+                      borderRadius: '6px',
+                      fontSize: '10px',
+                      fontWeight: 800,
+                      backgroundColor: tbl.mergeGroup.isPrimary ? '#e0f2fe' : '#f1f5f9',
+                      color: tbl.mergeGroup.isPrimary ? '#075985' : '#475569',
+                      border: `1px solid ${tbl.mergeGroup.isPrimary ? '#7dd3fc' : '#cbd5e1'}`,
+                    }}
+                  >
+                    {tbl.mergeGroup.isPrimary
+                      ? t('waiter.primaryMergedBadge', {
+                          tables: (tbl.mergeGroup.memberTableNumbers || []).join(', '),
+                          capacity: tbl.mergeGroup.totalCapacity || tbl.capacity,
+                        })
+                      : t('waiter.secondaryMergedBadge', {
+                          primary: tbl.mergeGroup.mergedIntoTableNumber || tbl.mergeGroup.primaryTableNumber,
+                        })}
+                  </div>
+                )}
+
                 {tbl.note && (
                   <div style={{ fontSize: '10px', color: '#475569', marginTop: '6px', fontWeight: 600 }}>
                     {translateBackendText(tbl.note)}
@@ -303,10 +383,167 @@ export const WaiterFloorScreen = () => {
                 {selectedTable.orderId}
               </div>
             )}
+            {(selectedTable.status === 'Occupied' || selectedTable.billRequested) && selectedTable.dbId && (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  onClick={() => {
+                    setTableOperation('merge');
+                    setTargetTableDbId('');
+                    setMergeSelectedIds(selectedTable?.dbId ? [selectedTable.dbId] : []);
+                    setMergePrimaryId(selectedTable?.dbId || '');
+                  }}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 8, background: '#e0f2fe', color: '#075985', fontWeight: 800 }}
+                >
+                  {t('waiter.mergeTableAction')}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!selectedTableItems.length) {
+                      showToast(t('waiter.noItemsToSplitToast'));
+                      return;
+                    }
+                    setTableOperation('split');
+                    setTargetTableDbId('');
+                    setSplitQuantities({});
+                  }}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 8, background: '#fef3c7', color: '#92400e', fontWeight: 800 }}
+                >
+                  {t('waiter.splitTableAction')}
+                </button>
+              </div>
+            )}
 
           </div>
         </div>
       </div>
+
+      {tableOperation && (
+        <div className="modal-overlay" onClick={() => setTableOperation(null)}>
+          <div className="modal-card" onClick={(event) => event.stopPropagation()} style={{ width: 'min(540px, 96vw)', maxHeight: '85vh', overflowY: 'auto', padding: 18 }}>
+            <h3 style={{ fontSize: 17, fontWeight: 900, marginBottom: 12 }}>{tableOperation === 'merge' ? t('waiter.mergeTableTitle') : t('waiter.splitTableTitle')}</h3>
+
+            {tableOperation === 'merge' ? (() => {
+              const selectedMergeTables = tables.filter((tbl) => mergeSelectedIds.includes(tbl.dbId));
+              const totalCombinedCapacity = selectedMergeTables.reduce(
+                (sum, tbl) => sum + Number(tbl.capacity || tbl.seats || 0),
+                0,
+              );
+              const candidateTables = tables.filter(
+                (tbl) =>
+                  tbl.dbId &&
+                  (!tbl.mergeGroup || tbl.mergeGroup.primarySessionId === selectedTable?.sessionId || tbl.dbId === selectedTable?.dbId),
+              );
+
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>
+                      {t('waiter.selectMergeTablesLabel')}
+                    </span>
+                    <span style={{ backgroundColor: '#e0f2fe', color: '#075985', padding: '4px 10px', borderRadius: 9999, fontSize: 11, fontWeight: 800 }}>
+                      {t('waiter.totalCapacitySummary', { count: totalCombinedCapacity })}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8, maxHeight: 240, overflowY: 'auto', padding: 2 }}>
+                    {candidateTables.map((tbl) => {
+                      const checked = mergeSelectedIds.includes(tbl.dbId);
+                      return (
+                        <label
+                          key={tbl.dbId}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '8px 10px',
+                            borderRadius: 8,
+                            border: checked ? '2px solid #0f766e' : '1px solid #cbd5e1',
+                            backgroundColor: checked ? '#f0fdf4' : '#ffffff',
+                            cursor: 'pointer',
+                            fontSize: 12,
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => {
+                              setMergeSelectedIds((prev) => {
+                                const next = prev.includes(tbl.dbId)
+                                  ? prev.filter((id) => id !== tbl.dbId)
+                                  : [...prev, tbl.dbId];
+                                if (next.length > 0 && !next.includes(mergePrimaryId)) {
+                                  setMergePrimaryId(next[0]);
+                                } else if (next.length === 0) {
+                                  setMergePrimaryId('');
+                                }
+                                return next;
+                              });
+                            }}
+                          />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 800, color: '#0f172a' }}>{tbl.name}</div>
+                            <div style={{ fontSize: 10, color: '#64748b' }}>
+                              {t('waiter.seatsCount', { count: tbl.capacity || tbl.seats || 4 })} · {tbl.status === 'Available' ? t('waiter.emptyTable') : translateStatus(tbl.status, 'tableStatus')}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {selectedMergeTables.length > 0 && (
+                    <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: '#334155' }}>
+                      {t('waiter.selectPrimaryTableLabel')}
+                      <select
+                        value={mergePrimaryId || selectedMergeTables[0].dbId}
+                        onChange={(e) => setMergePrimaryId(e.target.value)}
+                        style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8, backgroundColor: '#ffffff' }}
+                      >
+                        {selectedMergeTables.map((tbl) => (
+                          <option key={tbl.dbId} value={tbl.dbId}>
+                            {tbl.name} ({t('waiter.seatsCount', { count: tbl.capacity || tbl.seats || 4 })})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+              );
+            })() : (
+              <>
+                <p style={{ color: '#64748b', fontSize: 12, marginBottom: 12 }}>{t('waiter.sourceTableLabel')}: {selectedTable?.name}</p>
+                <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700 }}>
+                  {t('waiter.targetTableLabel')}
+                  <select value={targetTableDbId} onChange={(event) => setTargetTableDbId(event.target.value)} style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8 }}>
+                    <option value="">{t('waiter.chooseTable')}</option>
+                    {tables.filter((table) => table.dbId && table.dbId !== selectedTable?.dbId && table.status === 'Available').map((table) => <option key={table.dbId} value={table.dbId}>{table.name} · {t('waiter.emptyTable')}</option>)}
+                  </select>
+                </label>
+                <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
+                  {selectedTableItems.map((item) => <label key={item.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 8, background: '#f8fafc', borderRadius: 8, fontSize: 12 }}><span style={{ flex: 1 }}><strong style={{ color: '#0f766e' }}>{item.orderCode}</strong> · {translateDishName(item.name)} <span style={{ color: '#64748b' }}>({t('waiter.splitQuantityLabel')}: {item.quantity})</span></span><input type="number" aria-label={`${item.orderCode} ${item.name} ${t('waiter.splitQuantityLabel')}`} min="0" max={item.quantity} value={splitQuantities[item.id] ?? '0'} onChange={(event) => setSplitQuantities((previous) => ({ ...previous, [item.id]: event.target.value }))} style={{ width: 72, padding: 6, border: '1px solid #cbd5e1', borderRadius: 6 }} /></label>)}
+                </div>
+              </>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+              <button onClick={() => setTableOperation(null)} style={{ padding: '9px 14px', borderRadius: 8, background: '#e2e8f0' }}>{t('waiter.cancelTableOperation')}</button>
+              <button
+                disabled={isSavingTableOperation || (tableOperation === 'merge' ? mergeSelectedIds.length < 2 : !targetTableDbId)}
+                onClick={submitTableOperation}
+                style={{
+                  padding: '9px 14px',
+                  borderRadius: 8,
+                  background: (tableOperation === 'merge' ? mergeSelectedIds.length < 2 : !targetTableDbId) ? '#94a3b8' : '#0f766e',
+                  color: '#fff',
+                  fontWeight: 800,
+                }}
+              >
+                {isSavingTableOperation ? t('waiter.savingTableOperation') : tableOperation === 'merge' ? t('waiter.mergeTablesConfirm') : t('waiter.splitItemsConfirm')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SCR-WAIT-03: Dish-Ready Notification Drawer */}
       {isAlertDrawerOpen && (
@@ -371,8 +608,9 @@ export const WaiterFloorScreen = () => {
                         </div>
                       )}
 
-                      <button
-                        onClick={() => markItemServed(alert.ticketId, alert.item.id)}
+                      {alert.item.status === 'Rejected' && <div role="alert" style={{ fontSize: 11, color: '#991b1b', fontWeight: 700, marginTop: 4 }}>Kitchen could not prepare this item: {alert.item.rejectionReason || 'Please ask your waiter for help.'}</div>}
+                      {alert.item.status === 'Ready' && <button
+                        onClick={() => markItemServed(alert.orderDbId, alert.item.id)}
                         style={{
                           marginTop: '10px',
                           width: '100%',
@@ -390,7 +628,7 @@ export const WaiterFloorScreen = () => {
                       >
                         <span>✓</span>
                         <span>{t('waiter.pickupMarkServedBtn')}</span>
-                      </button>
+                      </button>}
                     </div>
                   ))}
                 </div>

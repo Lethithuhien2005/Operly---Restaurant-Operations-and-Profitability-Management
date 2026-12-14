@@ -119,45 +119,35 @@ export const KNOWN_UNMAPPED_DATA_GAPS = [
 ] as const;
 
 // ---------------------------------------------------------------------------
-// Localized Fallback Labels (Zero Mixed-Language Leakage)
+// Fallback Labels (Raw Database Value Preserved When Unmapped)
 // ---------------------------------------------------------------------------
 const DOMAIN_FALLBACK_LABELS: Record<string, BilingualLabel> = {
   role: { en: 'Unspecified role', vi: 'Vai trò chưa xác định' },
   department: { en: 'Unspecified department', vi: 'Bộ phận chưa xác định' },
   status: { en: 'Unspecified status', vi: 'Trạng thái chưa xác định' },
-  'status.ambiguous': {
-    en: 'Status requires domain context',
-    vi: 'Trạng thái cần chỉ định ngữ cảnh',
-  },
   paymentMethod: { en: 'Unspecified payment method', vi: 'Phương thức thanh toán chưa xác định' },
   category: { en: 'Unspecified category', vi: 'Danh mục chưa xác định' },
-  dishName: { en: 'Untranslated menu item', vi: 'Món ăn chưa có bản dịch' },
-  dishDescription: { en: 'Untranslated item description', vi: 'Mô tả món ăn chưa có bản dịch' },
-  inventoryItem: { en: 'Untranslated ingredient', vi: 'Nguyên liệu chưa có bản dịch' },
   unit: { en: 'Unspecified unit', vi: 'Đơn vị chưa xác định' },
   station: { en: 'Unspecified kitchen station', vi: 'Khu bếp chưa xác định' },
-  modifier: { en: 'Untranslated option', vi: 'Tùy chọn chưa có bản dịch' },
   'permission.name': { en: 'System permission', vi: 'Quyền hệ thống' },
-  'permission.description': {
-    en: 'Permission description unavailable',
-    vi: 'Mô tả quyền chưa có bản dịch',
-  },
   auditAction: { en: 'System action', vi: 'Thao tác hệ thống' },
   area: { en: 'Unspecified area / table', vi: 'Khu vực / Bàn chưa xác định' },
-  backendText: { en: 'System notice unavailable', vi: 'Thông báo hệ thống chưa có bản dịch' },
   apiError: {
     en: 'An error occurred while processing the request.',
     vi: 'Đã xảy ra lỗi trong quá trình xử lý yêu cầu.',
   },
 };
 
-function getLocalizedFallbackLabel(domain: string, lang: SupportedLanguage): string {
+function getLocalizedFallbackLabel(domain: string, lang: SupportedLanguage, rawValue?: string): string {
+  if (rawValue && rawValue.trim()) {
+    return rawValue.trim();
+  }
   const exact = DOMAIN_FALLBACK_LABELS[domain];
   if (exact) return exact[lang];
   if (domain.endsWith('Status') || domain === 'status') {
     return DOMAIN_FALLBACK_LABELS.status[lang];
   }
-  return lang === 'vi' ? 'Nội dung chưa có bản dịch' : 'Untranslated value';
+  return '';
 }
 
 // ---------------------------------------------------------------------------
@@ -197,7 +187,7 @@ export function applyUnknownFallback(
 
   recordUnmappedValue(domain, trimmed);
 
-  const label = getLocalizedFallbackLabel(domain, lang);
+  const label = getLocalizedFallbackLabel(domain, lang, trimmed);
   if (options.mode === 'annotated') {
     return `${label} (${trimmed})`;
   }
@@ -1054,6 +1044,7 @@ export const UNIT_MAPPINGS: Record<string, BilingualLabel> = {
 export const SHIFT_MAPPINGS: Record<string, BilingualLabel> = {
   'Morning Shift': { en: 'Morning Shift', vi: 'Ca sáng' },
   'Evening Shift': { en: 'Evening Shift', vi: 'Ca tối' },
+  'Ad-hoc Check-in': { en: 'Unscheduled / Extra Shift', vi: 'Ca phát sinh ngoài lịch' },
   'Morning (08:00 - 16:00)': { en: 'Morning (08:00 - 16:00)', vi: 'Ca sáng (08:00 - 16:00)' },
   'Morning (08:00 - 16:30)': { en: 'Morning (08:00 - 16:30)', vi: 'Ca sáng (08:00 - 16:30)' },
   'Evening (16:00 - 23:00)': { en: 'Evening (16:00 - 23:00)', vi: 'Ca tối (16:00 - 23:00)' },
@@ -1425,6 +1416,15 @@ export function translateEnumValue(
     return options?.emptyPlaceholder ?? '—';
   }
   const raw = String(value);
+  if (domain === 'shift') {
+    const adHocMatch = raw.trim().match(/^Ad-hoc Check-in(?:\s*#(\d+))?$/i);
+    if (adHocMatch) {
+      const suffix = adHocMatch[1] ? ` #${adHocMatch[1]}` : '';
+      return lang === 'vi'
+        ? `Ca phát sinh ngoài lịch${suffix}`
+        : `Unscheduled / Extra Shift${suffix}`;
+    }
+  }
   const dict = DOMAIN_DICTIONARIES[domain];
   const found = dict ? findInDictionary(dict, raw) : undefined;
   if (found) return found[lang];
@@ -1716,6 +1716,19 @@ export function translateBackendTextValue(
   }
   const raw = String(text).trim();
 
+  const recommendationCategoryMatch = raw.match(/^Popular in (.+), a category you have ordered before$/i);
+  if (recommendationCategoryMatch) {
+    const category = translateCategoryValue(recommendationCategoryMatch[1], lang);
+    return lang === 'vi'
+      ? `Phổ biến trong danh mục ${category} mà bạn đã từng gọi món`
+      : `Popular in ${category}, a category you have ordered before`;
+  }
+  if (raw === 'Popular with customers based on completed menu item sales') {
+    return lang === 'vi'
+      ? 'Món ăn được nhiều khách ưa chuộng dựa trên dữ liệu bán hàng'
+      : raw;
+  }
+
   const exact =
     findInDictionary(BACKEND_TEXT_MAPPINGS, raw) ||
     findInDictionary(PROMOTION_DESCRIPTION_MAPPINGS, raw) ||
@@ -1886,6 +1899,100 @@ export function translateBackendTextValue(
       return `Phát hiện hao hụt tăng cao cho ${ingLabel}: ${qty}${unitLabel}`.trim();
     }
     return `Elevated spoilage movement for ${ingLabel}: ${qty}${unitLabel}`.trim();
+  }
+
+  // Pattern: ML Recommendation Engine dynamic safety stock restock note
+  const mlRestockDescMatch = raw.match(
+    /^Stock \(([\d.]+)\s+([^)]+)\) is below Safety Stock \(([\d.]+)\s+([^)]+)\)\.\s*Recommended purchase order:\s*\+?([\d.]+)\s+(.+?)\.?$/i
+  );
+  if (mlRestockDescMatch) {
+    const [, cur, u1, safety, u2, orderQty, u4] = mlRestockDescMatch;
+    if (lang === 'vi') {
+      return `Tồn kho (${cur} ${translateUnitValue(u1, 'vi')}) đang dưới mức Tồn an toàn (${safety} ${translateUnitValue(u2, 'vi')}). Đề xuất đặt mua: +${orderQty} ${translateUnitValue(u4, 'vi')}.`;
+    }
+    return raw;
+  }
+
+  // Pattern: ML Demand prep capacity rule
+  const prepCapTitleMatch = raw.match(/^Increase prep capacity for top-selling\s+(.+)$/i);
+  if (prepCapTitleMatch) {
+    const dishLabel = translateDishNameValue(prepCapTitleMatch[1], lang, options);
+    return lang === 'vi'
+      ? `Tăng công suất sơ chế cho món bán chạy: ${dishLabel}`
+      : `Increase prep capacity for top-selling ${dishLabel}`;
+  }
+
+  const prepCapDescMatch = raw.match(
+    /^(.+?)\s+reached\s+(\d+)\s+portions sold\s+\(~([\d.]+)\/day\)\.\s*Pre-batch mise-en-place\s*\+(\d+%)\s*before weekend dinner service\.?$/i
+  );
+  if (prepCapDescMatch) {
+    const [, dish, totalSold, velocity, boost] = prepCapDescMatch;
+    const dishLabel = translateDishNameValue(dish, lang, options);
+    if (lang === 'vi') {
+      return `${dishLabel} đã đạt ${totalSold} phần bán ra (~${velocity} phần/ngày). Cần sơ chế trước +${boost} trước ca tối cuối tuần.`;
+    }
+    return `${dishLabel} reached ${totalSold} portions sold (~${velocity}/day). Pre-batch mise-en-place +${boost} before weekend dinner service.`;
+  }
+
+  // Pattern: ML Profitability margin review rule
+  const marginTitleMatch = raw.match(/^Review margin & menu pricing for\s+(.+)$/i);
+  if (marginTitleMatch) {
+    const dishLabel = translateDishNameValue(marginTitleMatch[1], lang, options);
+    return lang === 'vi'
+      ? `Rà soát biên lợi nhuận & giá bán cho ${dishLabel}`
+      : `Review margin & menu pricing for ${dishLabel}`;
+  }
+
+  const marginDescMatch = raw.match(
+    /^Current gross margin is\s+(\d+)%\s+\(target\s*>=\s*(\d+)%\)\.\s*Consider\s*\+(\d+%)\s*price adjustment or portion cost audit\.?$/i
+  );
+  if (marginDescMatch) {
+    const [, marginPct, targetPct, inc] = marginDescMatch;
+    if (lang === 'vi') {
+      return `Biên lợi nhuận gộp hiện tại là ${marginPct}% (mục tiêu ≥ ${targetPct}%). Cân nhắc điều chỉnh giá +${inc} hoặc kiểm tra định mức giá vốn.`;
+    }
+    return raw;
+  }
+
+  // Pattern: ML Anomaly investigation rule
+  if (/^Audit open stock variance & wastage anomaly$/i.test(raw)) {
+    return lang === 'vi'
+      ? 'Kiểm kê chênh lệch tồn kho & bất thường hao hụt đang mở'
+      : 'Audit open stock variance & wastage anomaly';
+  }
+
+  const openAnomalyDescMatch = raw.match(
+    /^(\d+)\s+open operational anomaly alert\(s\) require shift audit and variance reconciliation\.?$/i
+  );
+  if (openAnomalyDescMatch) {
+    const count = openAnomalyDescMatch[1];
+    return lang === 'vi'
+      ? `Có ${count} cảnh báo bất thường vận hành đang mở cần đối soát chênh lệch theo ca.`
+      : raw;
+  }
+
+  // Pattern: ML Anomaly Detector ingredient & revenue variance alerts
+  const usageAnomalyMatch = raw.match(
+    /^Abnormal ingredient usage for\s+(.+?):\s*observed\s+([\d.-]+)\s+([^\s]+)\s+vs BOM expected\s+([\d.-]+)\s+([^\s]+)$/i
+  );
+  if (usageAnomalyMatch) {
+    const [, ing, obs, u1, exp, u2] = usageAnomalyMatch;
+    const ingLabel = translateInventoryItemValue(ing, lang, options);
+    if (lang === 'vi') {
+      return `Tiêu hao nguyên liệu bất thường cho ${ingLabel}: thực tế ${obs} ${translateUnitValue(u1, 'vi')} so với định mức BOM ${exp} ${translateUnitValue(u2, 'vi')}`;
+    }
+    return `Abnormal ingredient usage for ${ingLabel}: observed ${obs} ${u1} vs BOM expected ${exp} ${u2}`;
+  }
+
+  const revAnomalyMatch = raw.match(
+    /^Daily revenue variance spike on\s+([\d-]+):\s*observed\s+([\d.-]+)\s+VND\s+vs expected\s+([\d.-]+)\s+VND$/i
+  );
+  if (revAnomalyMatch) {
+    const [, dateStr, obs, exp] = revAnomalyMatch;
+    if (lang === 'vi') {
+      return `Biến động doanh thu ngày bất thường (${dateStr}): thực tế ${Number(obs).toLocaleString('vi-VN')} đ so với kỳ vọng ${Number(exp).toLocaleString('vi-VN')} đ`;
+    }
+    return `Daily revenue variance spike on ${dateStr}: observed ${Number(obs).toLocaleString('en-US')} VND vs expected ${Number(exp).toLocaleString('en-US')} VND`;
   }
 
   // Pattern: Void Dish: <dish> (<table>)

@@ -161,55 +161,144 @@ input, select, textarea {
   background-color: #475569;
 }
 
-/* Device Viewport Simulators */
+/* Device Viewport Containers (Full-width responsive Web + Mobile) */
 .proto-viewport-wrapper {
   flex: 1;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  padding: 16px;
+  align-items: stretch;
+  width: 100%;
+  padding: 0;
   overflow-y: auto;
 }
 
-/* Mobile Simulator for Customer and Waiter */
+.proto-viewport-wrapper > * {
+  width: 100%;
+}
+
+/* Customer & Waiter Responsive Container */
 .device-mobile {
   width: 100%;
-  max-width: 420px;
-  min-height: 840px;
+  max-width: none;
+  min-height: calc(100vh - 54px);
   background-color: #ffffff;
-  border-radius: 28px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 8px #1e293b;
-  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   position: relative;
 }
 
-/* Tablet Simulator for KDS */
+/* KDS Responsive Container */
 .device-tablet {
   width: 100%;
-  max-width: 1100px;
-  min-height: 700px;
+  max-width: none;
+  min-height: calc(100vh - 54px);
   background-color: #0f172a;
-  border-radius: 20px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 8px #1e293b;
-  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   color: #f8fafc;
 }
 
-/* Desktop Simulator for POS */
+/* POS Desktop Responsive Container */
 .device-desktop {
   width: 100%;
-  max-width: 1200px;
-  min-height: 760px;
+  max-width: none;
+  min-height: calc(100vh - 54px);
   background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 4px #334155;
-  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* Responsive Grids for Customer, Waiter & Manager */
+.customer-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.waiter-table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.manager-shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.manager-sidebar {
+  width: 250px;
+  background-color: #263d1c;
+  color: #f8f4e8;
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(234, 209, 150, 0.25);
+}
+
+.manager-ai-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.manager-ai-three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.manager-ai-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1023px) {
+  .customer-menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .manager-ai-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .manager-ai-three-col,
+  .manager-ai-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .customer-menu-grid,
+  .manager-ai-kpi-grid,
+  .manager-ai-three-col,
+  .manager-ai-two-col {
+    grid-template-columns: 1fr;
+  }
+  .waiter-table-grid {
+    grid-template-columns: 1fr;
+  }
+  .manager-shell-body {
+    flex-direction: column;
+  }
+  .manager-sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid rgba(234, 209, 150, 0.25);
+    padding: 12px;
+  }
 }
 
 /* UI Components */
@@ -553,6 +642,7 @@ input, select, textarea {
   width: 100%;
   max-width: 1140px;
   margin: 0 auto;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
   gap: 16px;

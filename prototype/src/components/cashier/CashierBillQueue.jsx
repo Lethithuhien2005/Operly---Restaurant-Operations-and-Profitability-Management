@@ -11,7 +11,8 @@ export const CashierBillQueue = ({
   tables = [],
   selectedTableId,
   onSelectTable,
-  getTableInvoiceItems
+  getTableInvoiceItems,
+  getTablePaymentSummary
 }) => {
   const { t, formatCurrency, translateAreaOrFloor, translateBackendText } = useLanguage();
   const [activeArea, setActiveArea] = useState('All');
@@ -20,7 +21,7 @@ export const CashierBillQueue = ({
   // Tables requiring settlement: status === 'Occupied', checkoutQueue, or billRequested
   const settlementTables = useMemo(() => {
     return tables.filter(
-      (t) => t.status === 'Occupied' || t.checkoutQueue || t.billRequested
+      (t) => !t.isSecondaryMergedTable && (t.status === 'Occupied' || t.checkoutQueue || t.billRequested)
     );
   }, [tables]);
 
@@ -147,6 +148,15 @@ export const CashierBillQueue = ({
             const items = getTableInvoiceItems ? getTableInvoiceItems(tbl.id) : [];
             const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
             const hasCooking = items.some((i) => i.status === 'Cooking' || i.status === 'Pending');
+            const paymentSummary = getTablePaymentSummary ? getTablePaymentSummary(tbl.id) : null;
+            const hasPartialPayments =
+              Boolean(paymentSummary) &&
+              (paymentSummary.status === 'PARTIALLY_PAID' || Number(paymentSummary.paidAmount || 0) > 0);
+            const displayAmount = hasPartialPayments
+              ? paymentSummary.remainingBalance
+              : paymentSummary && paymentSummary.finalAmount > 0 && paymentSummary.discountAmount > 0
+                ? paymentSummary.finalAmount
+                : subtotal;
 
             return (
               <div
@@ -246,15 +256,22 @@ export const CashierBillQueue = ({
                     borderTop: '1px solid #f1f5f9'
                   }}
                 >
-                  <span
-                    style={{
-                      fontSize: '13px',
-                      fontWeight: 800,
-                      color: hasCooking ? '#b91c1c' : '#0f766e'
-                    }}
-                  >
-                    {formatCurrency(subtotal)}
-                  </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <span
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 800,
+                        color: hasCooking ? '#b91c1c' : '#0f766e'
+                      }}
+                    >
+                      {formatCurrency(displayAmount)}
+                    </span>
+                    {hasPartialPayments && (
+                      <span style={{ fontSize: '10px', fontWeight: 700, color: '#0369a1' }}>
+                        {t('cashier.collectedShortLabel', { amount: formatCurrency(paymentSummary.paidAmount) })}
+                      </span>
+                    )}
+                  </div>
 
                   <span
                     style={{

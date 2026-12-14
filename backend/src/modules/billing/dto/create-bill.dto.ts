@@ -11,4 +11,9 @@ export class CreateBillDto {
   @IsOptional()
   @IsString()
   promotionCode?: string;
+
+  @ApiPropertyOptional({ description: 'Verified loyalty customer account ID' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
 }

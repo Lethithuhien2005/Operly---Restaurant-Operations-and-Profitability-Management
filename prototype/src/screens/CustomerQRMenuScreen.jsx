@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, ArrowUpDown, Filter } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Search, SlidersHorizontal, ArrowUpDown, Filter, Plus, Flame } from 'lucide-react';
+import { menuApi } from '../api/client';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
 import { CustomerNavHeader } from '../components/customer/CustomerNavHeader';
@@ -13,19 +14,32 @@ export const CustomerQRMenuScreen = () => {
   const {
     menuItems,
     categories: storeCategories,
+    tables,
+    activeTable,
+    selectedCustomerTableDbId,
+    setSelectedCustomerTableDbId,
     cartItems,
     addToCart,
     submitCustomerOrder,
     setCustomerScreen
   } = useMockStore();
+
+  const availableCustomerTables = useMemo(() => {
+    const list = tables.filter((tbl) => tbl.dbId && tbl.status === 'Available');
+    if (activeTable?.dbId && !list.some((tbl) => tbl.dbId === activeTable.dbId)) {
+      return [activeTable, ...list];
+    }
+    return list;
+  }, [tables, activeTable]);
   const {
     t,
+    formatCurrency,
     translateCategory,
     translateDishName,
     translateDishDescription,
   } = useLanguage();
 
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState('featured'); // 'featured' | 'price-asc' | 'price-desc' | 'name'
   const [hide86, setHide86] = useState(false);
@@ -35,11 +49,26 @@ export const CustomerQRMenuScreen = () => {
 
   const categories = useMemo(() => {
     if (storeCategories && storeCategories.length > 0) {
-      return ['All', ...storeCategories.map((c) => c.name)];
+      return [
+        { key: 'ALL', name: '' },
+        ...storeCategories.map((category) => ({ key: category.id || category.name, name: category.name })),
+      ];
     }
-    const unique = Array.from(new Set(menuItems.map((m) => m.category).filter(Boolean)));
-    return ['All', ...unique];
+    const unique = new Map();
+    menuItems.forEach((item) => {
+      const name = item.category;
+      if (!name) return;
+      const key = item.categoryId || name;
+      if (!unique.has(key)) unique.set(key, { key, name });
+    });
+    return [{ key: 'ALL', name: '' }, ...unique.values()];
   }, [storeCategories, menuItems]);
+
+  useEffect(() => {
+    if (selectedCategory !== 'ALL' && !categories.some((category) => category.key === selectedCategory)) {
+      setSelectedCategory('ALL');
+    }
+  }, [categories, selectedCategory]);
 
   // Filtered & sorted dishes
   const filteredDishes = useMemo(() => {
@@ -47,7 +76,7 @@ export const CustomerQRMenuScreen = () => {
       .filter((dish) => {
         // Category filter
         if (
-          selectedCategory !== 'All' &&
+          selectedCategory !== 'ALL' &&
           dish.category !== selectedCategory &&
           dish.categoryId !== selectedCategory
         ) {
@@ -80,6 +109,39 @@ export const CustomerQRMenuScreen = () => {
         return 0; // 'featured' retains natural menu ordering
       });
   }, [menuItems, selectedCategory, searchQuery, sortOrder, hide86, translateDishName, translateDishDescription]);
+
+  const [dbBestSellers, setDbBestSellers] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    menuApi.getBestSellers(6)
+      .then((response) => {
+        const list = Array.isArray(response) ? response : response?.items || response?.data || [];
+        if (active) setDbBestSellers(list);
+      })
+      .catch(() => {
+        if (active) setDbBestSellers([]);
+      });
+    return () => { active = false; };
+  }, [menuItems.length]);
+
+  const bestSellerDishes = useMemo(() => {
+    const menuById = new Map(menuItems.map((item) => [item.id, item]));
+    return dbBestSellers
+      .map((dish) => {
+        const liveItem = menuById.get(dish.id);
+        const isStillAvailable = liveItem ? (!liveItem.is86 && liveItem.isAvailable !== false) : dish.isAvailable !== false;
+        if (!isStillAvailable || Number(dish.totalSold || 0) <= 0) return null;
+        return {
+          ...(liveItem || {}),
+          ...dish,
+          price: Number(liveItem?.price ?? dish.price ?? 0),
+          totalSold: Number(dish.totalSold || 0),
+        };
+      })
+      .filter(Boolean)
+      .slice(0, 6);
+  }, [dbBestSellers, menuItems]);
 
   const handleQuickAdd = (dish) => {
     addToCart(dish, dish.modifiers?.[0]?.name || 'Default', 'Guest-A (You)', 1, '');
@@ -196,6 +258,65 @@ export const CustomerQRMenuScreen = () => {
         </div>
       </div>
 
+      {/* Customer Available Table Selector Bar */}
+      <div
+        id="customer-table-selector"
+        style={{
+          padding: '10px 14px',
+          backgroundColor: activeTable?.dbId ? '#f0fdf4' : '#fffbeb',
+          borderBottom: `1px solid ${activeTable?.dbId ? '#bbf7d0' : '#fde68a'}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+          <span style={{ fontSize: '12px', fontWeight: 800, color: activeTable?.dbId ? '#166534' : '#92400e' }}>
+            🪑 {t('customer.selectAvailableTableTitle')}
+          </span>
+          {!activeTable?.dbId && (
+            <span style={{ fontSize: '11px', color: '#b45309', fontWeight: 600 }}>
+              {t('customer.selectAvailableTableHint')}
+            </span>
+          )}
+        </div>
+        <select
+          aria-label={t('customer.selectAvailableTableTitle')}
+          value={activeTable?.dbId || selectedCustomerTableDbId || ''}
+          onChange={(e) => setSelectedCustomerTableDbId(e.target.value)}
+          style={{
+            minWidth: '240px',
+            flex: '1 1 240px',
+            maxWidth: '360px',
+            padding: '8px 10px',
+            borderRadius: '8px',
+            border: `1.5px solid ${activeTable?.dbId ? '#16a34a' : '#f59e0b'}`,
+            backgroundColor: '#ffffff',
+            color: '#0f172a',
+            fontSize: '12px',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          <option value="">
+            {availableCustomerTables.length > 0
+              ? `-- ${t('customer.selectTablePlaceholder')} --`
+              : t('customer.noOpenTablesNow')}
+          </option>
+          {availableCustomerTables.map((tbl) => (
+            <option key={tbl.dbId} value={tbl.dbId}>
+              {t('customer.selectAvailableTableOption', {
+                name: tbl.name,
+                floor: tbl.floor || 1,
+                seats: tbl.capacity || tbl.seats || 4,
+              })}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* Category Filter Pills (Scrollable) */}
       <div
         style={{
@@ -207,12 +328,12 @@ export const CustomerQRMenuScreen = () => {
           overflowX: 'auto'
         }}
       >
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat;
+        {categories.map((category) => {
+          const isSelected = selectedCategory === category.key;
           return (
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
+              key={category.key}
+              onClick={() => setSelectedCategory(category.key)}
               style={{
                 padding: '6px 14px',
                 borderRadius: '9999px',
@@ -226,7 +347,7 @@ export const CustomerQRMenuScreen = () => {
                 transition: 'all 0.15s ease'
               }}
             >
-              {cat === 'All' ? t('common.all') : translateCategory(cat)}
+              {category.key === 'ALL' ? t('common.all') : translateCategory(category.name)}
             </button>
           );
         })}
@@ -237,9 +358,93 @@ export const CustomerQRMenuScreen = () => {
         {/* Apriori AI Recommender Carousel (FR-004) */}
         <CustomerAIRecommendations onQuickAddDish={handleQuickAdd} />
 
+        {/* Best Sellers Recommendations Section */}
+        {bestSellerDishes.length > 0 && (
+          <section style={{ background: '#fff7ed', border: '1.5px solid #fed7aa', borderRadius: 12, padding: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 800, color: '#9a3412', textTransform: 'uppercase', marginBottom: 8 }}>
+              <Flame size={14} color="#ea580c" />
+              <span>{t('customer.bestSellersBanner')}</span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
+              {bestSellerDishes.map((dish) => (
+                <article
+                  key={`bestseller-${dish.id}`}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #ffedd5',
+                    borderRadius: 10,
+                    padding: 10,
+                    minWidth: 195,
+                    maxWidth: 225,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    flexShrink: 0,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: '#1e293b' }}>
+                        {translateDishName(dish.name)}
+                      </div>
+                      <span
+                        style={{
+                          background: '#ffedd5',
+                          color: '#c2410c',
+                          fontSize: 9,
+                          fontWeight: 800,
+                          padding: '2px 6px',
+                          borderRadius: 9999,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {t('customer.bestSellerBadge')}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#ea580c' }}>
+                        {formatCurrency(Number(dish.price))}
+                      </span>
+                      {dish.totalSold > 0 && (
+                        <span style={{ fontSize: 10, fontWeight: 700, color: '#64748b' }}>
+                          {t('customer.soldCountTag', { count: dish.totalSold })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleQuickAdd(dish)}
+                    title={t('customer.quickAddTitle')}
+                    style={{
+                      background: '#ea580c',
+                      color: '#ffffff',
+                      padding: '6px 10px',
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 4,
+                      width: '100%',
+                      border: 'none',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Plus size={12} strokeWidth={3} />
+                    <span>{t('customer.quickAddBtn')}</span>
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Dishes List */}
         {filteredDishes.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div className="customer-menu-grid">
             {filteredDishes.map((dish) => (
               <CustomerDishCard
                 key={dish.id}

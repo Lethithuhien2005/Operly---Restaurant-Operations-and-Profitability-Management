@@ -40,13 +40,19 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
       </div>
       <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
         {visibleRecommendations.map((dish) => (
+          (() => {
+            const reason = dish.recommendationReason || dish.reason;
+            const reasonText = !reason || reason === 'System notice unavailable'
+              ? t('customer.aiPairedReasonFallback')
+              : translateBackendText(reason);
+            return (
           <article key={dish.id} style={{ background: '#fff', border: '1px solid #bbf7d0', borderRadius: 10, padding: 10, minWidth: 200, maxWidth: 220, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8, flexShrink: 0 }}>
             <div>
               <div style={{ fontSize: 13, fontWeight: 800, color: '#14532d' }}>{translateDishName(dish.name)}</div>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#16a34a' }}>{formatCurrency(Number(dish.price))}</div>
               <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ background: '#dcfce7', color: '#15803d', fontSize: 9, fontWeight: 800, padding: '1px 5px', borderRadius: 4 }}>{t('customer.matchPct', { pct: dish.matchScore })}</span>
-                <span style={{ fontSize: 10, color: '#475569' }}>{translateBackendText(dish.recommendationReason)}</span>
+                <span style={{ fontSize: 10, color: '#475569' }}>{reasonText}</span>
               </div>
             </div>
             <button disabled={!dish.isAvailable} onClick={() => onQuickAddDish({
@@ -63,6 +69,8 @@ export const CustomerAIRecommendations = ({ onQuickAddDish, activeDishIds = [] }
               <Plus size={12} strokeWidth={3} />{t('customer.quickAddBtn')}
             </button>
           </article>
+            );
+          })()
         ))}
       </div>
     </section>

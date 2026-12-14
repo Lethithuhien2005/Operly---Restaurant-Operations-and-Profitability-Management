@@ -425,10 +425,12 @@ export const ModelName = {
   Attendance: 'Attendance',
   LeaveRequest: 'LeaveRequest',
   AuditLog: 'AuditLog',
+  ApprovalRequest: 'ApprovalRequest',
   DishProfitability: 'DishProfitability',
   AiForecast: 'AiForecast',
   AiRecommendation: 'AiRecommendation',
-  AiAnomaly: 'AiAnomaly'
+  AiAnomaly: 'AiAnomaly',
+  SystemConfig: 'SystemConfig'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -444,7 +446,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "role" | "permission" | "rolePermission" | "user" | "refreshToken" | "table" | "category" | "menuItem" | "reservation" | "diningSession" | "order" | "serviceCall" | "orderItem" | "spoilageLog" | "inventoryItem" | "recipe" | "stockReceipt" | "stockReceiptDetail" | "stockMovement" | "promotion" | "bill" | "payment" | "refund" | "shift" | "shiftAssignment" | "attendance" | "leaveRequest" | "auditLog" | "dishProfitability" | "aiForecast" | "aiRecommendation" | "aiAnomaly"
+    modelProps: "role" | "permission" | "rolePermission" | "user" | "refreshToken" | "table" | "category" | "menuItem" | "reservation" | "diningSession" | "order" | "serviceCall" | "orderItem" | "spoilageLog" | "inventoryItem" | "recipe" | "stockReceipt" | "stockReceiptDetail" | "stockMovement" | "promotion" | "bill" | "payment" | "refund" | "shift" | "shiftAssignment" | "attendance" | "leaveRequest" | "auditLog" | "approvalRequest" | "dishProfitability" | "aiForecast" | "aiRecommendation" | "aiAnomaly" | "systemConfig"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2520,6 +2522,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ApprovalRequest: {
+      payload: Prisma.$ApprovalRequestPayload<ExtArgs>
+      fields: Prisma.ApprovalRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ApprovalRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ApprovalRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.ApprovalRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ApprovalRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>
+        }
+        findMany: {
+          args: Prisma.ApprovalRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>[]
+        }
+        create: {
+          args: Prisma.ApprovalRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>
+        }
+        createMany: {
+          args: Prisma.ApprovalRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ApprovalRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.ApprovalRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>
+        }
+        update: {
+          args: Prisma.ApprovalRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.ApprovalRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ApprovalRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ApprovalRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.ApprovalRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ApprovalRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.ApprovalRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateApprovalRequest>
+        }
+        groupBy: {
+          args: Prisma.ApprovalRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ApprovalRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ApprovalRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ApprovalRequestCountAggregateOutputType> | number
+        }
+      }
+    }
     DishProfitability: {
       payload: Prisma.$DishProfitabilityPayload<ExtArgs>
       fields: Prisma.DishProfitabilityFieldRefs
@@ -2816,6 +2892,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SystemConfig: {
+      payload: Prisma.$SystemConfigPayload<ExtArgs>
+      fields: Prisma.SystemConfigFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SystemConfigFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SystemConfigFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>
+        }
+        findFirst: {
+          args: Prisma.SystemConfigFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SystemConfigFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>
+        }
+        findMany: {
+          args: Prisma.SystemConfigFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>[]
+        }
+        create: {
+          args: Prisma.SystemConfigCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>
+        }
+        createMany: {
+          args: Prisma.SystemConfigCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SystemConfigCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>[]
+        }
+        delete: {
+          args: Prisma.SystemConfigDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>
+        }
+        update: {
+          args: Prisma.SystemConfigUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>
+        }
+        deleteMany: {
+          args: Prisma.SystemConfigDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SystemConfigUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SystemConfigUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>[]
+        }
+        upsert: {
+          args: Prisma.SystemConfigUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SystemConfigPayload>
+        }
+        aggregate: {
+          args: Prisma.SystemConfigAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSystemConfig>
+        }
+        groupBy: {
+          args: Prisma.SystemConfigGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SystemConfigGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SystemConfigCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SystemConfigCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3035,6 +3185,7 @@ export const OrderItemScalarFieldEnum = {
   notes: 'notes',
   itemStatus: 'itemStatus',
   rejectionReason: 'rejectionReason',
+  isPriority: 'isPriority',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -3142,8 +3293,10 @@ export const BillScalarFieldEnum = {
   sessionId: 'sessionId',
   cashierId: 'cashierId',
   promotionId: 'promotionId',
+  loyaltyCustomerId: 'loyaltyCustomerId',
   subtotalAmount: 'subtotalAmount',
   discountAmount: 'discountAmount',
+  loyaltyDiscountAmount: 'loyaltyDiscountAmount',
   finalAmount: 'finalAmount',
   status: 'status',
   createdAt: 'createdAt',
@@ -3221,6 +3374,9 @@ export const LeaveRequestScalarFieldEnum = {
   startDate: 'startDate',
   endDate: 'endDate',
   reason: 'reason',
+  requestType: 'requestType',
+  fromShiftLabel: 'fromShiftLabel',
+  requestedShiftAssignmentId: 'requestedShiftAssignmentId',
   status: 'status',
   reviewedById: 'reviewedById',
   reviewNote: 'reviewNote',
@@ -3245,6 +3401,28 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const ApprovalRequestScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  category: 'category',
+  urgency: 'urgency',
+  title: 'title',
+  requesterId: 'requesterId',
+  requesterRole: 'requesterRole',
+  tableName: 'tableName',
+  amount: 'amount',
+  reason: 'reason',
+  details: 'details',
+  status: 'status',
+  createdAt: 'createdAt',
+  processedAt: 'processedAt',
+  processedById: 'processedById',
+  notes: 'notes'
+} as const
+
+export type ApprovalRequestScalarFieldEnum = (typeof ApprovalRequestScalarFieldEnum)[keyof typeof ApprovalRequestScalarFieldEnum]
 
 
 export const DishProfitabilityScalarFieldEnum = {
@@ -3302,6 +3480,25 @@ export const AiAnomalyScalarFieldEnum = {
 } as const
 
 export type AiAnomalyScalarFieldEnum = (typeof AiAnomalyScalarFieldEnum)[keyof typeof AiAnomalyScalarFieldEnum]
+
+
+export const SystemConfigScalarFieldEnum = {
+  id: 'id',
+  restaurantName: 'restaurantName',
+  branchName: 'branchName',
+  currency: 'currency',
+  timezone: 'timezone',
+  vatPercent: 'vatPercent',
+  serviceChargePercent: 'serviceChargePercent',
+  sessionTimeoutMinutes: 'sessionTimeoutMinutes',
+  requireManagerApprovalDiscountOverPct: 'requireManagerApprovalDiscountOverPct',
+  lowStockAlertMultiplier: 'lowStockAlertMultiplier',
+  auditRetentionDays: 'auditRetentionDays',
+  maintenanceMode: 'maintenanceMode',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SystemConfigScalarFieldEnum = (typeof SystemConfigScalarFieldEnum)[keyof typeof SystemConfigScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3667,6 +3864,20 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 
 
 /**
+ * Reference to a field of type 'ApprovalRequestStatus'
+ */
+export type EnumApprovalRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ApprovalRequestStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ApprovalRequestStatus[]'
+ */
+export type ListEnumApprovalRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ApprovalRequestStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'ForecastType'
  */
 export type EnumForecastTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ForecastType'>
@@ -3942,10 +4153,12 @@ export type GlobalOmitConfig = {
   attendance?: Prisma.AttendanceOmit
   leaveRequest?: Prisma.LeaveRequestOmit
   auditLog?: Prisma.AuditLogOmit
+  approvalRequest?: Prisma.ApprovalRequestOmit
   dishProfitability?: Prisma.DishProfitabilityOmit
   aiForecast?: Prisma.AiForecastOmit
   aiRecommendation?: Prisma.AiRecommendationOmit
   aiAnomaly?: Prisma.AiAnomalyOmit
+  systemConfig?: Prisma.SystemConfigOmit
 }
 
 /* Types for Logging */

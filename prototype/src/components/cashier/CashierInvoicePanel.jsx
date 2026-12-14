@@ -12,7 +12,11 @@ export const CashierInvoicePanel = ({
   selectedTable,
   invoiceItems = [],
   onRequestVoidDish,
-  onRequestDiscountOverride
+  onRequestDiscountOverride,
+  approvedDiscountApproval = null,
+  rejectedDiscountApproval = null,
+  approvedVoidApproval = null,
+  rejectedVoidApproval = null,
 }) => {
   const {
     t,
@@ -138,6 +142,85 @@ export const CashierInvoicePanel = ({
           </button>
         </div>
       </div>
+
+      {/* Manager Approval Status Banners */}
+      {(approvedDiscountApproval || rejectedDiscountApproval || approvedVoidApproval || rejectedVoidApproval) && (
+        <div
+          style={{
+            padding: '8px 18px',
+            backgroundColor: '#f8fafc',
+            borderBottom: '1px solid #e2e8f0',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          {approvedDiscountApproval && (
+            <span
+              style={{
+                backgroundColor: '#dcfce7',
+                color: '#166534',
+                border: '1px solid #86efac',
+                padding: '4px 10px',
+                borderRadius: '9999px',
+                fontSize: '11px',
+                fontWeight: 800,
+              }}
+            >
+              {approvedDiscountApproval.extractedDiscountPct !== null && approvedDiscountApproval.extractedDiscountPct !== undefined
+                ? t('cashier.managerApprovedDiscountPctBadge', { pct: approvedDiscountApproval.extractedDiscountPct })
+                : t('cashier.managerApprovedDiscountAmtBadge', {
+                    amount: formatCurrency(approvedDiscountApproval.extractedDiscountAmount || approvedDiscountApproval.amount || 0),
+                  })}
+            </span>
+          )}
+          {rejectedDiscountApproval && (
+            <span
+              style={{
+                backgroundColor: '#fee2e2',
+                color: '#991b1b',
+                border: '1px solid #fca5a5',
+                padding: '4px 10px',
+                borderRadius: '9999px',
+                fontSize: '11px',
+                fontWeight: 800,
+              }}
+            >
+              {t('cashier.managerRejectedDiscountBadge')}
+            </span>
+          )}
+          {approvedVoidApproval && (
+            <span
+              style={{
+                backgroundColor: '#dcfce7',
+                color: '#166534',
+                border: '1px solid #86efac',
+                padding: '4px 10px',
+                borderRadius: '9999px',
+                fontSize: '11px',
+                fontWeight: 800,
+              }}
+            >
+              {t('cashier.managerApprovedVoidBadge')}
+            </span>
+          )}
+          {rejectedVoidApproval && (
+            <span
+              style={{
+                backgroundColor: '#fee2e2',
+                color: '#991b1b',
+                border: '1px solid #fca5a5',
+                padding: '4px 10px',
+                borderRadius: '9999px',
+                fontSize: '11px',
+                fontWeight: 800,
+              }}
+            >
+              {t('cashier.managerRejectedVoidBadge')}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Cooking / Unserved Blocker Warning (PRD Rule 6 & EF-3.1) */}
       {hasUnservedCooking && (

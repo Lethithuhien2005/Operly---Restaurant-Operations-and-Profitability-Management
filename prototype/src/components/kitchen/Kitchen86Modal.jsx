@@ -1,6 +1,17 @@
 import React, { useState } from 'react';
-import { Search, Ban, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { Search, Ban, CheckCircle2, AlertTriangle, X, Utensils } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+
+const DishImage = ({ image, name }) => {
+  const [hasError, setHasError] = useState(false);
+  const source = typeof image === 'string' ? image : '';
+  const isImageUrl = /^https?:\/\//i.test(source) || source.startsWith('/');
+  if (isImageUrl && !hasError) {
+    return <img src={source} alt={name} className="w-12 h-12 rounded-lg object-cover shrink-0" onError={() => setHasError(true)} />;
+  }
+  if (source && !isImageUrl) return <span className="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center text-2xl">{source}</span>;
+  return <span className="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center bg-slate-800 text-slate-400"><Utensils size={20} aria-label={`${name} image unavailable`} /></span>;
+};
 
 export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
   const {
@@ -37,7 +48,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
 
   return (
     <div
-      className="modal-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -219,7 +230,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '18px' }}>{dish.image}</span>
+                        <DishImage image={dish.image} name={translateDishName(dish.name)} />
                         <span style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>
                           {translateDishName(dish.name)}
                         </span>
@@ -297,7 +308,7 @@ export const Kitchen86Modal = ({ isOpen, onClose, menuItems, onToggle86 }) => {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '18px' }}>{dish.image}</span>
+                        <DishImage image={dish.image} name={translateDishName(dish.name)} />
                         <span style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>
                           {translateDishName(dish.name)}
                         </span>

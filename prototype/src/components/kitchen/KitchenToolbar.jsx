@@ -2,11 +2,14 @@ import React from 'react';
 import { Search, Volume2, VolumeX, Ban, ArrowDownUp } from 'lucide-react';
 import { playKitchenChime } from '../../utils/audioChime';
 import { useLanguage } from '../../context/LanguageContext';
+import { StaffShiftAttendanceControl } from '../StaffShiftAttendanceControl';
 
 export const KitchenToolbar = ({
   stations,
   selectedStation,
   onSelectStation,
+  activeStatusFilter = 'All',
+  onSelectStatusFilter,
   tickets,
   searchQuery,
   onSearchChange,
@@ -17,12 +20,19 @@ export const KitchenToolbar = ({
   onOpen86Modal,
   outOfStockCount
 }) => {
-  const { t, translateStation } = useLanguage();
-  // Count tickets per station for quick glance
-  const getStationCount = (stationName) => {
-    if (stationName === 'All') return tickets.length;
+  const { t } = useLanguage();
+  // Count tickets per preparation status
+  const statusFilterTabs = [
+    { id: 'All', label: t('common.all') },
+    { id: 'Pending', label: t('kitchen.statusFilterPending') },
+    { id: 'Cooking', label: t('kitchen.statusFilterPreparing') },
+    { id: 'Ready', label: t('kitchen.statusFilterReady') },
+  ];
+
+  const getStatusTicketCount = (statusId) => {
+    if (statusId === 'All') return tickets.length;
     return tickets.filter((ticket) =>
-      ticket.items.some((item) => item.station.toLowerCase().includes(stationName.toLowerCase()))
+      ticket.items.some((item) => item.status === statusId)
     ).length;
   };
 
@@ -52,6 +62,7 @@ export const KitchenToolbar = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <StaffShiftAttendanceControl />
           <div
             style={{
               fontSize: '18px',
@@ -194,14 +205,21 @@ export const KitchenToolbar = ({
             maxWidth: '100%'
           }}
         >
-          {stations.map((s) => {
-            const isSelected = selectedStation === s;
-            const count = getStationCount(s);
+          {statusFilterTabs.map((tab) => {
+            const isSelected = activeStatusFilter === tab.id;
+            const count = getStatusTicketCount(tab.id);
 
             return (
               <button
-                key={s}
-                onClick={() => onSelectStation(s)}
+                key={tab.id}
+                onClick={() => {
+                  if (onSelectStatusFilter) {
+                    onSelectStatusFilter((prev) => (prev === tab.id ? 'All' : tab.id));
+                  }
+                  if (onSelectStation) {
+                    onSelectStation('All');
+                  }
+                }}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -219,7 +237,7 @@ export const KitchenToolbar = ({
                   transition: 'all 0.15s ease'
                 }}
               >
-                <span>{s === 'All' ? t('common.all') : translateStation(s)}</span>
+                <span>{tab.label}</span>
                 <span
                   style={{
                     backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.25)' : '#1e293b',

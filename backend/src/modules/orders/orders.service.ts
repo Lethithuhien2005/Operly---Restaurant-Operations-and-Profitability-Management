@@ -58,7 +58,7 @@ export class OrdersService {
           throw new NotFoundException(`Table with ID "${dto.tableId}" was not found`);
         }
 
-        // Find existing open session on this table
+        // Find existing open session on this table (or primary session if this table is a secondary member of a merged group)
         session = await tx.diningSession.findFirst({
           where: {
             tableId: dto.tableId,
@@ -66,6 +66,25 @@ export class OrdersService {
           },
           include: { table: true },
         });
+
+        if (!session) {
+          const tableCodeUpper = String(table.tableNumber || '').toUpperCase();
+          const candidateGroupSessions = await tx.diningSession.findMany({
+            where: {
+              status: { in: [SessionStatus.OPEN, SessionStatus.PAYING] },
+              sessionCode: { contains: '__GRP:' },
+            },
+            include: { table: true },
+          });
+          session =
+            candidateGroupSessions.find((s) => {
+              const grp = String(s.sessionCode || '').match(/__GRP:([A-Z0-9,_-]+)$/i)?.[1] || '';
+              return grp
+                .split(',')
+                .map((x) => x.trim().toUpperCase())
+                .includes(tableCodeUpper);
+            }) || null;
+        }
 
         // If none exists, automatically create a new dining session for the table
         if (!session) {
@@ -186,6 +205,25 @@ export class OrdersService {
     });
   }
 
+  private enrichOrderTableFields<
+    T extends { session?: { table?: { tableNumber?: string; floor?: number } | null } | null },
+  >(order: T) {
+    const table = order.session?.table || null;
+    const rawTableNum = table?.tableNumber || 'T01';
+    const areaName = table
+      ? /^V/i.test(rawTableNum)
+        ? 'VIP'
+        : /^P/i.test(rawTableNum)
+          ? 'Garden Terrace Patio'
+          : `Floor ${table.floor}`
+      : 'Main Hall';
+    return {
+      ...order,
+      tableName: rawTableNum,
+      areaName,
+    };
+  }
+
   async findAll(query?: OrderQueryDto) {
     let dateFilter: any = undefined;
     if (query?.date) {
@@ -197,7 +235,7 @@ export class OrdersService {
       };
     }
 
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       skip: ((query?.page ?? 1) - 1) * (query?.limit ?? 100),
       take: query?.limit ?? 100,
       where: {
@@ -226,6 +264,8 @@ export class OrdersService {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    return orders.map((order) => this.enrichOrderTableFields(order));
   }
 
   async findOne(id: string) {
@@ -254,7 +294,7 @@ export class OrdersService {
       throw new NotFoundException(`Order with ID "${id}" was not found`);
     }
 
-    return order;
+    return this.enrichOrderTableFields(order);
   }
 
   async update(id: string, dto: UpdateOrderDto) {
@@ -420,6 +460,15 @@ export class OrdersService {
     });
 
     return updatedItem;
+  }
+
+  async updateItemPriority(orderId: string, itemId: string, isPriority: boolean) {
+    const item = await this.prisma.orderItem.findFirst({ where: { id: itemId, orderId } });
+    if (!item) throw new NotFoundException(`Order item "${itemId}" was not found in order "${orderId}"`);
+    if (item.itemStatus === OrderItemStatus.SERVED || item.itemStatus === OrderItemStatus.REJECTED) {
+      throw new BadRequestException('Priority can only be changed while the item is active');
+    }
+    return this.prisma.orderItem.update({ where: { id: itemId }, data: { isPriority } });
   }
 
   async removeItem(orderId: string, itemId: string) {

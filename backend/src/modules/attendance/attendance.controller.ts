@@ -73,6 +73,13 @@ export class AttendanceController {
     return this.attendanceService.getMyAttendance(user.id, query);
   }
 
+  @Get('my-status')
+  @Roles(RoleName.ADMIN, RoleName.MANAGER, RoleName.CASHIER, RoleName.CHEF, RoleName.WAITER)
+  @ApiOperation({ summary: 'Get current active open shift attendance status for logged-in staff' })
+  getMyStatus(@CurrentUser() user: AuthenticatedUser) {
+    return this.attendanceService.getMyStatus(user.id);
+  }
+
   @Post('leave-requests')
   @Roles(RoleName.ADMIN, RoleName.MANAGER, RoleName.CASHIER, RoleName.CHEF, RoleName.WAITER)
   @ApiOperation({

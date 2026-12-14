@@ -43,17 +43,57 @@ export class AttendanceService {
     private readonly configService: ConfigService,
   ) {}
 
+  private async allocateAdHocShiftAssignment(userId: string) {
+    const now = new Date();
+    const assignedDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      const shiftName = attempt === 1 ? 'Ad-hoc Check-in' : `Ad-hoc Check-in #${attempt}`;
+      let adHocShift = await this.prisma.shift.findFirst({
+        where: { name: shiftName, startTime: '00:00', endTime: '23:59' },
+      });
+      if (!adHocShift) {
+        adHocShift = await this.prisma.shift.create({
+          data: { name: shiftName, startTime: '00:00', endTime: '23:59' },
+        });
+      }
+      const candidate = await this.prisma.shiftAssignment.upsert({
+        where: { userId_shiftId_assignedDate: { userId, shiftId: adHocShift.id, assignedDate } },
+        update: {},
+        create: { userId, shiftId: adHocShift.id, assignedDate },
+        include: { shift: true, attendances: true },
+      });
+      if (candidate.attendances.length === 0) {
+        return candidate;
+      }
+    }
+    throw new ConflictException('Maximum daily ad-hoc shifts reached');
+  }
+
   /**
    * Clock-in for an assigned shift with Geofence GPS verification and Wi-Fi BSSID fallback
    */
   async clockIn(userId: string, dto: ClockInDto) {
-    const assignment = await this.prisma.shiftAssignment.findUnique({
-      where: { id: dto.shiftAssignmentId },
-      include: {
-        shift: true,
-        attendances: true,
-      },
-    });
+    const existingOpen = typeof this.prisma.attendance.findFirst === 'function'
+      ? await this.prisma.attendance.findFirst({
+          where: { userId, checkOutTime: null },
+        })
+      : null;
+    if (existingOpen) {
+      throw new ConflictException(
+        'Attendance has already been clocked in for this shift assignment',
+      );
+    }
+
+    let assignment = dto.shiftAssignmentId
+      ? await this.prisma.shiftAssignment.findUnique({
+          where: { id: dto.shiftAssignmentId },
+          include: { shift: true, attendances: true },
+        })
+      : null;
+
+    if (!assignment && !dto.shiftAssignmentId) {
+      assignment = await this.allocateAdHocShiftAssignment(userId);
+    }
 
     if (!assignment) {
       throw new NotFoundException(`Shift assignment "${dto.shiftAssignmentId}" not found`);
@@ -64,9 +104,13 @@ export class AttendanceService {
     }
 
     if (assignment.attendances.length > 0) {
-      throw new ConflictException(
-        'Attendance has already been clocked in for this shift assignment',
-      );
+      const hasOpenOnAssignment = assignment.attendances.some((att) => !att.checkOutTime);
+      if (hasOpenOnAssignment) {
+        throw new ConflictException(
+          'Attendance has already been clocked in for this shift assignment',
+        );
+      }
+      assignment = await this.allocateAdHocShiftAssignment(userId);
     }
 
     // Geofence / location verification using ConfigService for single-restaurant architecture
@@ -78,25 +122,22 @@ export class AttendanceService {
     const restLat = restLatStr !== undefined && restLatStr !== null ? parseFloat(restLatStr) : NaN;
     const restLon = restLonStr !== undefined && restLonStr !== null ? parseFloat(restLonStr) : NaN;
     const maxRadius = restRadiusStr !== undefined && restRadiusStr !== null ? parseFloat(restRadiusStr) : 50.0;
+    const restaurantCoordinatesValid = Number.isFinite(restLat)
+      && Number.isFinite(restLon)
+      && restLat >= -90 && restLat <= 90
+      && restLon >= -180 && restLon <= 180;
+    const radiusValid = Number.isFinite(maxRadius) && maxRadius > 0;
+    const posTerminalOverride = dto.posTerminalOverride === true || dto.locationSource === 'POS_TERMINAL';
 
-    if (
-      isNaN(restLat) ||
-      isNaN(restLon) ||
-      restLat < -90 ||
-      restLat > 90 ||
-      restLon < -180 ||
-      restLon > 180 ||
-      isNaN(maxRadius) ||
-      maxRadius <= 0
-    ) {
-      throw new BadRequestException(
-        'Restaurant geofence coordinates are not configured or invalid on the server',
-      );
+    if ((!restaurantCoordinatesValid || !radiusValid) && !posTerminalOverride) {
+      throw new BadRequestException('Restaurant geofence coordinates are not configured or invalid on the server');
     }
 
-    let locationVerified = false;
+    let locationVerified = posTerminalOverride;
+    let recordedLatitude: number | null = posTerminalOverride && restaurantCoordinatesValid ? restLat : null;
+    let recordedLongitude: number | null = posTerminalOverride && restaurantCoordinatesValid ? restLon : null;
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
+    if (!posTerminalOverride && dto.latitude !== undefined && dto.longitude !== undefined) {
       if (
         dto.latitude < -90 ||
         dto.latitude > 90 ||
@@ -106,15 +147,11 @@ export class AttendanceService {
         throw new BadRequestException('Invalid GPS coordinates provided');
       }
 
-      const distance = calculateHaversineDistanceMeters(
-        dto.latitude,
-        dto.longitude,
-        restLat,
-        restLon,
-      );
-
+      const distance = calculateHaversineDistanceMeters(dto.latitude, dto.longitude, restLat, restLon);
       if (distance <= maxRadius) {
         locationVerified = true;
+        recordedLatitude = dto.latitude;
+        recordedLongitude = dto.longitude;
       }
     }
 
@@ -157,8 +194,8 @@ export class AttendanceService {
         userId,
         shiftAssignmentId: assignment.id,
         checkInTime: now,
-        gpsLatitude: dto.latitude !== undefined ? dto.latitude : null,
-        gpsLongitude: dto.longitude !== undefined ? dto.longitude : null,
+        gpsLatitude: recordedLatitude,
+        gpsLongitude: recordedLongitude,
         status,
       },
       include: {
@@ -194,10 +231,11 @@ export class AttendanceService {
       throw new BadRequestException('Attendance has already been clocked out');
     }
 
-    return this.prisma.attendance.update({
+    const checkOutNow = new Date();
+    const updatedRecord = await this.prisma.attendance.update({
       where: { id: attendance.id },
       data: {
-        checkOutTime: new Date(),
+        checkOutTime: checkOutNow,
       },
       include: {
         shiftAssignment: {
@@ -205,6 +243,20 @@ export class AttendanceService {
         },
       },
     });
+
+    if (typeof this.prisma.attendance.updateMany === 'function') {
+      await this.prisma.attendance.updateMany({
+        where: {
+          userId,
+          checkOutTime: null,
+        },
+        data: {
+          checkOutTime: checkOutNow,
+        },
+      });
+    }
+
+    return updatedRecord;
   }
 
   /**
@@ -272,6 +324,54 @@ export class AttendanceService {
   }
 
   /**
+   * Return current active shift attendance status & today's scheduled assignment for logged-in user
+   */
+  async getMyStatus(userId: string) {
+    const now = new Date();
+    const startOfDayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const endOfDayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+
+    const [activeAttendance, todayAssignments, todayAttendances] = await Promise.all([
+      this.prisma.attendance.findFirst({
+        where: { userId, checkOutTime: null },
+        orderBy: { checkInTime: 'desc' },
+        include: {
+          shiftAssignment: { include: { shift: true } },
+        },
+      }),
+      this.prisma.shiftAssignment.findMany({
+        where: {
+          userId,
+          assignedDate: { gte: startOfDayUtc, lt: endOfDayUtc },
+        },
+        include: { shift: true, attendances: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.attendance.findMany({
+        where: {
+          userId,
+          checkInTime: { gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) },
+        },
+        orderBy: { checkInTime: 'desc' },
+        include: { shiftAssignment: { include: { shift: true } } },
+      }),
+    ]);
+
+    const nextScheduledAssignment =
+      todayAssignments.find((a) => !a.attendances || a.attendances.length === 0) ||
+      todayAssignments[0] ||
+      null;
+
+    return {
+      status: activeAttendance ? 'CLOCKED_IN' : 'NOT_CLOCKED_IN',
+      isClockedIn: Boolean(activeAttendance),
+      activeAttendance: activeAttendance || null,
+      currentAssignment: activeAttendance?.shiftAssignment || nextScheduledAssignment,
+      todayAttendances,
+    };
+  }
+
+  /**
    * Submit a new Leave Request
    * Validates startDate <= endDate and prevents overlapping requests
    */
@@ -281,6 +381,14 @@ export class AttendanceService {
 
     if (start > end) {
       throw new BadRequestException('Leave startDate cannot be after endDate');
+    }
+
+    const requestType = dto.requestType || 'LEAVE';
+    if (requestType === 'SHIFT_SWAP') {
+      if (!dto.requestedShiftAssignmentId) throw new BadRequestException('A target shift assignment is required for a shift swap');
+      const targetAssignment = await this.prisma.shiftAssignment.findUnique({ where: { id: dto.requestedShiftAssignmentId } });
+      if (!targetAssignment || targetAssignment.userId === userId) throw new BadRequestException('Choose a valid shift assigned to another staff member');
+      if (targetAssignment.assignedDate < start || targetAssignment.assignedDate > end) throw new BadRequestException('The target shift must fall within the requested date range');
     }
 
     // Check for overlapping PENDING or APPROVED leave requests
@@ -305,12 +413,16 @@ export class AttendanceService {
         startDate: start,
         endDate: end,
         reason: dto.reason.trim(),
+        requestType,
+        fromShiftLabel: requestType === 'SHIFT_SWAP' ? dto.fromShiftLabel?.trim() || null : null,
+        requestedShiftAssignmentId: requestType === 'SHIFT_SWAP' ? dto.requestedShiftAssignmentId : null,
         status: LeaveStatus.PENDING,
       },
       include: {
         user: {
           select: { id: true, fullName: true, phone: true },
         },
+        requestedShiftAssignment: { include: { shift: true, user: { select: { id: true, fullName: true } } } },
       },
     });
   }
@@ -344,6 +456,7 @@ export class AttendanceService {
           reviewedBy: {
             select: { id: true, fullName: true },
           },
+          requestedShiftAssignment: { include: { shift: true, user: { select: { id: true, fullName: true } } } },
         },
       }),
       this.prisma.leaveRequest.count({ where }),
@@ -408,9 +521,10 @@ export class AttendanceService {
         user: {
           select: { id: true, fullName: true, phone: true },
         },
-        reviewer: {
+        reviewedBy: {
           select: { id: true, fullName: true },
         },
+        requestedShiftAssignment: { include: { shift: true, user: { select: { id: true, fullName: true } } } },
       },
     });
   }

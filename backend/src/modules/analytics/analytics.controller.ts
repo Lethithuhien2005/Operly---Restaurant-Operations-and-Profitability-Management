@@ -88,11 +88,17 @@ export class AnalyticsController {
   }
 
   @Patch('recommendations/:id')
-  @ApiOperation({ summary: 'Update recommendation status (PENDING/ACCEPTED/REJECTED/COMPLETED)' })
+  @ApiOperation({ summary: 'Update recommendation status (PENDING/ACCEPTED/APPROVED/REJECTED/DISMISSED/COMPLETED)' })
   updateRecommendationStatus(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('status') status: RecommendationStatus,
+    @Body('status') status: RecommendationStatus | string,
   ) {
     return this.analyticsService.updateRecommendationStatus(id, status);
+  }
+
+  @Post('ml/train')
+  @ApiOperation({ summary: 'Train revenue/demand forecasting models and refresh ML insights from PostgreSQL' })
+  trainMlModels() {
+    return this.analyticsService.trainAndRefreshMlInsights();
   }
 }

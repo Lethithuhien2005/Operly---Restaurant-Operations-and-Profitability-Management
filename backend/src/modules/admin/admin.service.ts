@@ -1,6 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { RoleName } from '../../generated/prisma/enums.js';
+import {
+  BillStatus,
+  OrderItemStatus,
+  OrderStatus,
+  RoleName,
+  SessionStatus,
+} from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export interface SystemConfigState {
@@ -19,20 +25,6 @@ export interface SystemConfigState {
 
 @Injectable()
 export class AdminService {
-  private systemConfig: SystemConfigState = {
-    restaurantName: 'OPERLY Dining & Hotpot',
-    branchName: 'Da Nang Central',
-    currency: 'VND',
-    timezone: 'Asia/Ho_Chi_Minh',
-    vatPercent: 8,
-    serviceChargePercent: 5,
-    sessionTimeoutMinutes: 60,
-    requireManagerApprovalDiscountOverPct: 15,
-    lowStockAlertMultiplier: 1.2,
-    auditRetentionDays: 365,
-    maintenanceMode: false,
-  };
-
   constructor(private readonly prisma: PrismaService) {}
 
   private async writeAuditLog(
@@ -401,16 +393,29 @@ export class AdminService {
     return logs;
   }
 
-  getSystemConfig() {
-    return this.systemConfig;
+  async getSystemConfig() {
+    return this.prisma.systemConfig.upsert({
+      where: { id: 'global' },
+      create: { id: 'global' },
+      update: {},
+    });
   }
 
   async updateSystemConfig(actorId: string, partial: Partial<SystemConfigState>) {
-    const oldConfig = { ...this.systemConfig };
-    this.systemConfig = {
-      ...this.systemConfig,
-      ...partial,
-    };
+    const oldConfig = await this.getSystemConfig();
+    const allowedFields: (keyof SystemConfigState)[] = [
+      'restaurantName', 'branchName', 'currency', 'timezone', 'vatPercent',
+      'serviceChargePercent', 'sessionTimeoutMinutes',
+      'requireManagerApprovalDiscountOverPct', 'lowStockAlertMultiplier',
+      'auditRetentionDays', 'maintenanceMode',
+    ];
+    const data = Object.fromEntries(
+      allowedFields.filter((key) => partial[key] !== undefined).map((key) => [key, partial[key]]),
+    );
+    const updated = await this.prisma.systemConfig.update({
+      where: { id: 'global' },
+      data,
+    });
 
     await this.writeAuditLog(
       actorId,
@@ -418,9 +423,332 @@ export class AdminService {
       'SystemConfig',
       'global',
       oldConfig,
-      this.systemConfig,
+      updated,
     );
 
-    return this.systemConfig;
+    return updated;
+  }
+
+  private extractTableCandidates(rawTable?: string | null, rawTitle?: string | null): string[] {
+    const sources = [rawTable, rawTitle].filter(Boolean).map((s) => String(s));
+    const candidates = new Set<string>();
+    for (const src of sources) {
+      const parenMatch = src.match(/\(([^)]+)\)\s*$/);
+      const token = (parenMatch ? parenMatch[1] : src).trim();
+      if (token) candidates.add(token.toUpperCase());
+      const numMatch = token.match(/\d+/);
+      if (numMatch) {
+        const rawNum = numMatch[0];
+        const padded = rawNum.padStart(2, '0');
+        candidates.add(`T${padded}`);
+        candidates.add(`V${padded}`);
+        candidates.add(`P${padded}`);
+        candidates.add(`TK${padded}`);
+        candidates.add(padded);
+        candidates.add(rawNum);
+      }
+    }
+    return [...candidates];
+  }
+
+  private extractDiscountRuleFromApproval(
+    request: { type?: string | null; title?: string | null; reason?: string | null; details?: string | null; notes?: string | null; amount?: unknown },
+    extraNotes = '',
+    sessionSubtotal = 0,
+  ): { discountPercent: number | null; fixedDiscountAmount: number | null } {
+    const isDiscountOverride = /discount|giảm giá/i.test(String(request.type || '') + ' ' + String(request.title || ''));
+    if (!isDiscountOverride) {
+      return { discountPercent: null, fixedDiscountAmount: null };
+    }
+
+    const sources = [extraNotes, request.notes, request.details, request.reason, request.title]
+      .filter(Boolean)
+      .map((s) => String(s));
+
+    for (const text of sources) {
+      const pctMatches = [...text.matchAll(/(\d+(?:\.\d+)?)\s*%/g)];
+      if (pctMatches.length > 0) {
+        const lastPct = Number(pctMatches[pctMatches.length - 1][1]);
+        if (Number.isFinite(lastPct) && lastPct > 0 && lastPct <= 100) {
+          return { discountPercent: lastPct, fixedDiscountAmount: null };
+        }
+      }
+    }
+
+    const numericAmount = request.amount !== null && request.amount !== undefined ? Number(request.amount) : 0;
+    if (Number.isFinite(numericAmount) && numericAmount > 0 && (sessionSubtotal <= 0 || numericAmount < sessionSubtotal)) {
+      return { discountPercent: null, fixedDiscountAmount: Math.round(numericAmount) };
+    }
+
+    return { discountPercent: 40, fixedDiscountAmount: null };
+  }
+
+  private extractSessionIdFromDetails(details?: string | null): string | null {
+    if (!details) return null;
+    const match = String(details).match(/\[SESSION:([0-9a-f-]{36})\]/i);
+    return match ? match[1] : null;
+  }
+
+  private stripSessionTag(details?: string | null): string | null {
+    if (!details) return null;
+    const cleaned = String(details).replace(/\s*\[SESSION:[0-9a-f-]{36}\]/gi, '').trim();
+    return cleaned || null;
+  }
+
+  private async resolveActiveSessionByApproval(request: { tableName?: string | null; title?: string | null; details?: string | null }) {
+    const taggedSessionId = this.extractSessionIdFromDetails(request.details);
+    if (taggedSessionId) {
+      const exactSession = await this.prisma.diningSession.findFirst({
+        where: {
+          id: taggedSessionId,
+          status: { in: [SessionStatus.OPEN, SessionStatus.PAYING] },
+        },
+        include: {
+          table: true,
+          orders: {
+            where: { status: { not: OrderStatus.CANCELLED } },
+            include: {
+              orderItems: {
+                include: { menuItem: { select: { id: true, name: true } } },
+              },
+            },
+          },
+          bills: {
+            where: { status: { in: [BillStatus.UNPAID, BillStatus.PARTIALLY_PAID] } },
+            orderBy: { createdAt: 'desc' },
+          },
+        },
+      });
+      if (exactSession) {
+        return { table: exactSession.table, session: exactSession };
+      }
+      return null;
+    }
+
+    const candidates = this.extractTableCandidates(request.tableName, request.title);
+    if (candidates.length === 0) return null;
+
+    const allTables = await this.prisma.table.findMany({
+      include: {
+        diningSessions: {
+          where: { status: { in: [SessionStatus.OPEN, SessionStatus.PAYING] } },
+          orderBy: { startTime: 'desc' },
+          take: 1,
+          include: {
+            orders: {
+              where: { status: { not: OrderStatus.CANCELLED } },
+              include: {
+                orderItems: {
+                  include: { menuItem: { select: { id: true, name: true } } },
+                },
+              },
+            },
+            bills: {
+              where: { status: { in: [BillStatus.UNPAID, BillStatus.PARTIALLY_PAID] } },
+              orderBy: { createdAt: 'desc' },
+            },
+          },
+        },
+      },
+    });
+
+    const matchedTable = allTables.find((tbl) => {
+      const tblNum = String(tbl.tableNumber || '').toUpperCase();
+      return candidates.some((c) => c === tblNum || tblNum.endsWith(c));
+    });
+
+    if (!matchedTable) return null;
+    return {
+      table: matchedTable,
+      session: matchedTable.diningSessions[0] || null,
+    };
+  }
+
+  async listApprovalRequests() {
+    const requests = await this.prisma.approvalRequest.findMany({
+      include: { requester: { include: { role: true } }, processedBy: true },
+      orderBy: [{ processedAt: 'desc' }, { createdAt: 'desc' }],
+    });
+    return requests.map((request) => {
+      const candidates = this.extractTableCandidates(request.tableName, request.title);
+      const tableCode = candidates.find((c) => /^[TVP]K?\d{2}$/.test(c)) || candidates[0] || null;
+      const rule = this.extractDiscountRuleFromApproval(request);
+      const sessionId = this.extractSessionIdFromDetails(request.details);
+      return {
+        id: request.id,
+        type: request.type,
+        category: request.category,
+        urgency: request.urgency[0] + request.urgency.slice(1).toLowerCase(),
+        title: request.title,
+        requester: request.requester.fullName,
+        requesterRole: request.requesterRole,
+        timestamp: request.createdAt.toISOString(),
+        table: request.tableName,
+        tableCode,
+        sessionId,
+        amount: request.amount === null ? null : Number(request.amount),
+        extractedDiscountPct: rule.discountPercent,
+        extractedDiscountAmount: rule.fixedDiscountAmount,
+        reason: request.reason,
+        details: this.stripSessionTag(request.details),
+        status: request.status[0] + request.status.slice(1).toLowerCase(),
+        processedAt: request.processedAt?.toISOString() || null,
+        processedBy: request.processedBy?.fullName || null,
+        notes: request.notes,
+      };
+    });
+  }
+
+  async createApprovalRequest(
+    actorId: string,
+    dto: {
+      type: string;
+      category?: string;
+      urgency?: string;
+      title: string;
+      table?: string;
+      sessionId?: string;
+      amount?: number;
+      discountPercent?: number;
+      reason: string;
+      details?: string;
+    },
+  ) {
+    const requester = await this.prisma.user.findUnique({ where: { id: actorId }, include: { role: true } });
+    if (!requester) throw new NotFoundException('Approval requester not found');
+    const baseDetails = dto.discountPercent && (!dto.details || !dto.details.includes('%'))
+      ? `${dto.details ? `${dto.details} ` : ''}(Requested Discount: ${dto.discountPercent}%)`.trim()
+      : dto.details || '';
+    const normalizedDetails = dto.sessionId
+      ? `${baseDetails} [SESSION:${dto.sessionId}]`.trim()
+      : baseDetails || null;
+    const created = await this.prisma.approvalRequest.create({
+      data: {
+        type: dto.type,
+        category: dto.category || (dto.type === 'Void Dish' ? 'Billing' : 'Policy'),
+        urgency: (dto.urgency || 'HIGH').toUpperCase(),
+        title: dto.title,
+        requesterId: actorId,
+        requesterRole: requester.role.name,
+        tableName: dto.table || null,
+        amount: dto.amount ?? null,
+        reason: dto.reason,
+        details: normalizedDetails,
+      },
+    });
+    await this.writeAuditLog(actorId, 'APPROVAL_REQUESTED', 'ApprovalRequest', created.id, null, { type: created.type, status: created.status });
+    return created;
+  }
+
+  async processApprovalRequest(actorId: string, id: string, status: 'APPROVED' | 'REJECTED', notes = '') {
+    const request = await this.prisma.approvalRequest.findUnique({ where: { id } });
+    if (!request) throw new NotFoundException(`Approval request ${id} not found`);
+    if (request.status !== 'PENDING') throw new BadRequestException('This approval request has already been processed');
+
+    const updated = await this.prisma.approvalRequest.update({
+      where: { id },
+      data: { status, notes, processedAt: new Date(), processedById: actorId },
+    });
+
+    if (status === 'APPROVED') {
+      const resolved = await this.resolveActiveSessionByApproval(updated);
+      const session = resolved?.session;
+      if (session) {
+        const isDiscountOverride = /discount|giảm giá/i.test(String(updated.type || '') + ' ' + String(updated.title || ''));
+        const isVoidDish = /void|hủy món/i.test(String(updated.type || '') + ' ' + String(updated.title || ''));
+
+        if (isVoidDish) {
+          const voidTitleMatch = String(updated.title || '').match(/Void Dish:\s*(.+?)\s*(?:\([^)]+\))?$/i);
+          const rawTargetName = (voidTitleMatch?.[1] || updated.title || '').trim().toLowerCase();
+          const baseTargetName = rawTargetName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+          let voidedOrderId: string | null = null;
+          for (const order of session.orders) {
+            const matchItem = order.orderItems.find((oi) => {
+              if (oi.itemStatus === OrderItemStatus.REJECTED) return false;
+              const dishName = String(oi.menuItem?.name || '').toLowerCase();
+              const baseDishName = dishName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+              return (
+                dishName === rawTargetName ||
+                baseDishName === baseTargetName ||
+                (baseTargetName && dishName.includes(baseTargetName))
+              );
+            });
+            if (matchItem) {
+              await this.prisma.orderItem.update({
+                where: { id: matchItem.id },
+                data: {
+                  itemStatus: OrderItemStatus.REJECTED,
+                  rejectionReason: notes?.trim() || updated.reason || 'Approved void by Manager',
+                },
+              });
+              matchItem.itemStatus = OrderItemStatus.REJECTED;
+              voidedOrderId = order.id;
+              break;
+            }
+          }
+
+          if (voidedOrderId) {
+            const affectedOrder = session.orders.find((o) => o.id === voidedOrderId);
+            if (affectedOrder) {
+              const nextOrderTotal = affectedOrder.orderItems
+                .filter((oi) => oi.itemStatus !== OrderItemStatus.REJECTED)
+                .reduce((sum, oi) => sum + Number(oi.unitPrice) * oi.quantity, 0);
+              await this.prisma.order.update({
+                where: { id: affectedOrder.id },
+                data: { totalAmount: nextOrderTotal },
+              });
+            }
+
+            const newSessionSubtotal = session.orders
+              .flatMap((o) => o.orderItems)
+              .filter((oi) => oi.itemStatus !== OrderItemStatus.REJECTED)
+              .reduce((sum, oi) => sum + Number(oi.unitPrice) * oi.quantity, 0);
+
+            for (const bill of session.bills || []) {
+              const clampedDiscount = Math.min(newSessionSubtotal, Number(bill.discountAmount || 0));
+              await this.prisma.bill.update({
+                where: { id: bill.id },
+                data: {
+                  subtotalAmount: newSessionSubtotal,
+                  discountAmount: clampedDiscount,
+                  finalAmount: Math.max(0, newSessionSubtotal - clampedDiscount),
+                },
+              });
+            }
+          }
+        } else if (isDiscountOverride) {
+          const sessionSubtotal = session.orders
+            .flatMap((o) => o.orderItems)
+            .filter((oi) => oi.itemStatus !== OrderItemStatus.REJECTED)
+            .reduce((sum, oi) => sum + Number(oi.unitPrice) * oi.quantity, 0);
+          const rule = this.extractDiscountRuleFromApproval(updated, notes, sessionSubtotal);
+          const overrideDiscount =
+            rule.discountPercent !== null
+              ? Math.round((sessionSubtotal * rule.discountPercent) / 100)
+              : Math.min(sessionSubtotal, rule.fixedDiscountAmount || 0);
+
+          if (overrideDiscount > 0) {
+            for (const bill of session.bills || []) {
+              const billSubtotal = Number(bill.subtotalAmount || sessionSubtotal);
+              const billDiscount =
+                rule.discountPercent !== null
+                  ? Math.round((billSubtotal * rule.discountPercent) / 100)
+                  : Math.min(billSubtotal, overrideDiscount);
+              await this.prisma.bill.update({
+                where: { id: bill.id },
+                data: {
+                  discountAmount: billDiscount,
+                  finalAmount: Math.max(0, billSubtotal - billDiscount),
+                },
+              });
+            }
+          }
+        }
+      }
+    }
+
+    await this.writeAuditLog(actorId, `APPROVAL_${status}`, 'ApprovalRequest', id, { status: request.status }, { status, notes });
+    return updated;
   }
 }

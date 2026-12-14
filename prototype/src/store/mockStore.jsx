@@ -9,26 +9,83 @@ import {
   reservationsApi,
   kitchenApi,
   billingApi,
+  approvalsApi,
   serviceCallsApi,
   tokenStorage,
 } from '../api/client';
-import {
-  MOCK_COUPONS,
-  MOCK_RECIPE_BOM,
-  MOCK_STAFF_ACCOUNTS,
-  MOCK_AUDIT_LOGS,
-  MOCK_MANAGER_METRICS,
-  MOCK_MANAGER_APPROVALS,
-  MOCK_TEAM_DUTY_ROSTER,
-  MOCK_CASHIER_SETTLED_HISTORY
-} from '../mock/data';
 
 const normalizeList = (response) => Array.isArray(response)
   ? response
   : response?.items || response?.data?.items || response?.data || [];
 
+const CUSTOMER_CART_STORAGE_PREFIX = 'operly_customer_cart_v1_';
+
+const getUrlCartTableScope = () => {
+  if (typeof window === 'undefined') return 'default';
+  const params = new URLSearchParams(window.location.search);
+  return (
+    params.get('tableId') ||
+    params.get('qrToken') ||
+    params.get('qr') ||
+    params.get('token') ||
+    params.get('table') ||
+    params.get('tableNumber') ||
+    'default'
+  );
+};
+
+const readStoredCustomerCart = (key) => {
+  if (typeof window === 'undefined' || !key) return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const clearAllStoredCustomerCarts = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToDelete = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(CUSTOMER_CART_STORAGE_PREFIX)) {
+        keysToDelete.push(k);
+      }
+    }
+    keysToDelete.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const deduplicateServiceCalls = (calls) => {
+  const seenIds = new Set();
+  const seenMinuteKeys = new Set();
+  return calls.filter((call) => {
+    const idKey = call.id ? String(call.id) : null;
+    const timestamp = call.createdAt ? new Date(call.createdAt).getTime() : NaN;
+    const minute = Number.isFinite(timestamp) ? Math.floor(timestamp / 60000) : call.time || 'unknown';
+    const minuteKey = `${call.dbTableId || call.tableId || ''}:${call.type || ''}:${minute}`;
+    if ((idKey && seenIds.has(idKey)) || seenMinuteKeys.has(minuteKey)) return false;
+    if (idKey) seenIds.add(idKey);
+    seenMinuteKeys.add(minuteKey);
+    return true;
+  });
+};
+
 const toUiTableId = (tableNumber) => `T${String(tableNumber || '').padStart(2, '0')}`;
-const mapApiTable = (table) => ({
+const getUserFrontendRole = (user) => {
+  const rawRole = user?.frontendRole || (typeof user?.role === 'string' ? user.role : user?.role?.name);
+  const normalized = String(rawRole || '').toLowerCase();
+  return normalized === 'chef' ? 'kitchen' : normalized;
+};
+const mapApiTable = (table) => {
+  const activeSession = table.status === 'AVAILABLE' ? null : table.diningSessions?.[0];
+  return ({
   id: toUiTableId(table.tableNumber),
   dbId: table.id,
   name: toUiTableId(table.tableNumber),
@@ -39,14 +96,46 @@ const mapApiTable = (table) => ({
   status: table.status === 'AVAILABLE' ? 'Available'
     : table.status === 'OCCUPIED' ? 'Occupied'
       : table.status === 'RESERVED' ? 'Reserved' : 'Cleaning',
-  guests: table.diningSessions?.[0]?.customerCount || 0,
-  sessionId: table.diningSessions?.[0]?.id,
-  orderId: table.diningSessions?.[0]?.orders?.[0]?.orderCode,
-  billAmount: table.diningSessions?.[0]?.orders?.reduce(
+  guests: activeSession?.customerCount || 0,
+  sessionId: activeSession?.id,
+  sessionStartTime: activeSession?.startTime || null,
+  orderId: activeSession?.orders?.[0]?.orderCode,
+  mergeGroup: table.mergeGroup || null,
+  isPrimaryMergedTable: Boolean(table.mergeGroup?.isPrimary),
+  isSecondaryMergedTable: Boolean(table.mergeGroup && !table.mergeGroup.isPrimary),
+  mergedIntoTableNumber: table.mergeGroup?.mergedIntoTableNumber || null,
+  billAmount: table.status === 'AVAILABLE' ? 0 : Number(table.activeBillTotal ?? activeSession?.orders?.reduce(
     (sum, order) => sum + Number(order.totalAmount || 0),
     0,
-  ) || 0,
+  ) ?? 0),
   billRequested: false,
+  });
+};
+const mapApiBillToCashierHistory = (bill) => ({
+  id: bill.id,
+  invoiceId: bill.billCode,
+  orderId: bill.session?.sessionCode || bill.sessionId,
+  tableCode: bill.tableCode || bill.session?.table?.tableNumber || null,
+  tableName: bill.tableName || (bill.session?.table?.tableNumber
+    ? `Table ${String(bill.session.table.tableNumber).replace(/^T/i, '').padStart(2, '0')}`
+    : null),
+  area: bill.areaName || bill.zoneName || (bill.session?.table ? `Floor ${bill.session.table.floor}` : null),
+  areaName: bill.areaName || bill.zoneName || (bill.session?.table ? `Floor ${bill.session.table.floor}` : null),
+  settledAt: new Date(bill.updatedAt || bill.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  cashierName: bill.cashier?.fullName || 'Cashier',
+  subtotal: Number(bill.subtotalAmount || 0),
+  discountAmount: Number(bill.discountAmount || 0),
+  discountLabel: bill.discountLabel || bill.promotion?.name || bill.promotion?.code || (bill.loyaltyCustomer ? 'Loyalty Member' : ''),
+  discountDetail: bill.discountLabel || bill.promotion?.name || bill.promotion?.code || (bill.loyaltyCustomer ? 'Loyalty Member' : ''),
+  finalTotal: Number(bill.finalAmount || 0),
+  paymentMethod: bill.payments?.[0]?.paymentMethod || 'CASH',
+  paymentRef: bill.payments?.[0]?.transactionCode || '',
+  paymentId: bill.payments?.find((payment) => payment.status === 'SUCCESS' || payment.status === 'REFUNDED')?.id,
+  refundableAmount: (bill.payments || []).reduce((sum, payment) => {
+    const paid = ['SUCCESS', 'REFUNDED'].includes(payment.status) ? Number(payment.amountPaid || 0) - Number(payment.changeAmount || 0) : 0;
+    const refunded = (payment.refunds || []).reduce((total, refund) => total + Number(refund.amount || 0), 0);
+    return sum + Math.max(0, paid - refunded);
+  }, 0),
 });
 
 const mapApiKitchenTicket = (order) => ({
@@ -61,7 +150,7 @@ const mapApiKitchenTicket = (order) => ({
   placedAt: new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   createdAt: order.createdAt,
   elapsedMinutes: Math.max(0, Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000)),
-  priority: null,
+  priority: (order.items || []).some((item) => item.isPriority) ? 'Rush' : null,
   items: (order.items || []).map((item) => ({
     id: item.itemId,
     dishId: item.menuItemId,
@@ -72,10 +161,44 @@ const mapApiKitchenTicket = (order) => ({
     station: item.categoryName || 'Kitchen',
     price: Number(item.unitPrice || 0),
     costPrice: Number(item.costPrice || 0),
+    isPriority: Boolean(item.isPriority),
+    rejectionReason: item.rejectionReason || '',
     status: item.status === 'PENDING' ? 'Pending'
       : item.status === 'COOKING' ? 'Cooking'
         : item.status === 'READY' ? 'Ready'
-          : item.status === 'REJECTED' ? 'Spoiled' : 'Served',
+          : item.status === 'REJECTED' ? 'Rejected' : 'Served',
+  })),
+});
+
+const mapApiOperationalOrder = (order) => ({
+  id: order.id,
+  dbId: order.id,
+  orderDbId: order.id,
+  sessionId: order.sessionId,
+  ticketId: order.orderCode,
+  orderId: order.orderCode,
+  tableId: toUiTableId(order.session?.table?.tableNumber),
+  tableDbId: order.session?.table?.id,
+  area: order.session?.table ? `Floor ${order.session.table.floor}` : 'Main Hall',
+  placedAt: new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  createdAt: order.createdAt,
+  elapsedMinutes: Math.max(0, Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000)),
+  priority: (order.orderItems || []).some((item) => item.isPriority) ? 'Rush' : null,
+  items: (order.orderItems || []).map((item) => ({
+    id: item.id,
+    dishId: item.menuItemId,
+    name: item.menuItem?.name || 'Dish',
+    quantity: item.quantity,
+    modifier: item.notes || 'Default',
+    notes: item.notes || '',
+    station: 'Kitchen',
+    price: Number(item.unitPrice || 0),
+    isPriority: Boolean(item.isPriority),
+    rejectionReason: item.rejectionReason || '',
+    status: item.itemStatus === 'PENDING' ? 'Pending'
+      : item.itemStatus === 'COOKING' ? 'Cooking'
+        : item.itemStatus === 'READY' ? 'Ready'
+          : item.itemStatus === 'REJECTED' ? 'Rejected' : 'Served',
   })),
 });
 
@@ -92,7 +215,9 @@ const mapApiReservation = (reservation) => ({
   tableId: reservation.table?.tableNumber ? toUiTableId(reservation.table.tableNumber) : 'Unassigned',
   area: reservation.table ? `Floor ${reservation.table.floor}` : 'Unassigned',
   specialRequest: reservation.specialRequest || '',
-  depositPaid: Number(reservation.depositAmount || 0),
+  depositPaid: reservation.depositStatus === 'PAID' ? Number(reservation.depositAmount || 0) : 0,
+  depositAmount: Number(reservation.depositAmount || 0),
+  depositStatus: reservation.depositStatus || 'PENDING',
 });
 
 const mapApiOrder = (order) => ({
@@ -120,7 +245,8 @@ const mapApiServiceCall = (call) => ({
   dbTableId: call.tableId,
   tableId: call.table?.tableNumber ? toUiTableId(call.table.tableNumber) : '',
   type: call.type,
-  text: call.note || call.type,
+  text: call.note || (call.type === 'REQUEST_BILL' ? 'Customer requested bill / checkout' : 'Customer requested assistance'),
+  textKey: call.note ? null : call.type === 'REQUEST_BILL' ? 'waiter.customerRequestedBill' : 'waiter.customerRequestedAssistance',
   createdAt: call.createdAt,
   time: new Date(call.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   status: call.status === 'PENDING' ? 'Pending' : 'Resolved',
@@ -133,18 +259,29 @@ export const MockStoreProvider = ({ children }) => {
   const langCtx = useLanguage();
   const langRef = useRef(langCtx);
   langRef.current = langCtx;
+  const [currentUser, setCurrentUser] = useState(null);
 
   // Routing & Navigation State (Auth routes: /login, /signup, or / prototype)
-  const [currentRoute, setCurrentRoute] = useState(getInitialRoute);
+  const [currentRoute, setCurrentRoute] = useState(() => {
+    const initial = getInitialRoute();
+    if (initial === 'prototype' && !tokenStorage.getAccess()) {
+      return 'login';
+    }
+    return initial;
+  });
 
   const navigate = (route) => {
-    setCurrentRoute(route);
-    updateBrowserUrl(route);
+    const safeRoute = currentUser && route !== 'prototype' ? 'prototype' : route;
+    setCurrentRoute(safeRoute);
+    updateBrowserUrl(safeRoute);
   };
 
   useEffect(() => {
     const handleUrlChange = () => {
-      setCurrentRoute(getInitialRoute());
+      const requestedRoute = getInitialRoute();
+      const safeRoute = currentUser && requestedRoute !== 'prototype' ? 'prototype' : requestedRoute;
+      setCurrentRoute(safeRoute);
+      if (safeRoute !== requestedRoute) updateBrowserUrl(safeRoute);
     };
     window.addEventListener('popstate', handleUrlChange);
     window.addEventListener('hashchange', handleUrlChange);
@@ -152,12 +289,19 @@ export const MockStoreProvider = ({ children }) => {
       window.removeEventListener('popstate', handleUrlChange);
       window.removeEventListener('hashchange', handleUrlChange);
     };
-  }, []);
+  }, [currentUser]);
 
   // Authentication & Role State (Always starts on Customer view unless authenticated as another role)
-  const [currentUser, setCurrentUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
-  const [activeRole, setActiveRole] = useState('customer'); // 'customer' | 'kitchen' | 'waiter' | 'cashier' | 'manager' | 'admin'
+  const [activeRole, setActiveRoleState] = useState('customer'); // 'customer' | 'kitchen' | 'waiter' | 'cashier' | 'manager' | 'admin'
+  const setActiveRole = (requestedRole) => {
+    const accountRole = getUserFrontendRole(currentUser);
+    if (currentUser && accountRole !== 'admin' && requestedRole !== accountRole) {
+      setActiveRoleState(accountRole);
+      return;
+    }
+    setActiveRoleState(requestedRole);
+  };
   const [customerScreen, setCustomerScreen] = useState('menu'); // 'menu' (SCR-CUST-03) | 'progress' (SCR-CUST-04) | 'reserve' (SCR-CUST-01) | 'profile'
   const [categories, setCategories] = useState([]);
   const [activePromotions, setActivePromotions] = useState([]);
@@ -187,28 +331,98 @@ export const MockStoreProvider = ({ children }) => {
   const [staffAccounts, setStaffAccounts] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
 
-  // Shared Customer Cart (SCR-CUST-03)
-  const [cartItems, setCartItems] = useState([]);
+  // Shared Customer Cart (SCR-CUST-03) persisted per table in localStorage
+  const initialCartScope = getUrlCartTableScope();
+  const [cartItems, setCartItems] = useState(() => readStoredCustomerCart(`${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`));
+  const [tableSessionOverrides, setTableSessionOverrides] = useState({});
 
   // Tables State (SCR-WAIT-01)
+  const [selectedCustomerTableDbId, setSelectedCustomerTableDbIdState] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return window.sessionStorage.getItem('operly_customer_selected_table_db_id') || '';
+    } catch {
+      return '';
+    }
+  });
+  const setSelectedCustomerTableDbId = useCallback((dbId) => {
+    const nextVal = dbId ? String(dbId) : '';
+    setSelectedCustomerTableDbIdState(nextVal);
+    if (typeof window !== 'undefined') {
+      try {
+        if (nextVal) {
+          window.sessionStorage.setItem('operly_customer_selected_table_db_id', nextVal);
+        } else {
+          window.sessionStorage.removeItem('operly_customer_selected_table_db_id');
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
   const [tables, setTables] = useState([]);
   const activeTable = useMemo(() => {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const requestedId = params.get('tableId');
     const requestedToken = params.get('qrToken') || params.get('qr') || params.get('token');
     const requestedNumber = params.get('table') || params.get('tableNumber');
-    if (requestedId) return tables.find((table) => table.dbId === requestedId);
-    if (requestedToken) {
-      const tokenMatch = tables.find((table) => table.qrCodeToken === requestedToken);
-      return tokenMatch;
-    }
-    if (requestedNumber) {
+    let matched = null;
+    if (requestedId) matched = tables.find((table) => table.dbId === requestedId);
+    else if (requestedToken) matched = tables.find((table) => table.qrCodeToken === requestedToken);
+    else if (requestedNumber) {
       const number = requestedNumber.match(/\d+/)?.[0];
       const normalized = number ? toUiTableId(number) : requestedNumber;
-      return tables.find((table) => table.id === normalized);
+      matched = tables.find((table) => table.id === normalized);
+    } else if (selectedCustomerTableDbId) {
+      matched = tables.find((table) => table.dbId === selectedCustomerTableDbId) || null;
+    } else {
+      matched = null;
     }
-    return tables.find((table) => table.id === 'T05') || tables[0];
-  }, [tables]);
+    if (!matched) return matched;
+    const overrideSessionId = tableSessionOverrides[matched.dbId];
+    return overrideSessionId && !matched.sessionId
+      ? { ...matched, status: 'OCCUPIED', sessionId: overrideSessionId }
+      : matched;
+  }, [tables, tableSessionOverrides, selectedCustomerTableDbId]);
+
+  const activeCartStorageKey = `${CUSTOMER_CART_STORAGE_PREFIX}${activeTable?.dbId || selectedCustomerTableDbId || initialCartScope || 'default'}`;
+  const loadedCartKeyRef = useRef(`${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (loadedCartKeyRef.current !== activeCartStorageKey) {
+      const prevKey = loadedCartKeyRef.current;
+      const savedForNewTable = readStoredCustomerCart(activeCartStorageKey);
+      const isInitialFallbackKey = prevKey === `${CUSTOMER_CART_STORAGE_PREFIX}default` || prevKey === `${CUSTOMER_CART_STORAGE_PREFIX}${initialCartScope}`;
+      if (savedForNewTable.length > 0) {
+        setCartItems(savedForNewTable);
+      } else if (isInitialFallbackKey && cartItems.length > 0) {
+        try {
+          window.localStorage.setItem(activeCartStorageKey, JSON.stringify(cartItems));
+          if (prevKey !== activeCartStorageKey) window.localStorage.removeItem(prevKey);
+        } catch {
+          // ignore storage errors
+        }
+      } else {
+        setCartItems([]);
+      }
+      loadedCartKeyRef.current = activeCartStorageKey;
+    }
+  }, [activeCartStorageKey, initialCartScope]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (cartItems.length > 0) {
+        window.localStorage.setItem(activeCartStorageKey, JSON.stringify(cartItems));
+      } else {
+        window.localStorage.removeItem(activeCartStorageKey);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cartItems, activeCartStorageKey]);
 
   // KDS Tickets (SCR-KDS-01)
   const [kdsTickets, setKdsTickets] = useState([]);
@@ -300,19 +514,28 @@ export const MockStoreProvider = ({ children }) => {
   }, []);
 
   const refreshKitchenQueue = useCallback(async () => {
+    if (!['kitchen', 'manager', 'admin'].includes(getUserFrontendRole(currentUser))) {
+      throw new Error('Kitchen queue is only available to Chef, Manager, and Admin accounts.');
+    }
     const response = await kitchenApi.getQueue();
     const tickets = normalizeList(response).map(mapApiKitchenTicket);
     setKdsTickets(tickets);
     return tickets;
-  }, []);
+  }, [currentUser]);
 
   const refreshWaiterFloorData = useCallback(async () => {
-    const [tableResponse, serviceCallResponse, queueResponse] = await Promise.all([
+    const role = getUserFrontendRole(currentUser);
+    const [tableResponse, serviceCallResponse] = await Promise.all([
       tablesApi.getTables(),
       serviceCallsApi.getServiceCalls({ status: 'PENDING' }),
-      kitchenApi.getQueue(),
     ]);
-    const pendingCalls = normalizeList(serviceCallResponse).map(mapApiServiceCall);
+    let ticketResponse = null;
+    if (role === 'waiter') {
+      ticketResponse = { source: 'orders', data: await ordersApi.getOrders({ limit: 100 }) };
+    } else if (['kitchen', 'manager', 'admin'].includes(role)) {
+      ticketResponse = { source: 'kitchen', data: await kitchenApi.getQueue() };
+    }
+    const pendingCalls = deduplicateServiceCalls(normalizeList(serviceCallResponse).map(mapApiServiceCall));
     const pendingCallTables = new Set(pendingCalls.map((call) => call.tableId));
     const nextTables = normalizeList(tableResponse).map((table) => ({
       ...mapApiTable(table),
@@ -321,21 +544,39 @@ export const MockStoreProvider = ({ children }) => {
       ),
       hasPendingCall: pendingCallTables.has(toUiTableId(table.tableNumber)),
     }));
-    const tickets = normalizeList(queueResponse).map(mapApiKitchenTicket);
+    const rawTables = normalizeList(tableResponse);
+    const activeSessionIds = new Set(rawTables.flatMap((table) =>
+      (table.diningSessions || []).map((session) => session.id),
+    ));
+    const rawTickets = ticketResponse ? normalizeList(ticketResponse.data) : [];
+    const tickets = ticketResponse?.source === 'orders'
+      ? rawTickets
+          .filter((order) => activeSessionIds.has(order.sessionId) && order.status !== 'CANCELLED')
+          .map(mapApiOperationalOrder)
+      : ticketResponse?.source === 'kitchen'
+        ? rawTickets.map(mapApiKitchenTicket)
+        : null;
     setTables(nextTables);
     setServiceCalls(pendingCalls);
-    setKdsTickets(tickets);
+    if (tickets) setKdsTickets(tickets);
     return { tables: nextTables, serviceCalls: pendingCalls, tickets };
-  }, []);
+  }, [currentUser]);
 
   // Hydrate operational data for authenticated user
   const hydrateRoleData = useCallback(async (user) => {
     if (!user) return;
-    const role = user.frontendRole || 'customer';
+    const role = getUserFrontendRole(user) || 'customer';
+    let roleTableData = [];
     try {
       if (['waiter', 'cashier', 'manager', 'admin'].includes(role)) {
         const tblRes = await tablesApi.getTables();
-        setTables(normalizeList(tblRes).map(mapApiTable));
+        roleTableData = normalizeList(tblRes);
+        setTables(roleTableData.map(mapApiTable));
+      }
+
+      if (['manager', 'admin'].includes(role)) {
+        const approvalData = await approvalsApi.list();
+        setManagerApprovals(normalizeList(approvalData));
       }
 
       if (['customer', 'waiter', 'manager', 'admin'].includes(role)) {
@@ -349,42 +590,46 @@ export const MockStoreProvider = ({ children }) => {
           serviceCallsApi.getServiceCalls(),
         ]);
         setCustomerOrders(normalizeList(orderResult).map(mapApiOrder));
-        setServiceCalls(normalizeList(serviceCallResult).map(mapApiServiceCall));
+        setServiceCalls(deduplicateServiceCalls(normalizeList(serviceCallResult).map(mapApiServiceCall)));
       }
 
-      if (['kitchen', 'waiter', 'manager', 'cashier'].includes(role)) {
+      if (['kitchen', 'manager', 'admin'].includes(role)) {
         const queueRes = await kitchenApi.getQueue();
         setKdsTickets(normalizeList(queueRes).map(mapApiKitchenTicket));
+      } else if (role === 'waiter') {
+        const orderRes = await ordersApi.getOrders({ limit: 100 });
+        const activeSessionIds = new Set(roleTableData.flatMap((table) =>
+          (table.diningSessions || []).map((session) => session.id),
+        ));
+        setKdsTickets(normalizeList(orderRes)
+          .filter((order) => activeSessionIds.has(order.sessionId) && order.status !== 'CANCELLED')
+          .map(mapApiOperationalOrder));
       }
 
-      if (['cashier', 'waiter', 'manager'].includes(role)) {
+      if (['cashier', 'waiter', 'manager', 'admin'].includes(role)) {
         const promoRes = await billingApi.getActivePromotions().catch(() => []);
         setActivePromotions(Array.isArray(promoRes) ? promoRes : promoRes?.data || []);
       }
 
-      if (['cashier', 'manager'].includes(role)) {
-        const billRes = await billingApi.getBills();
-        const billList = Array.isArray(billRes) ? billRes : billRes?.data || [];
-        const paidBills = billList.filter((b) => b.status === 'PAID');
-        setCashierSettledHistory(
-          paidBills.map((b) => ({
-            invoiceId: b.billCode,
-            orderId: b.session?.sessionCode || b.sessionId,
-            tableName: b.session?.table?.tableNumber || 'Table',
-            area: b.session?.table ? `Floor ${b.session.table.floor}` : 'Main Hall',
-            settledAt: new Date(b.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            cashierName: b.cashier?.fullName || 'Cashier',
-            subtotal: Number(b.subtotalAmount),
-            discountAmount: Number(b.discountAmount),
-            finalTotal: Number(b.finalAmount),
-            paymentMethod: b.payments?.[0]?.paymentMethod || 'CASH',
-          }))
-        );
+      if (role === 'cashier') {
+        const shiftSummary = await billingApi.getShiftSummary();
+        setCashierSettledHistory((shiftSummary.bills || []).map(mapApiBillToCashierHistory));
+        setCashierShiftSales(Number(shiftSummary.salesTotal || 0));
       }
 
       if (['waiter', 'cashier', 'manager', 'admin'].includes(role)) {
         const serviceCallRes = await serviceCallsApi.getServiceCalls({ status: 'PENDING' });
-        setServiceCalls(normalizeList(serviceCallRes).map(mapApiServiceCall));
+        const pendingCalls = deduplicateServiceCalls(normalizeList(serviceCallRes).map(mapApiServiceCall));
+        setServiceCalls(pendingCalls);
+        if (role === 'cashier') {
+          const tblRes = await tablesApi.getTables();
+          setTables(normalizeList(tblRes).map((table) => ({
+            ...mapApiTable(table),
+            billRequested: pendingCalls.some(
+              (call) => call.tableId === toUiTableId(table.tableNumber) && call.type === 'REQUEST_BILL',
+            ),
+          })));
+        }
       }
     } catch (err) {
       console.warn('[Operly] Hydration warning:', err.message);
@@ -402,14 +647,16 @@ export const MockStoreProvider = ({ children }) => {
           const me = await authApi.getMe();
           if (mounted && me) {
             setCurrentUser(me);
-            setActiveRole(me.frontendRole || 'customer');
+            setActiveRoleState(getUserFrontendRole(me) || 'customer');
+            if (getInitialRoute() !== 'prototype') navigate('prototype');
             await hydrateRoleData(me);
           }
         } catch {
           tokenStorage.clear();
           if (mounted) {
             setCurrentUser(null);
-            setActiveRole('customer');
+            setActiveRoleState('customer');
+            if (getInitialRoute() === 'prototype') setCurrentRoute('login');
           }
         }
       }
@@ -439,7 +686,7 @@ export const MockStoreProvider = ({ children }) => {
     tokenStorage.setTokens(data.accessToken, data.refreshToken);
     setCurrentUser(data.user);
     const targetRole = data.user.frontendRole || 'customer';
-    setActiveRole(targetRole);
+    setActiveRoleState(getUserFrontendRole(data.user) || targetRole);
     await hydrateRoleData(data.user);
     navigate('prototype');
     showToast({
@@ -456,7 +703,7 @@ export const MockStoreProvider = ({ children }) => {
     const data = await authApi.register(payload);
     tokenStorage.setTokens(data.accessToken, data.refreshToken);
     setCurrentUser(data.user);
-    setActiveRole(data.user.frontendRole || 'customer');
+    setActiveRoleState(getUserFrontendRole(data.user) || 'customer');
     await hydrateRoleData(data.user);
     navigate('prototype');
     showToast({
@@ -475,26 +722,34 @@ export const MockStoreProvider = ({ children }) => {
       // ignore network error on logout
     }
     tokenStorage.clear();
+    clearAllStoredCustomerCarts();
+    setSelectedCustomerTableDbId('');
+    setCartItems([]);
+    setTableSessionOverrides({});
     setCurrentUser(null);
-    setActiveRole('customer');
+    setActiveRoleState('customer');
     setCustomerScreen('menu');
-    navigate('prototype');
+    navigate('login');
     showToast('store.loggedOut');
   };
 
   // Service Call Actions (Customer -> Waiter)
   const refreshCustomerData = useCallback(async () => {
     if (!currentUser || currentUser.role !== 'CUSTOMER') return;
-    const [reservationResult, orderResult, serviceCallResult, profileResult] = await Promise.all([
+    const [reservationResult, orderResult, serviceCallResult, profileResult, tableResult] = await Promise.all([
       reservationsApi.getReservations({ customerId: currentUser.id }),
       ordersApi.getOrders({ customerId: currentUser.id }),
       serviceCallsApi.getServiceCalls(),
       authApi.getMe(),
+      tablesApi.getTables().catch(() => null),
     ]);
     setReservations(normalizeList(reservationResult).map(mapApiReservation));
     setCustomerOrders(normalizeList(orderResult).map(mapApiOrder));
-    setServiceCalls(normalizeList(serviceCallResult).map(mapApiServiceCall));
+    setServiceCalls(deduplicateServiceCalls(normalizeList(serviceCallResult).map(mapApiServiceCall)));
     setCurrentUser(profileResult);
+    if (tableResult) {
+      setTables(normalizeList(tableResult).map(mapApiTable));
+    }
   }, [currentUser]);
 
   const createCustomerServiceCall = async (type, note) => {
@@ -505,7 +760,7 @@ export const MockStoreProvider = ({ children }) => {
     }
     try {
       const created = await serviceCallsApi.createServiceCall({ tableId: activeTable.dbId, type, note });
-      setServiceCalls((prev) => [mapApiServiceCall(created), ...prev]);
+      setServiceCalls((prev) => deduplicateServiceCalls([mapApiServiceCall(created), ...prev]));
       return created;
     } catch (err) {
       showToast({ key: 'store.serviceCallFailed', error: err });
@@ -525,60 +780,21 @@ export const MockStoreProvider = ({ children }) => {
 
   const refreshServiceCalls = useCallback(async () => {
     const response = await serviceCallsApi.getServiceCalls({ status: 'PENDING' });
-    const calls = normalizeList(response).map(mapApiServiceCall);
+    const calls = deduplicateServiceCalls(normalizeList(response).map(mapApiServiceCall));
     setServiceCalls(calls);
     return calls;
   }, []);
 
-  // Settlement Recording (Cashier -> Manager & Admin Audit Trail)
-  const recordSettlement = (amount, tableId, method = 'VietQR') => {
-    setDailyGrossSales((prev) => prev + amount);
-    setDailyTablesServed((prev) => prev + 1);
-
-    // Append to Admin Audit Log (Task G)
-    const newLog = {
-      id: `LOG-${Date.now()}`,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      actorId: 'CSH-MAI-01',
-      actionCategory: 'BILL_SETTLED',
-      clientIp: '192.168.1.50',
-      details: `Settled bill for ${tableId} (${amount.toLocaleString()} VND via ${method})`
-    };
-    setAuditLogs((logs) => [newLog, ...logs]);
-  };
-
   // Request escalation from Cashier to Manager Queue (Void Dish, Discount Override)
-  const requestCashierApproval = ({ type, category, urgency = 'High', title, table, amount, reason, details }) => {
-    const newId = `APP-${Math.floor(110 + Math.random() * 880)}`;
-    const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const newApproval = {
-      id: newId,
-      type: type || 'Void Dish',
-      category: category || (type === 'Void Dish' ? 'Billing' : 'Policy'),
-      urgency: urgency || 'High',
-      title: title || `${type} for ${table || 'Table'}`,
-      requester: 'Mai Le',
-      requesterRole: 'Cashier',
-      timestamp: currentTime,
-      table: table || 'Table 08',
-      amount: amount || 0,
-      reason: reason || 'Cashier requested managerial override',
-      status: 'Pending',
-      details: details || `POS Terminal escalation dispatched at ${currentTime}. Awaiting Manager authorization.`
-    };
-    setManagerApprovals((prev) => [newApproval, ...prev]);
-    showToast({
-      key: 'store.approvalDispatched',
-      resolveParams: (l) => ({
-        type: l.translateEnum('approvalType', newApproval.type),
-        id: newId,
-      }),
-    });
-    return newApproval;
+  const requestCashierApproval = async (payload) => {
+    const result = await approvalsApi.create(payload);
+    showToast({ key: 'store.approvalDispatched', resolveParams: (l) => ({ type: l.translateEnum('approvalType', payload.type), id: result.id }) });
+    return result;
   };
 
   // Settle Cashier Invoice with full accounting & audit trail
   const settleCashierInvoice = async ({
+    bill: invoiceBill,
     tableId,
     tableName,
     orderId,
@@ -586,77 +802,91 @@ export const MockStoreProvider = ({ children }) => {
     discountAmount = 0,
     discountDetail = 'None',
     finalTotal,
+    cashReceived,
     paymentMethod = 'VietQR',
     itemsCount = 1,
-    paymentRef
+    paymentRef,
   }) => {
     const targetTable = tables.find((t) => t.id === tableId);
-    const matchingTicket = kdsTickets.find((kt) => kt.tableId === tableId && kt.sessionId);
-    let backendBillCode = null;
+    if (!targetTable?.dbId || !invoiceBill?.id) {
+      throw new Error('This table has no active backend dining session. Payment was not recorded.');
+    }
+    const mappedMethod = paymentMethod === 'Cash' ? 'CASH'
+      : paymentMethod === 'MoMo' ? 'MOMO'
+      : paymentMethod === 'VNPay' ? 'VNPAY' : 'BANK_TRANSFER';
+    const amountToPay =
+      paymentMethod === 'Cash'
+        ? Number(cashReceived !== undefined && cashReceived !== null ? cashReceived : finalTotal ?? invoiceBill.finalAmount)
+        : Number(finalTotal !== undefined && finalTotal !== null ? finalTotal : invoiceBill.finalAmount);
 
-    if (matchingTicket?.sessionId) {
-      try {
-        const bill = await billingApi.createBill({ sessionId: matchingTicket.sessionId });
-        backendBillCode = bill.billCode;
-        const mappedMethod =
-          paymentMethod === 'Cash'
-            ? 'CASH'
-            : paymentMethod === 'MoMo'
-            ? 'MOMO'
-            : paymentMethod === 'VNPay'
-            ? 'VNPAY'
-            : 'BANK_TRANSFER';
-        await billingApi.processPayment(bill.id, {
-          paymentMethod: mappedMethod,
-          amountPaid: Number(bill.finalAmount || finalTotal),
-          transactionCode: paymentRef || undefined,
-        });
-      } catch (err) {
-        console.warn('[Operly] Backend bill settlement warning:', err.message);
-      }
+    const paymentResult = await billingApi.processPayment(invoiceBill.id, {
+      paymentMethod: mappedMethod,
+      amountPaid: Math.max(0, amountToPay),
+      transactionCode: paymentRef || undefined,
+    });
+    const settledBill = { ...invoiceBill, ...(paymentResult.bill || {}) };
+    const resolvedRemainingBalance = Math.max(0, Number(paymentResult.remainingBalance || 0));
+    const isBillPaid = settledBill.status === 'PAID' || resolvedRemainingBalance <= 0 || Boolean(paymentResult.sessionClosed);
+
+    if (isBillPaid) {
+      const mergedMemberNums = new Set(
+        (targetTable.mergeGroup?.memberTableNumbers || []).map((n) => String(n).toUpperCase()),
+      );
+      setTables((prev) =>
+        prev.map((t) =>
+          t.id === tableId || (mergedMemberNums.size > 0 && mergedMemberNums.has(String(t.id).toUpperCase()))
+            ? {
+                ...t,
+                status: 'Cleaning',
+                sessionId: null,
+                orderId: null,
+                billAmount: 0,
+                billRequested: false,
+                checkoutQueue: false,
+                mergeGroup: null,
+                isPrimaryMergedTable: false,
+                isSecondaryMergedTable: false,
+                mergedIntoTableNumber: null,
+              }
+            : t,
+        ),
+      );
     }
 
-    if (targetTable?.dbId) {
-      tablesApi.updateTableStatus(targetTable.dbId, 'CLEANING').catch(() => {});
-    }
-
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const newInvoice = {
-      invoiceId: backendBillCode || `INV-${dateStr}-${Math.floor(100 + Math.random() * 900)}`,
-      orderId: orderId || `ORD-${Math.floor(1050 + Math.random() * 50)}`,
-      tableName: tableName || `Table ${tableId}`,
-      area: targetTable?.area || 'Main Hall',
-      settledAt: timeStr,
+      billId: settledBill.id,
+      invoiceId: settledBill.billCode,
+      billStatus: settledBill.status || (isBillPaid ? 'PAID' : 'PARTIALLY_PAID'),
+      sessionClosed: Boolean(paymentResult.sessionClosed || isBillPaid),
+      orderId,
+      tableName: tableName || targetTable.tableNumber,
+      area: targetTable.area || 'Main Hall',
+      settledAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       cashierName: currentUser?.fullName || 'Cashier',
-      subtotal,
-      discountAmount,
+      subtotal: Number(settledBill.subtotalAmount ?? settledBill.subtotal ?? subtotal),
+      discountAmount: Number(settledBill.discountAmount ?? discountAmount),
       discountDetail,
-      finalTotal,
+      finalTotal: Number(finalTotal ?? settledBill.finalAmount),
       paymentMethod,
       itemsCount,
-      paymentRef: paymentRef || `${paymentMethod.toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}`
+      paymentRef: paymentRef || paymentResult.payment?.transactionCode || '',
+      remainingBalance: resolvedRemainingBalance,
     };
 
-    setCashierSettledHistory((prev) => [newInvoice, ...prev]);
-    setCashierShiftSales((prev) => prev + finalTotal);
-    recordSettlement(finalTotal, tableName || tableId, paymentMethod);
-
-    // Transition table to Cleaning
-    setTables((prev) =>
-      prev.map((t) =>
-        t.id === tableId
-          ? {
-              ...t,
-              status: 'Cleaning',
-              billAmount: null,
-              billRequested: false,
-              checkoutQueue: false,
-              note: 'Settled (Needs sanitize & busing)'
-            }
-          : t
-      )
-    );
+    const [tableResult, shiftResult] = await Promise.allSettled([
+      tablesApi.getTables(),
+      billingApi.getShiftSummary(),
+    ]);
+    if (tableResult.status === 'fulfilled') {
+      setTables(normalizeList(tableResult.value).map(mapApiTable));
+    }
+    if (shiftResult.status === 'fulfilled') {
+      setCashierSettledHistory((shiftResult.value.bills || []).map(mapApiBillToCashierHistory));
+      setCashierShiftSales(Number(shiftResult.value.salesTotal || 0));
+    }
+    if (tableResult.status === 'rejected' || shiftResult.status === 'rejected') {
+      showToast('Payment was recorded, but the live cashier data could not be refreshed.');
+    }
 
     showToast({
       key: 'store.invoiceSettled',
@@ -735,6 +965,14 @@ export const MockStoreProvider = ({ children }) => {
 
   const clearCart = () => {
     setCartItems([]);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(activeCartStorageKey);
+        window.localStorage.removeItem(`${CUSTOMER_CART_STORAGE_PREFIX}default`);
+      } catch {
+        // ignore storage errors
+      }
+    }
   };
 
   // Table Reservation Actions (SCR-CUST-01 & SCR-CUST-02)
@@ -747,12 +985,16 @@ export const MockStoreProvider = ({ children }) => {
         customerId: currentUser.id,
         guestName: newRes.customerName || currentUser.fullName,
         guestPhone: newRes.phone || currentUser.phone,
+        ...(newRes.email ? { email: newRes.email } : {}),
         partySize: Number(newRes.partySize || 2),
         reservationTime: isoTime,
         tableId: newRes.tableDbId || undefined,
         specialRequest: newRes.specialRequest || undefined,
       });
-      const created = mapApiReservation(createdApi);
+      const created = {
+        ...mapApiReservation(createdApi),
+        email: createdApi.email || newRes.email || null,
+      };
       await refreshCustomerData();
       showToast({
         key: 'store.reservationConfirmed',
@@ -787,7 +1029,7 @@ export const MockStoreProvider = ({ children }) => {
     if (cartItems.length === 0) return;
 
     if (!activeTable?.dbId) {
-      showToast({ key: 'store.orderSubmissionFailed', rawText: 'No valid table QR context was found. Scan a table QR code and try again.' });
+      showToast('customer.selectTableRequiredToast');
       return;
     }
     try {
@@ -799,13 +1041,35 @@ export const MockStoreProvider = ({ children }) => {
           notes: [item.modifier, item.specialNotes].filter((value) => value && value !== 'Default').join(' | ') || undefined,
         })),
       });
-      const [orders, profile] = await Promise.all([
+      const newSessionId = createdOrder?.sessionId || createdOrder?.session?.id || null;
+      if (newSessionId) {
+        setTableSessionOverrides((prev) => ({ ...prev, [activeTable.dbId]: newSessionId }));
+        setTables((prev) =>
+          prev.map((table) =>
+            table.dbId === activeTable.dbId
+              ? { ...table, status: 'OCCUPIED', sessionId: newSessionId }
+              : table,
+          ),
+        );
+      }
+      const [orders, profile, tableListResult] = await Promise.all([
         ordersApi.getOrders({ customerId: currentUser.id }),
         authApi.getMe(),
+        tablesApi.getTables().catch(() => null),
       ]);
       setCustomerOrders(normalizeList(orders).map(mapApiOrder));
       setCurrentUser(profile);
-      setCartItems([]);
+      if (tableListResult) {
+        const mappedTables = normalizeList(tableListResult).map((tbl) => {
+          const mapped = mapApiTable(tbl);
+          if (mapped.dbId === activeTable.dbId && !mapped.sessionId && newSessionId) {
+            return { ...mapped, status: 'OCCUPIED', sessionId: newSessionId };
+          }
+          return mapped;
+        });
+        setTables(mappedTables);
+      }
+      clearCart();
       showToast({ key: 'store.orderSentToKitchen', params: { orderId: createdOrder.orderCode } });
       setCustomerScreen('progress');
     } catch (err) {
@@ -857,6 +1121,29 @@ export const MockStoreProvider = ({ children }) => {
       });
     } catch (err) {
       showToast({ key: 'store.kdsUpdateFailed', error: err });
+    }
+  };
+
+  const prioritizeTicketItem = async (ticketId, itemId, isPriority = true) => {
+    const ticket = kdsTickets.find((item) => item.ticketId === ticketId);
+    const orderId = ticket?.orderDbId || ticket?.dbId;
+    if (!orderId) return;
+    try {
+      await ordersApi.setItemPriority(orderId, itemId, isPriority);
+      await refreshKitchenQueue();
+    } catch (error) {
+      showToast({ key: 'store.kdsUpdateFailed', error });
+    }
+  };
+
+  const rejectTicketItem = async (_ticketId, itemId, reason) => {
+    if (!reason) return;
+    try {
+      await kitchenApi.updateItemStatus(itemId, 'REJECTED', reason);
+      await refreshKitchenQueue();
+      showToast('Kitchen rejected an item. The waiter and customer will see the reason.');
+    } catch (error) {
+      showToast({ key: 'store.kdsUpdateFailed', error });
     }
   };
 
@@ -927,9 +1214,10 @@ export const MockStoreProvider = ({ children }) => {
     const list = [];
     kdsTickets.forEach((ticket) => {
       ticket.items.forEach((item) => {
-        if (item.status === 'Ready') {
+        if (item.status === 'Ready' || item.status === 'Rejected') {
           list.push({
             ticketId: ticket.ticketId,
+            orderDbId: ticket.orderDbId || ticket.dbId,
             tableId: ticket.tableId,
             orderId: ticket.orderId,
             item
@@ -940,10 +1228,10 @@ export const MockStoreProvider = ({ children }) => {
     return list;
   }, [kdsTickets]);
 
-  const markItemServed = async (ticketId, itemId) => {
+  const markItemServed = async (orderId, itemId) => {
     try {
-      await kitchenApi.updateItemStatus(itemId, 'SERVED');
-      await refreshKitchenQueue();
+      await ordersApi.updateOrderItemStatus(orderId, itemId, 'SERVED');
+      await refreshWaiterFloorData();
       showToast('store.markServedSuccess');
     } catch (err) {
       showToast({ key: 'store.markServedFailed', error: err });
@@ -984,110 +1272,26 @@ export const MockStoreProvider = ({ children }) => {
     });
   };
 
-  // Manager Approval Actions (Optimistic UI + Toast Feedback)
-  const approveRequest = (id, notes = '') => {
-    const target = managerApprovals.find((a) => a.id === id);
-    if (!target) return;
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const decisionNotes = notes.trim() || 'Approved by Duty Manager';
-
-    setManagerApprovals((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: 'Approved',
-              processedAt: nowTime,
-              processedBy: 'Nam Hoang (Manager)',
-              notes: decisionNotes
-            }
-          : item
-      )
-    );
-
-    setSelectedApproval((prev) =>
-      prev && prev.id === id
-        ? {
-            ...prev,
-            status: 'Approved',
-            processedAt: nowTime,
-            processedBy: 'Nam Hoang (Manager)',
-            notes: decisionNotes
-          }
-        : prev
-    );
-
-    // Append to immutable audit trail (SCR-ADM-02)
-    const newLog = {
-      id: `LOG-${Date.now()}`,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      actorId: 'MGR-NAM-01',
-      actionCategory: 'MANAGER_APPROVAL',
-      clientIp: '192.168.1.15',
-      details: `Approved ${target.type} (${target.title}) | Urgency: ${target.urgency} | Notes: ${decisionNotes}`
-    };
-    setAuditLogs((logs) => [newLog, ...logs]);
-
-    showToast({
-      key: 'store.requestApproved',
-      resolveParams: (ctx) => ({
-        type: ctx.translateBackendText(target.type),
-        id: target.id,
-      }),
-    });
+  // Approval requests are persisted by the backend.
+  const approveRequest = async (id, notes = '') => {
+    try {
+      await approvalsApi.process(id, 'APPROVED', notes);
+      setManagerApprovals(normalizeList(await approvalsApi.list()));
+      setSelectedApproval(null);
+    } catch (error) {
+      showToast(error?.message || 'Could not approve request.');
+    }
   };
 
-  const rejectRequest = (id, notes = '') => {
-    const target = managerApprovals.find((a) => a.id === id);
-    if (!target) return;
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const decisionNotes = notes.trim() || 'Rejected by Duty Manager (Policy Violation)';
-
-    setManagerApprovals((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: 'Rejected',
-              processedAt: nowTime,
-              processedBy: 'Nam Hoang (Manager)',
-              notes: decisionNotes
-            }
-          : item
-      )
-    );
-
-    setSelectedApproval((prev) =>
-      prev && prev.id === id
-        ? {
-            ...prev,
-            status: 'Rejected',
-            processedAt: nowTime,
-            processedBy: 'Nam Hoang (Manager)',
-            notes: decisionNotes
-          }
-        : prev
-    );
-
-    const newLog = {
-      id: `LOG-${Date.now()}`,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      actorId: 'MGR-NAM-01',
-      actionCategory: 'MANAGER_REJECTION',
-      clientIp: '192.168.1.15',
-      details: `Rejected ${target.type} (${target.title}) | Notes: ${decisionNotes}`
-    };
-    setAuditLogs((logs) => [newLog, ...logs]);
-
-    showToast({
-      key: 'store.requestRejected',
-      resolveParams: (ctx) => ({
-        type: ctx.translateBackendText(target.type),
-        id: target.id,
-      }),
-    });
+  const rejectRequest = async (id, notes = '') => {
+    try {
+      await approvalsApi.process(id, 'REJECTED', notes);
+      setManagerApprovals(normalizeList(await approvalsApi.list()));
+      setSelectedApproval(null);
+    } catch (error) {
+      showToast(error?.message || 'Could not reject request.');
+    }
   };
-
   const openApprovalDrawer = (approval) => {
     setSelectedApproval(approval);
     setIsApprovalDrawerOpen(true);
@@ -1108,66 +1312,6 @@ export const MockStoreProvider = ({ children }) => {
       resolveParams: (ctx) => ({
         staffId,
         status: ctx.translateStatus(newStatus, 'dutyStatus'),
-      }),
-    });
-  };
-
-  // Simulate incoming urgent approval request
-  const addSimulatedUrgentApproval = () => {
-    const newId = `APP-${Math.floor(105 + Math.random() * 90)}`;
-    const samples = [
-      {
-        type: 'Void Dish',
-        category: 'Billing',
-        urgency: 'High',
-        title: 'Void Dish: Vegan Mushroom Hotpot (Table T07)',
-        requester: 'Van B',
-        requesterRole: 'Waiter',
-        table: 'Table 07',
-        amount: 220000,
-        reason: 'Guest changed selection to Seafood Hotpot before cooking began',
-        details: 'Order #ORD-1049. Kitchen confirmed preparation not started; zero food waste incurred.'
-      },
-      {
-        type: 'Discount Override',
-        category: 'Policy',
-        urgency: 'Critical',
-        title: 'VIP Birthday Voucher 45% Override (Table T02)',
-        requester: 'Mai Le',
-        requesterRole: 'Cashier',
-        table: 'Table 02',
-        amount: 540000,
-        reason: 'VIP Diamond member birthday month voucher attached',
-        details: 'Exceeds standard 40% discount cap (PRD Rule 7). Requires Manager passcode override to release POS settlement.'
-      },
-      {
-        type: 'Urgent Procurement',
-        category: 'Inventory',
-        urgency: 'Critical',
-        title: 'Urgent Requisition: 10 Bottles Red Wine Cabernet',
-        requester: 'Thao Vy Pham',
-        requesterRole: 'Bartender',
-        supplier: 'Wine Import VN',
-        amount: 3200000,
-        reason: 'Bar stock depleted due to 2 unexpected walk-in banquet tables',
-        details: 'Supplier dispatch ready within 30 minutes upon purchase authorization.'
-      }
-    ];
-
-    const pick = samples[Math.floor(Math.random() * samples.length)];
-    const newReq = {
-      ...pick,
-      id: newId,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: 'Pending'
-    };
-
-    setManagerApprovals((prev) => [newReq, ...prev]);
-    showToast({
-      key: 'store.urgentManagerAlert',
-      resolveParams: (ctx) => ({
-        type: ctx.translateBackendText(pick.type),
-        id: newId,
       }),
     });
   };
@@ -1206,31 +1350,6 @@ export const MockStoreProvider = ({ children }) => {
     );
   };
 
-  // Reset entire state back to mock baseline
-  const resetAllPrototypeData = () => {
-    void loadPublicMenu();
-    setKdsTickets([]);
-    setRecipeBOM(MOCK_RECIPE_BOM);
-    setStaffAccounts(MOCK_STAFF_ACCOUNTS);
-    setAuditLogs(MOCK_AUDIT_LOGS);
-    setCartItems([]);
-    setServiceCalls([]);
-    setDailyGrossSales(MOCK_MANAGER_METRICS.grossSales);
-    setDailyTablesServed(MOCK_MANAGER_METRICS.tablesServed);
-    setCustomerScreen('menu');
-    setManagerTab('overview');
-    setManagerApprovals(MOCK_MANAGER_APPROVALS);
-    setTeamRoster(MOCK_TEAM_DUTY_ROSTER);
-    setSelectedApproval(null);
-    setIsApprovalDrawerOpen(false);
-    setAdminTab('fi-dashboard');
-    setReservations([]);
-    setCustomerOrders([]);
-    setCashierSettledHistory(MOCK_CASHIER_SETTLED_HISTORY);
-    setCashierShiftSales(18450000);
-    showToast('store.prototypeReset');
-  };
-
   return (
     <MockStoreContext.Provider
       value={{
@@ -1261,7 +1380,6 @@ export const MockStoreProvider = ({ children }) => {
         openApprovalDrawer,
         closeApprovalDrawer,
         updateStaffShiftStatus,
-        addSimulatedUrgentApproval,
         recipeBOM,
         updateBOMQuantity,
         adminTab,
@@ -1280,6 +1398,8 @@ export const MockStoreProvider = ({ children }) => {
         tables,
         setTables,
         activeTable,
+        selectedCustomerTableDbId,
+        setSelectedCustomerTableDbId,
         customerOrders,
         refreshCustomerData,
         createCustomerServiceCall,
@@ -1289,20 +1409,20 @@ export const MockStoreProvider = ({ children }) => {
         kdsTickets,
         advanceTicketItemStatus,
         bumpAllTicketItems,
+        prioritizeTicketItem,
+        rejectTicketItem,
         logSpoilage,
         menuItems,
         toggle86Item,
         readyDishesList,
         markItemServed,
         resetTableToAvailable,
-        resetAllPrototypeData,
         toastMessage,
         showToast,
         serviceCalls,
         dismissServiceCall,
         dailyGrossSales,
         dailyTablesServed,
-        recordSettlement,
         cashierSettledHistory,
         setCashierSettledHistory,
         cashierShiftSales,

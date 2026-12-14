@@ -29,12 +29,14 @@ export type AggregateBill = {
 export type BillAvgAggregateOutputType = {
   subtotalAmount: runtime.Decimal | null
   discountAmount: runtime.Decimal | null
+  loyaltyDiscountAmount: runtime.Decimal | null
   finalAmount: runtime.Decimal | null
 }
 
 export type BillSumAggregateOutputType = {
   subtotalAmount: runtime.Decimal | null
   discountAmount: runtime.Decimal | null
+  loyaltyDiscountAmount: runtime.Decimal | null
   finalAmount: runtime.Decimal | null
 }
 
@@ -44,8 +46,10 @@ export type BillMinAggregateOutputType = {
   sessionId: string | null
   cashierId: string | null
   promotionId: string | null
+  loyaltyCustomerId: string | null
   subtotalAmount: runtime.Decimal | null
   discountAmount: runtime.Decimal | null
+  loyaltyDiscountAmount: runtime.Decimal | null
   finalAmount: runtime.Decimal | null
   status: $Enums.BillStatus | null
   createdAt: Date | null
@@ -58,8 +62,10 @@ export type BillMaxAggregateOutputType = {
   sessionId: string | null
   cashierId: string | null
   promotionId: string | null
+  loyaltyCustomerId: string | null
   subtotalAmount: runtime.Decimal | null
   discountAmount: runtime.Decimal | null
+  loyaltyDiscountAmount: runtime.Decimal | null
   finalAmount: runtime.Decimal | null
   status: $Enums.BillStatus | null
   createdAt: Date | null
@@ -72,8 +78,10 @@ export type BillCountAggregateOutputType = {
   sessionId: number
   cashierId: number
   promotionId: number
+  loyaltyCustomerId: number
   subtotalAmount: number
   discountAmount: number
+  loyaltyDiscountAmount: number
   finalAmount: number
   status: number
   createdAt: number
@@ -85,12 +93,14 @@ export type BillCountAggregateOutputType = {
 export type BillAvgAggregateInputType = {
   subtotalAmount?: true
   discountAmount?: true
+  loyaltyDiscountAmount?: true
   finalAmount?: true
 }
 
 export type BillSumAggregateInputType = {
   subtotalAmount?: true
   discountAmount?: true
+  loyaltyDiscountAmount?: true
   finalAmount?: true
 }
 
@@ -100,8 +110,10 @@ export type BillMinAggregateInputType = {
   sessionId?: true
   cashierId?: true
   promotionId?: true
+  loyaltyCustomerId?: true
   subtotalAmount?: true
   discountAmount?: true
+  loyaltyDiscountAmount?: true
   finalAmount?: true
   status?: true
   createdAt?: true
@@ -114,8 +126,10 @@ export type BillMaxAggregateInputType = {
   sessionId?: true
   cashierId?: true
   promotionId?: true
+  loyaltyCustomerId?: true
   subtotalAmount?: true
   discountAmount?: true
+  loyaltyDiscountAmount?: true
   finalAmount?: true
   status?: true
   createdAt?: true
@@ -128,8 +142,10 @@ export type BillCountAggregateInputType = {
   sessionId?: true
   cashierId?: true
   promotionId?: true
+  loyaltyCustomerId?: true
   subtotalAmount?: true
   discountAmount?: true
+  loyaltyDiscountAmount?: true
   finalAmount?: true
   status?: true
   createdAt?: true
@@ -229,8 +245,10 @@ export type BillGroupByOutputType = {
   sessionId: string
   cashierId: string
   promotionId: string | null
+  loyaltyCustomerId: string | null
   subtotalAmount: runtime.Decimal
   discountAmount: runtime.Decimal
+  loyaltyDiscountAmount: runtime.Decimal
   finalAmount: runtime.Decimal
   status: $Enums.BillStatus
   createdAt: Date
@@ -266,8 +284,10 @@ export type BillWhereInput = {
   sessionId?: Prisma.UuidFilter<"Bill"> | string
   cashierId?: Prisma.UuidFilter<"Bill"> | string
   promotionId?: Prisma.UuidNullableFilter<"Bill"> | string | null
+  loyaltyCustomerId?: Prisma.UuidNullableFilter<"Bill"> | string | null
   subtotalAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFilter<"Bill"> | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFilter<"Bill"> | Date | string
@@ -275,6 +295,7 @@ export type BillWhereInput = {
   session?: Prisma.XOR<Prisma.DiningSessionScalarRelationFilter, Prisma.DiningSessionWhereInput>
   cashier?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   promotion?: Prisma.XOR<Prisma.PromotionNullableScalarRelationFilter, Prisma.PromotionWhereInput> | null
+  loyaltyCustomer?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   payments?: Prisma.PaymentListRelationFilter
 }
 
@@ -284,8 +305,10 @@ export type BillOrderByWithRelationInput = {
   sessionId?: Prisma.SortOrder
   cashierId?: Prisma.SortOrder
   promotionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  loyaltyCustomerId?: Prisma.SortOrderInput | Prisma.SortOrder
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -293,6 +316,7 @@ export type BillOrderByWithRelationInput = {
   session?: Prisma.DiningSessionOrderByWithRelationInput
   cashier?: Prisma.UserOrderByWithRelationInput
   promotion?: Prisma.PromotionOrderByWithRelationInput
+  loyaltyCustomer?: Prisma.UserOrderByWithRelationInput
   payments?: Prisma.PaymentOrderByRelationAggregateInput
 }
 
@@ -305,8 +329,10 @@ export type BillWhereUniqueInput = Prisma.AtLeast<{
   sessionId?: Prisma.UuidFilter<"Bill"> | string
   cashierId?: Prisma.UuidFilter<"Bill"> | string
   promotionId?: Prisma.UuidNullableFilter<"Bill"> | string | null
+  loyaltyCustomerId?: Prisma.UuidNullableFilter<"Bill"> | string | null
   subtotalAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFilter<"Bill"> | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFilter<"Bill"> | Date | string
@@ -314,6 +340,7 @@ export type BillWhereUniqueInput = Prisma.AtLeast<{
   session?: Prisma.XOR<Prisma.DiningSessionScalarRelationFilter, Prisma.DiningSessionWhereInput>
   cashier?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   promotion?: Prisma.XOR<Prisma.PromotionNullableScalarRelationFilter, Prisma.PromotionWhereInput> | null
+  loyaltyCustomer?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   payments?: Prisma.PaymentListRelationFilter
 }, "id" | "billCode">
 
@@ -323,8 +350,10 @@ export type BillOrderByWithAggregationInput = {
   sessionId?: Prisma.SortOrder
   cashierId?: Prisma.SortOrder
   promotionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  loyaltyCustomerId?: Prisma.SortOrderInput | Prisma.SortOrder
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -345,8 +374,10 @@ export type BillScalarWhereWithAggregatesInput = {
   sessionId?: Prisma.UuidWithAggregatesFilter<"Bill"> | string
   cashierId?: Prisma.UuidWithAggregatesFilter<"Bill"> | string
   promotionId?: Prisma.UuidNullableWithAggregatesFilter<"Bill"> | string | null
+  loyaltyCustomerId?: Prisma.UuidNullableWithAggregatesFilter<"Bill"> | string | null
   subtotalAmount?: Prisma.DecimalWithAggregatesFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalWithAggregatesFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalWithAggregatesFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalWithAggregatesFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusWithAggregatesFilter<"Bill"> | $Enums.BillStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Bill"> | Date | string
@@ -358,6 +389,7 @@ export type BillCreateInput = {
   billCode: string
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -365,6 +397,7 @@ export type BillCreateInput = {
   session: Prisma.DiningSessionCreateNestedOneWithoutBillsInput
   cashier: Prisma.UserCreateNestedOneWithoutBillsInput
   promotion?: Prisma.PromotionCreateNestedOneWithoutBillsInput
+  loyaltyCustomer?: Prisma.UserCreateNestedOneWithoutLoyaltyBillsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBillInput
 }
 
@@ -374,8 +407,10 @@ export type BillUncheckedCreateInput = {
   sessionId: string
   cashierId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -388,6 +423,7 @@ export type BillUpdateInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -395,6 +431,7 @@ export type BillUpdateInput = {
   session?: Prisma.DiningSessionUpdateOneRequiredWithoutBillsNestedInput
   cashier?: Prisma.UserUpdateOneRequiredWithoutBillsNestedInput
   promotion?: Prisma.PromotionUpdateOneWithoutBillsNestedInput
+  loyaltyCustomer?: Prisma.UserUpdateOneWithoutLoyaltyBillsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBillNestedInput
 }
 
@@ -404,8 +441,10 @@ export type BillUncheckedUpdateInput = {
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -419,8 +458,10 @@ export type BillCreateManyInput = {
   sessionId: string
   cashierId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -432,6 +473,7 @@ export type BillUpdateManyMutationInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -444,8 +486,10 @@ export type BillUncheckedUpdateManyInput = {
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -468,8 +512,10 @@ export type BillCountOrderByAggregateInput = {
   sessionId?: Prisma.SortOrder
   cashierId?: Prisma.SortOrder
   promotionId?: Prisma.SortOrder
+  loyaltyCustomerId?: Prisma.SortOrder
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -479,6 +525,7 @@ export type BillCountOrderByAggregateInput = {
 export type BillAvgOrderByAggregateInput = {
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
 }
 
@@ -488,8 +535,10 @@ export type BillMaxOrderByAggregateInput = {
   sessionId?: Prisma.SortOrder
   cashierId?: Prisma.SortOrder
   promotionId?: Prisma.SortOrder
+  loyaltyCustomerId?: Prisma.SortOrder
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -502,8 +551,10 @@ export type BillMinOrderByAggregateInput = {
   sessionId?: Prisma.SortOrder
   cashierId?: Prisma.SortOrder
   promotionId?: Prisma.SortOrder
+  loyaltyCustomerId?: Prisma.SortOrder
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -513,6 +564,7 @@ export type BillMinOrderByAggregateInput = {
 export type BillSumOrderByAggregateInput = {
   subtotalAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  loyaltyDiscountAmount?: Prisma.SortOrder
   finalAmount?: Prisma.SortOrder
 }
 
@@ -528,10 +580,24 @@ export type BillCreateNestedManyWithoutCashierInput = {
   connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
 }
 
+export type BillCreateNestedManyWithoutLoyaltyCustomerInput = {
+  create?: Prisma.XOR<Prisma.BillCreateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput> | Prisma.BillCreateWithoutLoyaltyCustomerInput[] | Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput[]
+  connectOrCreate?: Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput | Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput[]
+  createMany?: Prisma.BillCreateManyLoyaltyCustomerInputEnvelope
+  connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+}
+
 export type BillUncheckedCreateNestedManyWithoutCashierInput = {
   create?: Prisma.XOR<Prisma.BillCreateWithoutCashierInput, Prisma.BillUncheckedCreateWithoutCashierInput> | Prisma.BillCreateWithoutCashierInput[] | Prisma.BillUncheckedCreateWithoutCashierInput[]
   connectOrCreate?: Prisma.BillCreateOrConnectWithoutCashierInput | Prisma.BillCreateOrConnectWithoutCashierInput[]
   createMany?: Prisma.BillCreateManyCashierInputEnvelope
+  connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+}
+
+export type BillUncheckedCreateNestedManyWithoutLoyaltyCustomerInput = {
+  create?: Prisma.XOR<Prisma.BillCreateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput> | Prisma.BillCreateWithoutLoyaltyCustomerInput[] | Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput[]
+  connectOrCreate?: Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput | Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput[]
+  createMany?: Prisma.BillCreateManyLoyaltyCustomerInputEnvelope
   connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
 }
 
@@ -549,6 +615,20 @@ export type BillUpdateManyWithoutCashierNestedInput = {
   deleteMany?: Prisma.BillScalarWhereInput | Prisma.BillScalarWhereInput[]
 }
 
+export type BillUpdateManyWithoutLoyaltyCustomerNestedInput = {
+  create?: Prisma.XOR<Prisma.BillCreateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput> | Prisma.BillCreateWithoutLoyaltyCustomerInput[] | Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput[]
+  connectOrCreate?: Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput | Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput[]
+  upsert?: Prisma.BillUpsertWithWhereUniqueWithoutLoyaltyCustomerInput | Prisma.BillUpsertWithWhereUniqueWithoutLoyaltyCustomerInput[]
+  createMany?: Prisma.BillCreateManyLoyaltyCustomerInputEnvelope
+  set?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  disconnect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  delete?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  update?: Prisma.BillUpdateWithWhereUniqueWithoutLoyaltyCustomerInput | Prisma.BillUpdateWithWhereUniqueWithoutLoyaltyCustomerInput[]
+  updateMany?: Prisma.BillUpdateManyWithWhereWithoutLoyaltyCustomerInput | Prisma.BillUpdateManyWithWhereWithoutLoyaltyCustomerInput[]
+  deleteMany?: Prisma.BillScalarWhereInput | Prisma.BillScalarWhereInput[]
+}
+
 export type BillUncheckedUpdateManyWithoutCashierNestedInput = {
   create?: Prisma.XOR<Prisma.BillCreateWithoutCashierInput, Prisma.BillUncheckedCreateWithoutCashierInput> | Prisma.BillCreateWithoutCashierInput[] | Prisma.BillUncheckedCreateWithoutCashierInput[]
   connectOrCreate?: Prisma.BillCreateOrConnectWithoutCashierInput | Prisma.BillCreateOrConnectWithoutCashierInput[]
@@ -560,6 +640,20 @@ export type BillUncheckedUpdateManyWithoutCashierNestedInput = {
   connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
   update?: Prisma.BillUpdateWithWhereUniqueWithoutCashierInput | Prisma.BillUpdateWithWhereUniqueWithoutCashierInput[]
   updateMany?: Prisma.BillUpdateManyWithWhereWithoutCashierInput | Prisma.BillUpdateManyWithWhereWithoutCashierInput[]
+  deleteMany?: Prisma.BillScalarWhereInput | Prisma.BillScalarWhereInput[]
+}
+
+export type BillUncheckedUpdateManyWithoutLoyaltyCustomerNestedInput = {
+  create?: Prisma.XOR<Prisma.BillCreateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput> | Prisma.BillCreateWithoutLoyaltyCustomerInput[] | Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput[]
+  connectOrCreate?: Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput | Prisma.BillCreateOrConnectWithoutLoyaltyCustomerInput[]
+  upsert?: Prisma.BillUpsertWithWhereUniqueWithoutLoyaltyCustomerInput | Prisma.BillUpsertWithWhereUniqueWithoutLoyaltyCustomerInput[]
+  createMany?: Prisma.BillCreateManyLoyaltyCustomerInputEnvelope
+  set?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  disconnect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  delete?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  connect?: Prisma.BillWhereUniqueInput | Prisma.BillWhereUniqueInput[]
+  update?: Prisma.BillUpdateWithWhereUniqueWithoutLoyaltyCustomerInput | Prisma.BillUpdateWithWhereUniqueWithoutLoyaltyCustomerInput[]
+  updateMany?: Prisma.BillUpdateManyWithWhereWithoutLoyaltyCustomerInput | Prisma.BillUpdateManyWithWhereWithoutLoyaltyCustomerInput[]
   deleteMany?: Prisma.BillScalarWhereInput | Prisma.BillScalarWhereInput[]
 }
 
@@ -670,12 +764,14 @@ export type BillCreateWithoutCashierInput = {
   billCode: string
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   session: Prisma.DiningSessionCreateNestedOneWithoutBillsInput
   promotion?: Prisma.PromotionCreateNestedOneWithoutBillsInput
+  loyaltyCustomer?: Prisma.UserCreateNestedOneWithoutLoyaltyBillsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBillInput
 }
 
@@ -684,8 +780,10 @@ export type BillUncheckedCreateWithoutCashierInput = {
   billCode: string
   sessionId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -700,6 +798,48 @@ export type BillCreateOrConnectWithoutCashierInput = {
 
 export type BillCreateManyCashierInputEnvelope = {
   data: Prisma.BillCreateManyCashierInput | Prisma.BillCreateManyCashierInput[]
+  skipDuplicates?: boolean
+}
+
+export type BillCreateWithoutLoyaltyCustomerInput = {
+  id?: string
+  billCode: string
+  subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.BillStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  session: Prisma.DiningSessionCreateNestedOneWithoutBillsInput
+  cashier: Prisma.UserCreateNestedOneWithoutBillsInput
+  promotion?: Prisma.PromotionCreateNestedOneWithoutBillsInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBillInput
+}
+
+export type BillUncheckedCreateWithoutLoyaltyCustomerInput = {
+  id?: string
+  billCode: string
+  sessionId: string
+  cashierId: string
+  promotionId?: string | null
+  subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.BillStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBillInput
+}
+
+export type BillCreateOrConnectWithoutLoyaltyCustomerInput = {
+  where: Prisma.BillWhereUniqueInput
+  create: Prisma.XOR<Prisma.BillCreateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput>
+}
+
+export type BillCreateManyLoyaltyCustomerInputEnvelope = {
+  data: Prisma.BillCreateManyLoyaltyCustomerInput | Prisma.BillCreateManyLoyaltyCustomerInput[]
   skipDuplicates?: boolean
 }
 
@@ -728,12 +868,30 @@ export type BillScalarWhereInput = {
   sessionId?: Prisma.UuidFilter<"Bill"> | string
   cashierId?: Prisma.UuidFilter<"Bill"> | string
   promotionId?: Prisma.UuidNullableFilter<"Bill"> | string | null
+  loyaltyCustomerId?: Prisma.UuidNullableFilter<"Bill"> | string | null
   subtotalAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFilter<"Bill"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFilter<"Bill"> | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFilter<"Bill"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Bill"> | Date | string
+}
+
+export type BillUpsertWithWhereUniqueWithoutLoyaltyCustomerInput = {
+  where: Prisma.BillWhereUniqueInput
+  update: Prisma.XOR<Prisma.BillUpdateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedUpdateWithoutLoyaltyCustomerInput>
+  create: Prisma.XOR<Prisma.BillCreateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedCreateWithoutLoyaltyCustomerInput>
+}
+
+export type BillUpdateWithWhereUniqueWithoutLoyaltyCustomerInput = {
+  where: Prisma.BillWhereUniqueInput
+  data: Prisma.XOR<Prisma.BillUpdateWithoutLoyaltyCustomerInput, Prisma.BillUncheckedUpdateWithoutLoyaltyCustomerInput>
+}
+
+export type BillUpdateManyWithWhereWithoutLoyaltyCustomerInput = {
+  where: Prisma.BillScalarWhereInput
+  data: Prisma.XOR<Prisma.BillUpdateManyMutationInput, Prisma.BillUncheckedUpdateManyWithoutLoyaltyCustomerInput>
 }
 
 export type BillCreateWithoutSessionInput = {
@@ -741,12 +899,14 @@ export type BillCreateWithoutSessionInput = {
   billCode: string
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   cashier: Prisma.UserCreateNestedOneWithoutBillsInput
   promotion?: Prisma.PromotionCreateNestedOneWithoutBillsInput
+  loyaltyCustomer?: Prisma.UserCreateNestedOneWithoutLoyaltyBillsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBillInput
 }
 
@@ -755,8 +915,10 @@ export type BillUncheckedCreateWithoutSessionInput = {
   billCode: string
   cashierId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -795,12 +957,14 @@ export type BillCreateWithoutPromotionInput = {
   billCode: string
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   session: Prisma.DiningSessionCreateNestedOneWithoutBillsInput
   cashier: Prisma.UserCreateNestedOneWithoutBillsInput
+  loyaltyCustomer?: Prisma.UserCreateNestedOneWithoutLoyaltyBillsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutBillInput
 }
 
@@ -809,8 +973,10 @@ export type BillUncheckedCreateWithoutPromotionInput = {
   billCode: string
   sessionId: string
   cashierId: string
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -849,6 +1015,7 @@ export type BillCreateWithoutPaymentsInput = {
   billCode: string
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -856,6 +1023,7 @@ export type BillCreateWithoutPaymentsInput = {
   session: Prisma.DiningSessionCreateNestedOneWithoutBillsInput
   cashier: Prisma.UserCreateNestedOneWithoutBillsInput
   promotion?: Prisma.PromotionCreateNestedOneWithoutBillsInput
+  loyaltyCustomer?: Prisma.UserCreateNestedOneWithoutLoyaltyBillsInput
 }
 
 export type BillUncheckedCreateWithoutPaymentsInput = {
@@ -864,8 +1032,10 @@ export type BillUncheckedCreateWithoutPaymentsInput = {
   sessionId: string
   cashierId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -893,6 +1063,7 @@ export type BillUpdateWithoutPaymentsInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -900,6 +1071,7 @@ export type BillUpdateWithoutPaymentsInput = {
   session?: Prisma.DiningSessionUpdateOneRequiredWithoutBillsNestedInput
   cashier?: Prisma.UserUpdateOneRequiredWithoutBillsNestedInput
   promotion?: Prisma.PromotionUpdateOneWithoutBillsNestedInput
+  loyaltyCustomer?: Prisma.UserUpdateOneWithoutLoyaltyBillsNestedInput
 }
 
 export type BillUncheckedUpdateWithoutPaymentsInput = {
@@ -908,8 +1080,10 @@ export type BillUncheckedUpdateWithoutPaymentsInput = {
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -921,8 +1095,25 @@ export type BillCreateManyCashierInput = {
   billCode: string
   sessionId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: $Enums.BillStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BillCreateManyLoyaltyCustomerInput = {
+  id?: string
+  billCode: string
+  sessionId: string
+  cashierId: string
+  promotionId?: string | null
+  subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -934,12 +1125,14 @@ export type BillUpdateWithoutCashierInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.DiningSessionUpdateOneRequiredWithoutBillsNestedInput
   promotion?: Prisma.PromotionUpdateOneWithoutBillsNestedInput
+  loyaltyCustomer?: Prisma.UserUpdateOneWithoutLoyaltyBillsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBillNestedInput
 }
 
@@ -948,8 +1141,10 @@ export type BillUncheckedUpdateWithoutCashierInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -962,8 +1157,57 @@ export type BillUncheckedUpdateManyWithoutCashierInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BillUpdateWithoutLoyaltyCustomerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  billCode?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  session?: Prisma.DiningSessionUpdateOneRequiredWithoutBillsNestedInput
+  cashier?: Prisma.UserUpdateOneRequiredWithoutBillsNestedInput
+  promotion?: Prisma.PromotionUpdateOneWithoutBillsNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBillNestedInput
+}
+
+export type BillUncheckedUpdateWithoutLoyaltyCustomerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  billCode?: Prisma.StringFieldUpdateOperationsInput | string
+  sessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  cashierId?: Prisma.StringFieldUpdateOperationsInput | string
+  promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBillNestedInput
+}
+
+export type BillUncheckedUpdateManyWithoutLoyaltyCustomerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  billCode?: Prisma.StringFieldUpdateOperationsInput | string
+  sessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  cashierId?: Prisma.StringFieldUpdateOperationsInput | string
+  promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -975,8 +1219,10 @@ export type BillCreateManySessionInput = {
   billCode: string
   cashierId: string
   promotionId?: string | null
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -988,12 +1234,14 @@ export type BillUpdateWithoutSessionInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cashier?: Prisma.UserUpdateOneRequiredWithoutBillsNestedInput
   promotion?: Prisma.PromotionUpdateOneWithoutBillsNestedInput
+  loyaltyCustomer?: Prisma.UserUpdateOneWithoutLoyaltyBillsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBillNestedInput
 }
 
@@ -1002,8 +1250,10 @@ export type BillUncheckedUpdateWithoutSessionInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1016,8 +1266,10 @@ export type BillUncheckedUpdateManyWithoutSessionInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
   promotionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1029,8 +1281,10 @@ export type BillCreateManyPromotionInput = {
   billCode: string
   sessionId: string
   cashierId: string
+  loyaltyCustomerId?: string | null
   subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: $Enums.BillStatus
   createdAt?: Date | string
@@ -1042,12 +1296,14 @@ export type BillUpdateWithoutPromotionInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   session?: Prisma.DiningSessionUpdateOneRequiredWithoutBillsNestedInput
   cashier?: Prisma.UserUpdateOneRequiredWithoutBillsNestedInput
+  loyaltyCustomer?: Prisma.UserUpdateOneWithoutLoyaltyBillsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutBillNestedInput
 }
 
@@ -1056,8 +1312,10 @@ export type BillUncheckedUpdateWithoutPromotionInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1070,8 +1328,10 @@ export type BillUncheckedUpdateManyWithoutPromotionInput = {
   billCode?: Prisma.StringFieldUpdateOperationsInput | string
   sessionId?: Prisma.StringFieldUpdateOperationsInput | string
   cashierId?: Prisma.StringFieldUpdateOperationsInput | string
+  loyaltyCustomerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  loyaltyDiscountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   finalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   status?: Prisma.EnumBillStatusFieldUpdateOperationsInput | $Enums.BillStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1115,8 +1375,10 @@ export type BillSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sessionId?: boolean
   cashierId?: boolean
   promotionId?: boolean
+  loyaltyCustomerId?: boolean
   subtotalAmount?: boolean
   discountAmount?: boolean
+  loyaltyDiscountAmount?: boolean
   finalAmount?: boolean
   status?: boolean
   createdAt?: boolean
@@ -1124,6 +1386,7 @@ export type BillSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   session?: boolean | Prisma.DiningSessionDefaultArgs<ExtArgs>
   cashier?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   promotion?: boolean | Prisma.Bill$promotionArgs<ExtArgs>
+  loyaltyCustomer?: boolean | Prisma.Bill$loyaltyCustomerArgs<ExtArgs>
   payments?: boolean | Prisma.Bill$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.BillCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["bill"]>
@@ -1134,8 +1397,10 @@ export type BillSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   sessionId?: boolean
   cashierId?: boolean
   promotionId?: boolean
+  loyaltyCustomerId?: boolean
   subtotalAmount?: boolean
   discountAmount?: boolean
+  loyaltyDiscountAmount?: boolean
   finalAmount?: boolean
   status?: boolean
   createdAt?: boolean
@@ -1143,6 +1408,7 @@ export type BillSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   session?: boolean | Prisma.DiningSessionDefaultArgs<ExtArgs>
   cashier?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   promotion?: boolean | Prisma.Bill$promotionArgs<ExtArgs>
+  loyaltyCustomer?: boolean | Prisma.Bill$loyaltyCustomerArgs<ExtArgs>
 }, ExtArgs["result"]["bill"]>
 
 export type BillSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1151,8 +1417,10 @@ export type BillSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   sessionId?: boolean
   cashierId?: boolean
   promotionId?: boolean
+  loyaltyCustomerId?: boolean
   subtotalAmount?: boolean
   discountAmount?: boolean
+  loyaltyDiscountAmount?: boolean
   finalAmount?: boolean
   status?: boolean
   createdAt?: boolean
@@ -1160,6 +1428,7 @@ export type BillSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   session?: boolean | Prisma.DiningSessionDefaultArgs<ExtArgs>
   cashier?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   promotion?: boolean | Prisma.Bill$promotionArgs<ExtArgs>
+  loyaltyCustomer?: boolean | Prisma.Bill$loyaltyCustomerArgs<ExtArgs>
 }, ExtArgs["result"]["bill"]>
 
 export type BillSelectScalar = {
@@ -1168,19 +1437,22 @@ export type BillSelectScalar = {
   sessionId?: boolean
   cashierId?: boolean
   promotionId?: boolean
+  loyaltyCustomerId?: boolean
   subtotalAmount?: boolean
   discountAmount?: boolean
+  loyaltyDiscountAmount?: boolean
   finalAmount?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BillOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "billCode" | "sessionId" | "cashierId" | "promotionId" | "subtotalAmount" | "discountAmount" | "finalAmount" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["bill"]>
+export type BillOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "billCode" | "sessionId" | "cashierId" | "promotionId" | "loyaltyCustomerId" | "subtotalAmount" | "discountAmount" | "loyaltyDiscountAmount" | "finalAmount" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["bill"]>
 export type BillInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.DiningSessionDefaultArgs<ExtArgs>
   cashier?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   promotion?: boolean | Prisma.Bill$promotionArgs<ExtArgs>
+  loyaltyCustomer?: boolean | Prisma.Bill$loyaltyCustomerArgs<ExtArgs>
   payments?: boolean | Prisma.Bill$paymentsArgs<ExtArgs>
   _count?: boolean | Prisma.BillCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1188,11 +1460,13 @@ export type BillIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   session?: boolean | Prisma.DiningSessionDefaultArgs<ExtArgs>
   cashier?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   promotion?: boolean | Prisma.Bill$promotionArgs<ExtArgs>
+  loyaltyCustomer?: boolean | Prisma.Bill$loyaltyCustomerArgs<ExtArgs>
 }
 export type BillIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   session?: boolean | Prisma.DiningSessionDefaultArgs<ExtArgs>
   cashier?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   promotion?: boolean | Prisma.Bill$promotionArgs<ExtArgs>
+  loyaltyCustomer?: boolean | Prisma.Bill$loyaltyCustomerArgs<ExtArgs>
 }
 
 export type $BillPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1201,6 +1475,7 @@ export type $BillPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     session: Prisma.$DiningSessionPayload<ExtArgs>
     cashier: Prisma.$UserPayload<ExtArgs>
     promotion: Prisma.$PromotionPayload<ExtArgs> | null
+    loyaltyCustomer: Prisma.$UserPayload<ExtArgs> | null
     payments: Prisma.$PaymentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1209,8 +1484,10 @@ export type $BillPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sessionId: string
     cashierId: string
     promotionId: string | null
+    loyaltyCustomerId: string | null
     subtotalAmount: runtime.Decimal
     discountAmount: runtime.Decimal
+    loyaltyDiscountAmount: runtime.Decimal
     finalAmount: runtime.Decimal
     status: $Enums.BillStatus
     createdAt: Date
@@ -1612,6 +1889,7 @@ export interface Prisma__BillClient<T, Null = never, ExtArgs extends runtime.Typ
   session<T extends Prisma.DiningSessionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DiningSessionDefaultArgs<ExtArgs>>): Prisma.Prisma__DiningSessionClient<runtime.Types.Result.GetResult<Prisma.$DiningSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   cashier<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   promotion<T extends Prisma.Bill$promotionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Bill$promotionArgs<ExtArgs>>): Prisma.Prisma__PromotionClient<runtime.Types.Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  loyaltyCustomer<T extends Prisma.Bill$loyaltyCustomerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Bill$loyaltyCustomerArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   payments<T extends Prisma.Bill$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Bill$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1647,8 +1925,10 @@ export interface BillFieldRefs {
   readonly sessionId: Prisma.FieldRef<"Bill", 'String'>
   readonly cashierId: Prisma.FieldRef<"Bill", 'String'>
   readonly promotionId: Prisma.FieldRef<"Bill", 'String'>
+  readonly loyaltyCustomerId: Prisma.FieldRef<"Bill", 'String'>
   readonly subtotalAmount: Prisma.FieldRef<"Bill", 'Decimal'>
   readonly discountAmount: Prisma.FieldRef<"Bill", 'Decimal'>
+  readonly loyaltyDiscountAmount: Prisma.FieldRef<"Bill", 'Decimal'>
   readonly finalAmount: Prisma.FieldRef<"Bill", 'Decimal'>
   readonly status: Prisma.FieldRef<"Bill", 'BillStatus'>
   readonly createdAt: Prisma.FieldRef<"Bill", 'DateTime'>
@@ -2070,6 +2350,25 @@ export type Bill$promotionArgs<ExtArgs extends runtime.Types.Extensions.Internal
    */
   include?: Prisma.PromotionInclude<ExtArgs> | null
   where?: Prisma.PromotionWhereInput
+}
+
+/**
+ * Bill.loyaltyCustomer
+ */
+export type Bill$loyaltyCustomerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

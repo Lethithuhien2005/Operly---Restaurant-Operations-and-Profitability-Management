@@ -11,7 +11,7 @@ export const CashierHeader = ({
   shiftTotal = 0,
   pendingCount = 0,
   onOpenHistory,
-  onReset
+  attendanceControl = null
 }) => {
   const { t, formatCurrency, formatTime } = useLanguage();
   const now = new Date();
@@ -34,7 +34,7 @@ export const CashierHeader = ({
       }}
     >
       {/* Left: Brand + Identity */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '20px' }}>💳</span>
           <span style={{ fontSize: '17px', fontWeight: 900, letterSpacing: '-0.03em' }}>
@@ -63,7 +63,7 @@ export const CashierHeader = ({
           }}
         />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', flexWrap: 'wrap' }}>
           <span style={{ opacity: 0.9 }}>
             👤 {t('cashier.cashierLabel')} <strong>{cashierName || t('cashier.defaultCashierName')}</strong>
           </span>
@@ -80,6 +80,8 @@ export const CashierHeader = ({
           </span>
           <span style={{ opacity: 0.8 }}>🕒 {timeStr}</span>
         </div>
+
+        {attendanceControl}
       </div>
 
       {/* Right: Metrics & Action Buttons */}
@@ -157,24 +159,7 @@ export const CashierHeader = ({
             </button>
           )}
 
-          {onReset && (
-            <button
-              onClick={onReset}
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.1)',
-                color: '#ffffff',
-                border: '1px solid rgba(255,255,255,0.25)',
-                padding: '6px 10px',
-                borderRadius: '6px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
-              title={t('cashier.resetTitle')}
-            >
-              ↺ {t('cashier.resetBtn')}
-            </button>
-          )}
+
         </div>
       </div>
     </header>

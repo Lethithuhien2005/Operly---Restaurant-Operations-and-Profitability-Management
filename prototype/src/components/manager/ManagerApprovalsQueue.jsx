@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useMockStore } from '../../store/mockStore';
 import { useLanguage } from '../../context/LanguageContext';
 import { ManagerEmptyState } from './ManagerEmptyState';
+import { usePaginatedList, ManagerTablePagination } from './ManagerOperationsViews';
 
 export const ManagerApprovalsQueue = () => {
   const {
@@ -9,7 +10,6 @@ export const ManagerApprovalsQueue = () => {
     approveRequest,
     rejectRequest,
     openApprovalDrawer,
-    addSimulatedUrgentApproval
   } = useMockStore();
   const {
     t,
@@ -37,6 +37,8 @@ export const ManagerApprovalsQueue = () => {
   if (selectedCategory !== 'ALL') {
     displayItems = displayItems.filter((a) => a.category === selectedCategory);
   }
+
+  const approvalsPagination = usePaginatedList(displayItems, 10);
 
   const renderUrgencyTag = (urgency) => {
     switch (urgency) {
@@ -95,27 +97,6 @@ export const ManagerApprovalsQueue = () => {
             {t('managerPortal.approvalsQueueSub')}
           </p>
         </div>
-
-        {/* Test Simulation Button */}
-        <button
-          onClick={addSimulatedUrgentApproval}
-          style={{
-            backgroundColor: '#f0fdf4',
-            color: '#166534',
-            border: '1px solid #86efac',
-            padding: '7px 14px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            cursor: 'pointer'
-          }}
-          title={t('managerPortal.simIncomingTitle')}
-        >
-          <span>⚡ {t('managerPortal.simIncomingBtn')}</span>
-        </button>
       </div>
 
       {/* Tabs Filter Bar */}
@@ -238,12 +219,10 @@ export const ManagerApprovalsQueue = () => {
               ? t('managerPortal.emptyApprovalsPendingDesc')
               : t('managerPortal.emptyApprovalsNoneDesc')
           }
-          actionLabel={activeFilterTab === 'pending' ? t('managerPortal.simulateSampleBtn') : undefined}
-          onAction={activeFilterTab === 'pending' ? addSimulatedUrgentApproval : undefined}
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {displayItems.map((item) => {
+          {approvalsPagination.pageItems.map((item) => {
             const isPending = item.status === 'Pending';
             const isApproved = item.status === 'Approved';
 
@@ -416,6 +395,7 @@ export const ManagerApprovalsQueue = () => {
               </div>
             );
           })}
+          <ManagerTablePagination pagination={approvalsPagination} />
         </div>
       )}
     </div>

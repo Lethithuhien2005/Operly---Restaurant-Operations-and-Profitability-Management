@@ -182,6 +182,11 @@ export type LeaveRequest = Prisma.LeaveRequestModel
  */
 export type AuditLog = Prisma.AuditLogModel
 /**
+ * Model ApprovalRequest
+ * 
+ */
+export type ApprovalRequest = Prisma.ApprovalRequestModel
+/**
  * Model DishProfitability
  * 
  */
@@ -201,3 +206,8 @@ export type AiRecommendation = Prisma.AiRecommendationModel
  * 
  */
 export type AiAnomaly = Prisma.AiAnomalyModel
+/**
+ * Model SystemConfig
+ * 
+ */
+export type SystemConfig = Prisma.SystemConfigModel

@@ -14,8 +14,15 @@ import { LoginScreen } from './screens/LoginScreen';
 import { SignUpScreen } from './screens/SignUpScreen';
 
 export const MainApp = () => {
-  const { currentRoute, activeRole, currentUser, customerScreen, toastMessage } = useMockStore();
-  const effectiveRole = currentUser ? activeRole : 'customer';
+  const { currentRoute, activeRole, currentUser, isAuthLoading, customerScreen, toastMessage } = useMockStore();
+  const rawRole = currentUser?.frontendRole || (typeof currentUser?.role === 'string'
+    ? currentUser.role
+    : currentUser?.role?.name);
+  const accountRole = String(rawRole || 'customer').toLowerCase();
+  const normalizedAccountRole = accountRole === 'chef' ? 'kitchen' : accountRole;
+  const effectiveRole = currentUser
+    ? normalizedAccountRole === 'admin' ? activeRole : normalizedAccountRole
+    : 'customer';
 
   return (
     <div className="proto-app-container">
@@ -24,6 +31,12 @@ export const MainApp = () => {
 
       {/* Main Viewport Container */}
       <main className="proto-viewport-wrapper">
+        {isAuthLoading ? (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: '60vh', color: '#5a6b52', fontWeight: 700, fontSize: 14 }}>
+            Operly...
+          </div>
+        ) : (
+          <>
         {currentRoute === 'login' && <LoginScreen />}
         {currentRoute === 'signup' && <SignUpScreen />}
         {currentRoute === 'prototype' && (
@@ -49,6 +62,8 @@ export const MainApp = () => {
             {effectiveRole === 'manager' && <ManagerPortalScreen />}
 
             {effectiveRole === 'admin' && <AdminConsoleScreen />}
+          </>
+        )}
           </>
         )}
       </main>

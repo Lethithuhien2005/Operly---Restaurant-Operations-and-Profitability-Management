@@ -9,7 +9,12 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
     updateCartItemQuantity,
     removeFromCart,
     clearCart,
-    activeMember
+    activeMember,
+    tables,
+    activeTable,
+    selectedCustomerTableDbId,
+    setSelectedCustomerTableDbId,
+    showToast,
   } = useMockStore();
   const {
     t,
@@ -18,6 +23,9 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
     translateModifier,
     translateEnum,
   } = useLanguage();
+
+  const availableTables = (tables || []).filter((tbl) => tbl.dbId && tbl.status === 'Available');
+  const effectiveTableDbId = activeTable?.dbId || selectedCustomerTableDbId || '';
 
   const rawSubtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discountPct = activeMember?.tierDiscountPct || 0;
@@ -95,18 +103,6 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
                       {translateDishName(item.name)}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: 700,
-                        backgroundColor: item.addedBy.includes('Guest-A') ? '#e0f2fe' : '#fef3c7',
-                        color: item.addedBy.includes('Guest-A') ? '#0284c7' : '#b45309',
-                        padding: '1px 5px',
-                        borderRadius: '4px'
-                      }}
-                    >
-                      {item.addedBy.includes('Guest-A') ? t('customer.guestAYourself') : t('customer.guestB')}
                     </span>
                   </div>
 
@@ -227,13 +223,64 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
             </div>
           </div>
 
+          {!effectiveTableDbId && (
+            <div
+              style={{
+                backgroundColor: '#fffbeb',
+                border: '1px solid #fde68a',
+                borderRadius: '8px',
+                padding: '10px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+              }}
+            >
+              <div style={{ fontSize: '11px', fontWeight: 700, color: '#92400e' }}>
+                ⚠️ {t('customer.tableRequiredCartWarning')}
+              </div>
+              <select
+                aria-label={t('customer.selectAvailableTableTitle')}
+                value={effectiveTableDbId}
+                onChange={(e) => setSelectedCustomerTableDbId(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '7px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid #f59e0b',
+                  backgroundColor: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
+                <option value="">-- {t('customer.selectTablePlaceholder')} --</option>
+                {availableTables.map((tbl) => (
+                  <option key={tbl.dbId} value={tbl.dbId}>
+                    {t('customer.selectAvailableTableOption', {
+                      name: tbl.name,
+                      floor: tbl.floor || 1,
+                      seats: tbl.capacity || tbl.seats || 4,
+                    })}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Thumb-Zone Submit Order Button (Min-Height >= 48px) */}
           <button
-            onClick={onSubmitOrder}
+            onClick={() => {
+              if (!effectiveTableDbId) {
+                showToast('customer.selectTableRequiredToast');
+                const el = document.getElementById('customer-table-selector');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                return;
+              }
+              if (onSubmitOrder) onSubmitOrder();
+            }}
             style={{
               width: '100%',
               minHeight: '48px',
-              backgroundColor: '#0f766e',
+              backgroundColor: effectiveTableDbId ? '#0f766e' : '#94a3b8',
               color: '#ffffff',
               borderRadius: '10px',
               fontSize: '13px',
@@ -242,7 +289,7 @@ export const CustomerSharedCart = ({ onSubmitOrder, onScrollToMenu }) => {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              boxShadow: '0 4px 6px rgba(15, 118, 110, 0.3)',
+              boxShadow: effectiveTableDbId ? '0 4px 6px rgba(15, 118, 110, 0.3)' : 'none',
               cursor: 'pointer',
               marginTop: '4px'
             }}

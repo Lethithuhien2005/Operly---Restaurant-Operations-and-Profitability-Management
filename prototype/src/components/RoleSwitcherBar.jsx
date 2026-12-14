@@ -11,7 +11,6 @@ import {
   LogOut,
   LogIn,
   UserPlus,
-  RotateCcw,
 } from 'lucide-react';
 import { useMockStore } from '../store/mockStore';
 import { useLanguage } from '../context/LanguageContext';
@@ -63,7 +62,6 @@ export const RoleSwitcherBar = () => {
     readyDishesList,
     tables,
     serviceCalls,
-    resetAllPrototypeData,
     currentRoute,
     navigate,
     currentUser,
@@ -78,7 +76,19 @@ export const RoleSwitcherBar = () => {
   const hasBillRequested =
     Array.isArray(tables) && tables.some((table) => table.billRequested);
 
+  const userRole =
+    typeof currentUser?.role === 'string'
+      ? currentUser.role
+      : currentUser?.role?.name || currentUser?.frontendRole || activeRole;
+  const accountRoleKey = String(currentUser?.frontendRole || userRole).toLowerCase() === 'chef'
+    ? 'kitchen'
+    : String(currentUser?.frontendRole || userRole).toLowerCase();
+  const visibleRoleItems = !currentUser
+    ? []
+    : ROLE_ITEMS.filter(({ key }) => key === accountRoleKey);
+
   const handleRoleChange = (role) => {
+    if (role !== accountRoleKey) return;
     setActiveRole(role);
 
     if (currentRoute !== 'prototype') {
@@ -95,31 +105,23 @@ export const RoleSwitcherBar = () => {
           ? 'SCR-CUST-01'
           : t('nav.loyaltyScreen');
 
-  const userRole =
-    typeof currentUser?.role === 'string'
-      ? currentUser.role
-      : currentUser?.role?.name || activeRole;
-
   return (
     <header className="proto-eval-harness">
       <div
         className="proto-brand-tag"
-        onClick={() => navigate('prototype')}
+        onClick={() => navigate(currentUser ? 'prototype' : 'login')}
         style={{ cursor: 'pointer' }}
         title={t('nav.brandTitle')}
       >
         <Store size={18} />
         <span>OPERLY</span>
-        <span className="proto-badge">
-          4.3 {t('nav.brandSubtitle')}
-        </span>
       </div>
 
       <nav
         className="proto-role-tabs"
         aria-label={t('nav.roleSwitcherLabel')}
       >
-        {ROLE_ITEMS.map(({ key, label, screenId, Icon }) => {
+        {visibleRoleItems.map(({ key, label, screenId, Icon }) => {
           const isActive =
             currentRoute === 'prototype' && activeRole === key;
 
@@ -266,7 +268,12 @@ export const RoleSwitcherBar = () => {
               className="proto-role-btn"
               onClick={logoutUser}
               title={t('nav.signOutTitle')}
-              style={{ color: '#f87171' }}
+              style={{
+                color: '#fecaca',
+                backgroundColor: 'rgba(239, 68, 68, 0.16)',
+                border: '1px solid rgba(248, 113, 113, 0.45)',
+                fontWeight: 700,
+              }}
             >
               <LogOut size={14} />
               <span>{t('nav.signOut')}</span>
@@ -303,31 +310,6 @@ export const RoleSwitcherBar = () => {
         )}
       </nav>
 
-      <div className="proto-state-badges">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              height: '8px',
-              width: '8px',
-              borderRadius: '50%',
-              backgroundColor: '#22c55e',
-            }}
-          />
-          <span style={{ fontFamily: 'var(--font-mono)' }}>
-            {t('nav.socketLabel')}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          className="proto-reset-btn"
-          onClick={resetAllPrototypeData}
-          title={t('nav.resetDataTitle')}
-        >
-          <RotateCcw size={13} />
-          {' '}{t('nav.resetData')}
-        </button>
-      </div>
     </header>
   );
 };

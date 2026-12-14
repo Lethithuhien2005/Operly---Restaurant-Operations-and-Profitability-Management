@@ -31,6 +31,7 @@ import { CreateOrderDto } from './dto/create-order.dto.js';
 import { OrderQueryDto } from './dto/order-query.dto.js';
 import { UpdateOrderItemStatusDto } from './dto/update-order-item-status.dto.js';
 import { UpdateOrderItemDto } from './dto/update-order-item.dto.js';
+import { UpdateOrderItemPriorityDto } from './dto/update-order-item-priority.dto.js';
 import { UpdateOrderDto } from './dto/update-order.dto.js';
 import { OrdersService } from './orders.service.js';
 
@@ -143,6 +144,19 @@ export class OrdersController {
     @Body() dto: UpdateOrderItemStatusDto,
   ) {
     return this.ordersService.updateItemStatus(id, itemId, dto);
+  }
+
+  @Patch(':id/items/:itemId/priority')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(RoleName.ADMIN, RoleName.MANAGER, RoleName.CHEF)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Set or clear kitchen rush priority on an order item' })
+  updateItemPriority(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body() dto: UpdateOrderItemPriorityDto,
+  ) {
+    return this.ordersService.updateItemPriority(id, itemId, dto.isPriority);
   }
 
   @Delete(':id/items/:itemId')

@@ -48,6 +48,7 @@ export type OrderItemMinAggregateOutputType = {
   notes: string | null
   itemStatus: $Enums.OrderItemStatus | null
   rejectionReason: string | null
+  isPriority: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -62,6 +63,7 @@ export type OrderItemMaxAggregateOutputType = {
   notes: string | null
   itemStatus: $Enums.OrderItemStatus | null
   rejectionReason: string | null
+  isPriority: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -76,6 +78,7 @@ export type OrderItemCountAggregateOutputType = {
   notes: number
   itemStatus: number
   rejectionReason: number
+  isPriority: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -104,6 +107,7 @@ export type OrderItemMinAggregateInputType = {
   notes?: true
   itemStatus?: true
   rejectionReason?: true
+  isPriority?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -118,6 +122,7 @@ export type OrderItemMaxAggregateInputType = {
   notes?: true
   itemStatus?: true
   rejectionReason?: true
+  isPriority?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -132,6 +137,7 @@ export type OrderItemCountAggregateInputType = {
   notes?: true
   itemStatus?: true
   rejectionReason?: true
+  isPriority?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -233,6 +239,7 @@ export type OrderItemGroupByOutputType = {
   notes: string | null
   itemStatus: $Enums.OrderItemStatus
   rejectionReason: string | null
+  isPriority: boolean
   createdAt: Date
   updatedAt: Date
   _count: OrderItemCountAggregateOutputType | null
@@ -270,6 +277,7 @@ export type OrderItemWhereInput = {
   notes?: Prisma.StringNullableFilter<"OrderItem"> | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFilter<"OrderItem"> | $Enums.OrderItemStatus
   rejectionReason?: Prisma.StringNullableFilter<"OrderItem"> | string | null
+  isPriority?: Prisma.BoolFilter<"OrderItem"> | boolean
   createdAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
@@ -288,6 +296,7 @@ export type OrderItemOrderByWithRelationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   itemStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  isPriority?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   order?: Prisma.OrderOrderByWithRelationInput
@@ -309,6 +318,7 @@ export type OrderItemWhereUniqueInput = Prisma.AtLeast<{
   notes?: Prisma.StringNullableFilter<"OrderItem"> | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFilter<"OrderItem"> | $Enums.OrderItemStatus
   rejectionReason?: Prisma.StringNullableFilter<"OrderItem"> | string | null
+  isPriority?: Prisma.BoolFilter<"OrderItem"> | boolean
   createdAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
@@ -327,6 +337,7 @@ export type OrderItemOrderByWithAggregationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   itemStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  isPriority?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.OrderItemCountOrderByAggregateInput
@@ -349,6 +360,7 @@ export type OrderItemScalarWhereWithAggregatesInput = {
   notes?: Prisma.StringNullableWithAggregatesFilter<"OrderItem"> | string | null
   itemStatus?: Prisma.EnumOrderItemStatusWithAggregatesFilter<"OrderItem"> | $Enums.OrderItemStatus
   rejectionReason?: Prisma.StringNullableWithAggregatesFilter<"OrderItem"> | string | null
+  isPriority?: Prisma.BoolWithAggregatesFilter<"OrderItem"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"OrderItem"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"OrderItem"> | Date | string
 }
@@ -361,6 +373,7 @@ export type OrderItemCreateInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
@@ -379,6 +392,7 @@ export type OrderItemUncheckedCreateInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
@@ -393,6 +407,7 @@ export type OrderItemUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -411,6 +426,7 @@ export type OrderItemUncheckedUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
@@ -427,6 +443,7 @@ export type OrderItemCreateManyInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -439,6 +456,7 @@ export type OrderItemUpdateManyMutationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -453,6 +471,7 @@ export type OrderItemUncheckedUpdateManyInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -477,6 +496,7 @@ export type OrderItemCountOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   itemStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
+  isPriority?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -497,6 +517,7 @@ export type OrderItemMaxOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   itemStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
+  isPriority?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -511,6 +532,7 @@ export type OrderItemMinOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   itemStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
+  isPriority?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -657,6 +679,7 @@ export type OrderItemCreateWithoutMenuItemInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
@@ -673,6 +696,7 @@ export type OrderItemUncheckedCreateWithoutMenuItemInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
@@ -718,6 +742,7 @@ export type OrderItemScalarWhereInput = {
   notes?: Prisma.StringNullableFilter<"OrderItem"> | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFilter<"OrderItem"> | $Enums.OrderItemStatus
   rejectionReason?: Prisma.StringNullableFilter<"OrderItem"> | string | null
+  isPriority?: Prisma.BoolFilter<"OrderItem"> | boolean
   createdAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
 }
@@ -730,6 +755,7 @@ export type OrderItemCreateWithoutOrderInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   menuItem: Prisma.MenuItemCreateNestedOneWithoutOrderItemsInput
@@ -746,6 +772,7 @@ export type OrderItemUncheckedCreateWithoutOrderInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
@@ -786,6 +813,7 @@ export type OrderItemCreateWithoutSpoilageLogsInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
@@ -803,6 +831,7 @@ export type OrderItemUncheckedCreateWithoutSpoilageLogsInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   stockMovements?: Prisma.StockMovementUncheckedCreateNestedManyWithoutOrderItemInput
@@ -832,6 +861,7 @@ export type OrderItemUpdateWithoutSpoilageLogsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -849,6 +879,7 @@ export type OrderItemUncheckedUpdateWithoutSpoilageLogsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
@@ -862,6 +893,7 @@ export type OrderItemCreateWithoutStockMovementsInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutOrderItemsInput
@@ -879,6 +911,7 @@ export type OrderItemUncheckedCreateWithoutStockMovementsInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   spoilageLogs?: Prisma.SpoilageLogUncheckedCreateNestedManyWithoutOrderItemInput
@@ -908,6 +941,7 @@ export type OrderItemUpdateWithoutStockMovementsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -925,6 +959,7 @@ export type OrderItemUncheckedUpdateWithoutStockMovementsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   spoilageLogs?: Prisma.SpoilageLogUncheckedUpdateManyWithoutOrderItemNestedInput
@@ -939,6 +974,7 @@ export type OrderItemCreateManyMenuItemInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -951,6 +987,7 @@ export type OrderItemUpdateWithoutMenuItemInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -967,6 +1004,7 @@ export type OrderItemUncheckedUpdateWithoutMenuItemInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
@@ -982,6 +1020,7 @@ export type OrderItemUncheckedUpdateManyWithoutMenuItemInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -995,6 +1034,7 @@ export type OrderItemCreateManyOrderInput = {
   notes?: string | null
   itemStatus?: $Enums.OrderItemStatus
   rejectionReason?: string | null
+  isPriority?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1007,6 +1047,7 @@ export type OrderItemUpdateWithoutOrderInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   menuItem?: Prisma.MenuItemUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -1023,6 +1064,7 @@ export type OrderItemUncheckedUpdateWithoutOrderInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockMovements?: Prisma.StockMovementUncheckedUpdateManyWithoutOrderItemNestedInput
@@ -1038,6 +1080,7 @@ export type OrderItemUncheckedUpdateManyWithoutOrderInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   itemStatus?: Prisma.EnumOrderItemStatusFieldUpdateOperationsInput | $Enums.OrderItemStatus
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isPriority?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1092,6 +1135,7 @@ export type OrderItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   notes?: boolean
   itemStatus?: boolean
   rejectionReason?: boolean
+  isPriority?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
@@ -1111,6 +1155,7 @@ export type OrderItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   notes?: boolean
   itemStatus?: boolean
   rejectionReason?: boolean
+  isPriority?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
@@ -1127,6 +1172,7 @@ export type OrderItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   notes?: boolean
   itemStatus?: boolean
   rejectionReason?: boolean
+  isPriority?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
@@ -1143,11 +1189,12 @@ export type OrderItemSelectScalar = {
   notes?: boolean
   itemStatus?: boolean
   rejectionReason?: boolean
+  isPriority?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "menuItemId" | "quantity" | "unitPrice" | "costPrice" | "notes" | "itemStatus" | "rejectionReason" | "createdAt" | "updatedAt", ExtArgs["result"]["orderItem"]>
+export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "menuItemId" | "quantity" | "unitPrice" | "costPrice" | "notes" | "itemStatus" | "rejectionReason" | "isPriority" | "createdAt" | "updatedAt", ExtArgs["result"]["orderItem"]>
 export type OrderItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   menuItem?: boolean | Prisma.MenuItemDefaultArgs<ExtArgs>
@@ -1182,6 +1229,7 @@ export type $OrderItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     notes: string | null
     itemStatus: $Enums.OrderItemStatus
     rejectionReason: string | null
+    isPriority: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["orderItem"]>
@@ -1620,6 +1668,7 @@ export interface OrderItemFieldRefs {
   readonly notes: Prisma.FieldRef<"OrderItem", 'String'>
   readonly itemStatus: Prisma.FieldRef<"OrderItem", 'OrderItemStatus'>
   readonly rejectionReason: Prisma.FieldRef<"OrderItem", 'String'>
+  readonly isPriority: Prisma.FieldRef<"OrderItem", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"OrderItem", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"OrderItem", 'DateTime'>
 }

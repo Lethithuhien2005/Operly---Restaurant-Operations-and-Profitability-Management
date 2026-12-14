@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsEmail,
   IsInt,
   IsISO8601,
   IsNotEmpty,
@@ -35,6 +36,14 @@ export class CreateReservationDto {
   @IsString()
   @IsNotEmpty()
   guestPhone: string;
+
+  @ApiPropertyOptional({
+    description: 'Customer email for booking confirmation',
+    example: 'guest@example.com',
+  })
+  @IsOptional()
+  @IsEmail({}, { message: 'email must be a valid email address' })
+  email?: string;
 
   @ApiPropertyOptional({
     description: 'Special requests (e.g. Birthday, baby chair)',

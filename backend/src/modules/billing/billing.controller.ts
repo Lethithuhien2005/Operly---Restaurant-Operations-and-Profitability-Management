@@ -28,6 +28,8 @@ import { CreateBillDto } from './dto/create-bill.dto.js';
 import { CreatePromotionDto } from './dto/create-promotion.dto.js';
 import { CreateRefundDto } from './dto/create-refund.dto.js';
 import { ProcessPaymentDto } from './dto/process-payment.dto.js';
+import { SendEInvoiceDto } from './dto/send-einvoice.dto.js';
+import { VoidBillDto } from './dto/void-bill.dto.js';
 
 @ApiTags('Billing & Payments')
 @Controller('api/v1/billing')
@@ -61,6 +63,18 @@ export class BillingController {
     return this.billingService.findAllBills(query);
   }
 
+  @Get('shift-summary')
+  @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
+  getCashierShiftSummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.billingService.getCashierShiftSummary(user.id);
+  }
+
+  @Get('customers/by-phone')
+  @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
+  findCustomerMember(@Query('phone') phone: string) {
+    return this.billingService.findCustomerMember(phone || '');
+  }
+
   @Get('bills/:id')
   @Roles(RoleName.CASHIER, RoleName.WAITER, RoleName.MANAGER, RoleName.ADMIN)
   @ApiOperation({ summary: 'Get full bill details, order line items, payment history and balance' })
@@ -69,6 +83,20 @@ export class BillingController {
   @ApiResponse({ status: 404, description: 'Bill not found' })
   findOneBill(@Param('id', ParseUUIDPipe) id: string) {
     return this.billingService.findOneBill(id);
+  }
+
+  @Post('bills/:id/send-einvoice')
+  @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiOperation({ summary: 'Email an electronic invoice to the customer' })
+  @ApiParam({ name: 'id', description: 'Bill UUID', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Electronic invoice emailed successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid email or SMTP configuration is missing' })
+  @ApiResponse({ status: 500, description: 'Email delivery failed' })
+  sendEInvoice(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SendEInvoiceDto,
+  ) {
+    return this.billingService.sendEInvoice(id, dto.recipientEmail);
   }
 
   @Post('bills/:id/payments')
@@ -90,7 +118,7 @@ export class BillingController {
   }
 
   @Post('payments/:paymentId/refund')
-  @Roles(RoleName.MANAGER, RoleName.ADMIN)
+  @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
   @ApiOperation({
     summary: 'Issue a refund for a payment (Manager/Admin only)',
     description: 'Enforces transaction safety and prevents over-refunds.',
@@ -104,6 +132,13 @@ export class BillingController {
     @Body() dto: CreateRefundDto,
   ) {
     return this.billingService.createRefund(paymentId, user.id, dto);
+  }
+
+  @Post('bills/:id/void')
+  @Roles(RoleName.CASHIER, RoleName.MANAGER, RoleName.ADMIN)
+  @ApiOperation({ summary: 'Void an unpaid bill with an audited reason' })
+  voidBill(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser, @Body() dto: VoidBillDto) {
+    return this.billingService.voidBill(id, user.id, dto.reason);
   }
 
   @Post('promotions')
